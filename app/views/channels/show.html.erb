@@ -1,52 +1,33 @@
-<div class="flex items-center justify-between mb-6">
-  <div>
-    <h1 class="text-2xl font-bold"><%= @channel.name %></h1>
-    <span class="text-xs uppercase text-gray-500"><%= @channel.visibility %></span>
-  </div>
+<% content_for :title, "Quorum — #{@channel.name}" %>
 
-  <% if allowed_to?(:manage?, @channel) %>
-    <div class="flex gap-2">
-      <%= link_to "Edit", edit_channel_path(@channel), class: "rounded border px-3 py-2" %>
-      <%= button_to "Delete", @channel, method: :delete,
-            class: "rounded border border-red-300 px-3 py-2 text-red-700",
-            data: { turbo_confirm: "Delete this channel?" } %>
-    </div>
-  <% end %>
-</div>
-
-<% unless @current_membership %>
-  <% if @channel.visibility_public? %>
-    <%= button_to "Join channel", channel_memberships_path(@channel), method: :post,
-          class: "mb-6 rounded bg-blue-600 px-3 py-2 text-white" %>
-  <% else %>
-    <p class="mb-6 text-gray-500">This channel is invite-only.</p>
-  <% end %>
-<% end %>
-
-<h2 class="text-lg font-semibold mb-2">Members (<%= @members_count %>)</h2>
-<ul class="divide-y">
-  <% @memberships.each do |membership| %>
-    <li class="py-2 flex items-center gap-2">
-      <span class="font-medium"><%= membership.display_name %></span>
-      <span class="text-xs uppercase text-gray-500"><%= membership.role %></span>
-    </li>
-  <% end %>
-</ul>
-
-<% if @next_cursor %>
-  <%= link_to "Load more", channel_path(@channel, after: @next_cursor), class: "mt-2 inline-block text-blue-700" %>
-<% end %>
-
-<% if @current_membership %>
-  <div class="mt-6 max-w-md">
-    <h3 class="font-semibold mb-2">Your display name in this channel</h3>
-    <%= form_with model: @current_membership,
-          url: channel_membership_path(@channel, @current_membership), method: :patch,
-          class: "flex gap-2" do |f| %>
-      <%= f.text_field :display_name, class: "flex-1 rounded border px-3 py-2" %>
-      <%= f.submit "Save", class: "rounded border px-3 py-2" %>
+<%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account) do %>
+  <main class="flex-1 min-w-0 flex flex-col bg-bg">
+    <%= render ShellTopbarComponent.new(title: @channel.name) do %>
+      <span class="hidden lg:block text-[13px] text-text-2 truncate border-l border-border pl-3">
+        <%= @channel.visibility_private? ? "Private channel" : "Public channel" %>
+      </span>
     <% end %>
-  </div>
-<% end %>
 
-<p class="mt-6"><%= link_to "Back to channels", channels_path, class: "text-blue-700" %></p>
+    <div class="flex-1 min-h-0 flex">
+      <div class="flex-1 min-w-0 overflow-y-auto scroll-light px-4 sm:px-6 py-8">
+        <% if @current_membership.nil? %>
+          <%= render EmptyStateComponent.new(title: "Welcome to #{@channel.name}", subtitle: @channel.visibility_public? ? "Join this channel to see its rooms and start collaborating." : "This channel is invite-only.") do %>
+            <% if @channel.visibility_public? %>
+              <%= button_to "Join channel", channel_memberships_path(@channel), method: :post,
+                    class: "text-[13px] font-semibold text-white px-3 h-8 rounded-lg bg-accent shadow-card t-fast hover:bg-accent-hover press" %>
+            <% end %>
+          <% end %>
+        <% else %>
+          <%= render EmptyStateComponent.new(title: "Select a room", subtitle: "Pick a room from the sidebar to view its conversation.") do %>
+            <% if allowed_to?(:create?, @channel.rooms.build) %>
+              <%= link_to "Create a room", new_channel_room_path(@channel),
+                    class: "text-[13px] font-semibold text-white px-3 h-8 rounded-lg bg-accent shadow-card t-fast hover:bg-accent-hover press grid place-items-center" %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+
+      <%= render RoomDetailsPanelComponent.new(channel: @channel, members: @memberships, members_count: @members_count) %>
+    </div>
+  </main>
+<% end %>

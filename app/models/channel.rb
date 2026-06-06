@@ -2,6 +2,7 @@ class Channel < ApplicationRecord
   belongs_to :owner, class_name: "Account"
   has_many :memberships, dependent: :destroy
   has_many :accounts, through: :memberships
+  has_many :rooms, dependent: :destroy
 
   # prefix avoids clashing with the `public`/`private` keywords:
   # -> visibility_public?, visibility_private?, scope Channel.visibility_public

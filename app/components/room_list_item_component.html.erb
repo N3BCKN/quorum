@@ -1,0 +1,18 @@
+<li data-room-id="<%= @room.id %>"
+    <% if @draggable %>draggable="true" data-room-reorder-target="item" data-action="dragstart->room-reorder#dragstart dragover->room-reorder#dragover dragend->room-reorder#dragend drop->room-reorder#drop"<% end %>
+    class="relative <%= "cursor-grab" if @draggable %>">
+  <%= link_to channel_room_path(@channel, @room), class: link_classes do %>
+    <% if @active %>
+      <span class="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-r-full bg-accent"></span>
+    <% end %>
+    <span class="flex items-center gap-2 min-w-0">
+      <span class="<%= @active ? "text-accent" : "opacity-50" %>">#</span>
+      <span class="truncate"><%= @room.name %></span>
+    </span>
+    <% if @room.min_role.present? %>
+      <span class="shrink-0 text-text-dark-2" title="Restricted to <%= @room.min_role %>+">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      </span>
+    <% end %>
+  <% end %>
+</li>

@@ -1,6 +1,10 @@
 class ChannelsController < ApplicationController
   MEMBERS_PER_PAGE = 50
 
+  # The channel page renders the full app shell; index/new/edit keep the default
+  # centered layout.
+  layout -> { "shell" if action_name == "show" }
+
   before_action :set_channel, only: [ :show, :edit, :update, :destroy ]
 
   # index authorizes via scope, not authorize! — opt out of the authorize! check
@@ -26,6 +30,11 @@ class ChannelsController < ApplicationController
     @next_cursor = @memberships.last.id if @memberships.size == MEMBERS_PER_PAGE
     @members_count = @channel.memberships_count
     @current_membership = @channel.memberships.find_by(account_id: current_account.id)
+
+    # Shell data: channels for the rail and the rooms the current account's rank
+    # can enter in this channel.
+    @channels = authorized_scope(Channel.all).order(:name)
+    @rooms = authorized_scope(@channel.rooms, scope_options: { channel: @channel })
   end
 
   def new

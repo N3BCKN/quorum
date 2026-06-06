@@ -1,0 +1,13 @@
+# The 280px sidebar for the open channel: header + the list of rooms the account
+# may enter. Admins get the add-room action and drag-to-reorder.
+class RoomSidebarComponent < ApplicationComponent
+  def initialize(channel:, rooms:, current_room: nil)
+    @channel = channel
+    @rooms = rooms
+    @current_room = current_room
+  end
+
+  def can_manage?
+    helpers.allowed_to?(:create?, @channel.rooms.build)
+  end
+end

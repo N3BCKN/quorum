@@ -1,0 +1,10 @@
+<div class="rise max-w-2xl">
+  <div class="w-12 h-12 rounded-xl bg-accent-tint text-accent grid place-items-center font-display text-2xl mb-3"><%= @glyph %></div>
+  <h2 class="font-display font-semibold text-[22px] tracking-tightest text-text"><%= @title %></h2>
+  <% if @subtitle %>
+    <p class="text-[14px] text-text-2 mt-1 leading-relaxed"><%= @subtitle %></p>
+  <% end %>
+  <% if content.present? %>
+    <div class="flex flex-wrap gap-2 mt-3"><%= content %></div>
+  <% end %>
+</div>

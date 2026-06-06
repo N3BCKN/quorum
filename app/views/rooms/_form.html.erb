@@ -1,0 +1,31 @@
+<%= form_with model: [@channel, room], class: "space-y-5" do |f| %>
+  <% if room.errors.any? %>
+    <div class="rounded-lg bg-dnd/10 border border-dnd/30 px-4 py-3 text-[13.5px] text-dnd">
+      <%= pluralize(room.errors.count, "error") %> prevented this room from being saved:
+      <ul class="list-disc list-inside mt-1">
+        <% room.errors.full_messages.each do |msg| %><li><%= msg %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :name, class: "block text-[13px] font-semibold text-text mb-1.5" %>
+    <%= f.text_field :name, autofocus: true,
+          class: "w-full h-10 px-3 rounded-lg bg-surface border border-border text-[14px] text-text t-fast focus:border-accent outline-none" %>
+  </div>
+
+  <div>
+    <%= f.label :min_role, "Minimum rank", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+    <%= f.select :min_role,
+          options_for_select([["Open to all members", ""]] + Room.min_roles.keys.map { |r| [r.capitalize + " and above", r] }, room.min_role.to_s),
+          {}, class: "w-full h-10 px-3 rounded-lg bg-surface border border-border text-[14px] text-text t-fast focus:border-accent outline-none capitalize" %>
+    <p class="text-[12px] text-text-2 mt-1">Restrict who can enter this room. "Open" lets every channel member in.</p>
+  </div>
+
+  <div class="flex items-center gap-2 pt-1">
+    <%= f.submit submit_label,
+          class: "h-9 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+    <%= link_to "Cancel", channel_path(@channel),
+          class: "h-9 px-4 grid place-items-center rounded-lg border border-border text-[14px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press" %>
+  </div>
+<% end %>

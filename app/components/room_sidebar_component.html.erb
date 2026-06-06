@@ -1,0 +1,41 @@
+<aside class="w-[280px] shrink-0 bg-ink-2 flex flex-col border-r border-border-dark z-20">
+  <%# Channel header %>
+  <%= link_to channel_path(@channel), class: "group flex items-center justify-between gap-2 px-4 h-[60px] shrink-0 border-b border-border-dark t-fast hover:bg-ink-3 text-left" do %>
+    <div class="min-w-0">
+      <h2 class="font-display font-semibold text-text-dark text-[15px] truncate"><%= @channel.name %></h2>
+      <div class="flex items-center gap-1.5 mt-0.5">
+        <span class="text-[12px] text-text-dark-2"><%= @channel.visibility_private? ? "Private" : "Public" %> · <%= pluralize(@channel.memberships_count, "member") %></span>
+      </div>
+    </div>
+    <span class="grid place-items-center w-8 h-8 rounded-lg text-text-dark-2 t-fast group-hover:bg-ink group-hover:text-text-dark shrink-0">
+      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    </span>
+  <% end %>
+
+  <%# Rooms %>
+  <div class="flex-1 overflow-y-auto scroll-dark px-3 pt-3 pb-4">
+    <section>
+      <div class="flex items-center justify-between px-2.5 mb-1">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-text-dark-2">Rooms</span>
+        <% if can_manage? %>
+          <%= link_to new_channel_room_path(@channel), class: "grid place-items-center w-5 h-5 rounded text-text-dark-2 t-fast hover:bg-ink-3 hover:text-text-dark", title: "Add room" do %>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <% end %>
+        <% end %>
+      </div>
+
+      <% if @rooms.any? %>
+        <ul class="space-y-px"
+            <% if can_manage? %>data-controller="room-reorder" data-room-reorder-url-value="<%= reorder_channel_rooms_path(@channel) %>"<% end %>>
+          <% @rooms.each do |room| %>
+            <%= render RoomListItemComponent.new(room: room, channel: @channel, active: room == @current_room, draggable: can_manage?) %>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="px-2.5 py-2 text-[13px] text-text-dark-2">
+          <%= can_manage? ? "No rooms yet — add the first one." : "No rooms you can access yet." %>
+        </p>
+      <% end %>
+    </section>
+  </div>
+</aside>

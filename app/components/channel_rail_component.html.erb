@@ -1,0 +1,28 @@
+<nav class="ink-atmos grain relative w-[72px] shrink-0 flex flex-col items-center py-4 gap-2 shadow-rail z-30">
+  <%= link_to root_path, class: "group relative grid place-items-center mb-1", title: "Quorum" do %>
+    <span class="w-9 h-9 rounded-xl bg-accent text-white font-display font-bold grid place-items-center t-fast group-hover:scale-105">Q</span>
+  <% end %>
+  <div class="w-8 h-px bg-border-dark my-1"></div>
+
+  <% @channels.each do |channel| %>
+    <%= render ChannelRailItemComponent.new(channel: channel, active: channel == @current_channel) %>
+  <% end %>
+
+  <%= link_to new_channel_path, class: "group grid place-items-center mt-1", title: "Add channel" do %>
+    <span class="w-11 h-11 rounded-2xl bg-ink-2 text-accent grid place-items-center t-fast group-hover:bg-ink-3 group-hover:scale-105 press">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </span>
+  <% end %>
+
+  <div class="mt-auto flex flex-col items-center gap-3">
+    <%= link_to channels_path, class: "group grid place-items-center", title: "Browse channels" do %>
+      <span class="w-10 h-10 rounded-xl text-text-dark-2 grid place-items-center t-fast group-hover:text-text-dark group-hover:bg-ink-2 press">
+        <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+      </span>
+    <% end %>
+    <span class="group relative grid place-items-center" title="<%= @current_account&.account_name || @current_account&.email %>">
+      <span class="w-10 h-10 rounded-xl bg-ink-3 text-text-dark font-display font-semibold grid place-items-center text-[13px] ring-1 ring-border-dark"><%= initials_for(@current_account&.account_name || @current_account&.email) %></span>
+      <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full <%= status_color %> ring-2 ring-ink"></span>
+    </span>
+  </div>
+</nav>

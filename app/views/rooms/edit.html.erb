@@ -1,0 +1,13 @@
+<% content_for :title, "Quorum — Edit ##{@room.name}" %>
+
+<%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account, current_room: @room) do %>
+  <main class="flex-1 min-w-0 flex flex-col bg-bg">
+    <%= render ShellTopbarComponent.new(title: @room.name) %>
+    <div class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-8">
+      <div class="max-w-lg rise">
+        <h2 class="font-display font-semibold text-[22px] tracking-tightest text-text mb-6">Edit #<%= @room.name %></h2>
+        <%= render "form", room: @room, submit_label: "Save changes" %>
+      </div>
+    </div>
+  </main>
+<% end %>

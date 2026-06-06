@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_06_084109) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_06_180535) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -64,6 +64,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_06_084109) do
     t.index ["channel_id"], name: "index_memberships_on_channel_id"
   end
 
+  create_table "rooms", force: :cascade do |t|
+    t.bigint "channel_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "min_role"
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.string "slug", null: false
+    t.datetime "updated_at", null: false
+    t.index ["channel_id", "position"], name: "index_rooms_on_channel_id_and_position"
+    t.index ["channel_id", "slug"], name: "index_rooms_on_channel_id_and_slug", unique: true
+    t.index ["channel_id"], name: "index_rooms_on_channel_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.datetime "created_at", null: false
@@ -77,5 +90,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_06_084109) do
   add_foreign_key "identities", "accounts"
   add_foreign_key "memberships", "accounts"
   add_foreign_key "memberships", "channels"
+  add_foreign_key "rooms", "channels"
   add_foreign_key "sessions", "accounts"
 end

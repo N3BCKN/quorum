@@ -1,0 +1,14 @@
+<div class="flex h-screen w-screen overflow-hidden" data-controller="drawer">
+  <%# mobile drawer backdrop %>
+  <div data-drawer-target="backdrop" data-action="click->drawer#close"
+       class="hidden fixed inset-0 bg-ink/60 backdrop-blur-sm z-40"></div>
+
+  <%# rail + sidebar: off-canvas on mobile, in-flow on desktop %>
+  <div data-drawer-target="nav"
+       class="flex shrink-0 fixed lg:static inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+    <%= render ChannelRailComponent.new(channels: @channels, current_channel: @current_channel, current_account: @current_account) %>
+    <%= render RoomSidebarComponent.new(channel: @current_channel, rooms: @rooms, current_room: @current_room) %>
+  </div>
+
+  <%= content %>
+</div>

@@ -1,0 +1,84 @@
+class RoomsController < ApplicationController
+  layout "shell"
+
+  before_action :set_channel
+  before_action :set_room, only: [ :show, :edit, :update, :destroy ]
+
+  def show
+    authorize! @room
+    load_sidebar
+    # A few members for the details panel; total from the counter cache.
+    @members = @channel.memberships.includes(:account).order(:id).limit(10)
+    @members_count = @channel.memberships_count
+  end
+
+  def new
+    @room = @channel.rooms.build
+    authorize! @room, to: :new?
+    load_sidebar
+  end
+
+  def create
+    @room = @channel.rooms.build(room_params)
+    authorize! @room, to: :create?
+
+    if @room.save
+      redirect_to channel_room_path(@channel, @room), notice: "Room created."
+    else
+      load_sidebar
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  def edit
+    authorize! @room
+    load_sidebar
+  end
+
+  def update
+    authorize! @room
+
+    if @room.update(room_params)
+      redirect_to channel_room_path(@channel, @room), notice: "Room updated."
+    else
+      load_sidebar
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    authorize! @room
+    @room.destroy
+    redirect_to @channel, notice: "Room deleted."
+  end
+
+  def reorder
+    authorize! @channel.rooms.build, to: :reorder?
+    ReorderRooms.new(channel: @channel, ordered_ids: params[:room_ids]).call
+    head :no_content
+  end
+
+  private
+
+  def set_channel
+    @channel = Channel.find(params[:channel_id])
+  end
+
+  def set_room
+    @room = @channel.rooms.find(params[:id])
+  end
+
+  # Shell data: channels for the rail (ChannelPolicy scope) and the rooms the
+  # current account may enter in this channel (RoomPolicy scope). Role gating
+  # lives entirely in the policies.
+  def load_sidebar
+    @channels = authorized_scope(Channel.all).order(:name)
+    @rooms = authorized_scope(@channel.rooms, scope_options: { channel: @channel })
+  end
+
+  def room_params
+    permitted = params.require(:room).permit(:name, :min_role)
+    permitted[:min_role] = nil if permitted[:min_role].blank? # blank = open room
+    permitted
+  end
+end

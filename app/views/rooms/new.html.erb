@@ -1,0 +1,14 @@
+<% content_for :title, "Quorum — New room" %>
+
+<%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account) do %>
+  <main class="flex-1 min-w-0 flex flex-col bg-bg">
+    <%= render ShellTopbarComponent.new(title: @channel.name) %>
+    <div class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-8">
+      <div class="max-w-lg rise">
+        <h2 class="font-display font-semibold text-[22px] tracking-tightest text-text mb-1">Create a room</h2>
+        <p class="text-[14px] text-text-2 mb-6">Rooms are where conversations happen inside <%= @channel.name %>.</p>
+        <%= render "form", room: @room, submit_label: "Create room" %>
+      </div>
+    </div>
+  </main>
+<% end %>
