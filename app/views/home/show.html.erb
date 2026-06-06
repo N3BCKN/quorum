@@ -1,0 +1,18 @@
+<h1>Quorum</h1>
+
+<p>Signed in as <strong><%= current_account.account_name || "(no account name set yet)" %></strong> (<%= current_account.email %>).</p>
+
+<p><%= link_to "Browse channels", channels_path %></p>
+
+<h2>Connected accounts</h2>
+<ul>
+  <% current_account.identities.each do |identity| %>
+    <li><%= identity.provider %></li>
+  <% end %>
+</ul>
+
+<h2>Connect another provider</h2>
+<%= button_to "Connect Google", auth_path("google_oauth2"), method: :post, data: { turbo: false } %>
+<%= button_to "Connect LinkedIn", auth_path("linkedin"), method: :post, data: { turbo: false } %>
+
+<%= button_to "Sign out", session_path, method: :delete %>

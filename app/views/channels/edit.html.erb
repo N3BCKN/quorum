@@ -1,0 +1,24 @@
+<h1 class="text-2xl font-bold mb-6">Edit channel</h1>
+
+<%= form_with model: @channel, url: channel_path(@channel), method: :patch, class: "max-w-md" do |f| %>
+  <% if @channel.errors.any? %>
+    <ul class="mb-4 text-red-700">
+      <% @channel.errors.full_messages.each do |msg| %>
+        <li><%= msg %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <div class="mb-4">
+    <%= f.label :name, class: "block mb-1" %>
+    <%= f.text_field :name, class: "w-full rounded border px-3 py-2" %>
+  </div>
+  <div class="mb-4">
+    <%= f.label :visibility, class: "block mb-1" %>
+    <%= f.select :visibility, Channel.visibilities.keys.map { |v| [v.titleize, v] },
+          {}, class: "w-full rounded border px-3 py-2" %>
+  </div>
+  <%= f.submit "Save changes", class: "rounded bg-blue-600 px-3 py-2 text-white" %>
+<% end %>
+
+<p class="mt-4"><%= link_to "Back to channel", @channel, class: "text-blue-700" %></p>

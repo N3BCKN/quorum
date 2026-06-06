@@ -1,0 +1,24 @@
+<h1 class="text-2xl font-bold mb-6">New channel</h1>
+
+<%= form_with model: @channel, url: channels_path, method: :post, class: "max-w-md" do |f| %>
+  <% if @channel.errors.any? %>
+    <ul class="mb-4 text-red-700">
+      <% @channel.errors.full_messages.each do |msg| %>
+        <li><%= msg %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <div class="mb-4">
+    <%= f.label :name, class: "block mb-1" %>
+    <%= f.text_field :name, autofocus: true, class: "w-full rounded border px-3 py-2" %>
+  </div>
+  <div class="mb-4">
+    <%= f.label :visibility, class: "block mb-1" %>
+    <%= f.select :visibility, Channel.visibilities.keys.map { |v| [v.titleize, v] },
+          {}, class: "w-full rounded border px-3 py-2" %>
+  </div>
+  <%= f.submit "Create channel", class: "rounded bg-blue-600 px-3 py-2 text-white" %>
+<% end %>
+
+<p class="mt-4"><%= link_to "Back to channels", channels_path, class: "text-blue-700" %></p>

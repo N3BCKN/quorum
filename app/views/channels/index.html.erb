@@ -1,0 +1,23 @@
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Channels</h1>
+  <%= link_to "New channel", new_channel_path, class: "rounded bg-blue-600 px-3 py-2 text-white" %>
+</div>
+
+<%= form_with url: channels_path, method: :get, class: "mb-6" do |f| %>
+  <%= f.search_field :q, value: params[:q], placeholder: "Search channels…",
+        class: "rounded border px-3 py-2 w-64" %>
+  <%= f.submit "Search", class: "rounded border px-3 py-2" %>
+<% end %>
+
+<% if @channels.any? %>
+  <ul class="divide-y">
+    <% @channels.each do |channel| %>
+      <li class="py-3 flex items-center gap-2">
+        <%= link_to channel.name, channel, class: "font-medium text-blue-700" %>
+        <span class="text-xs uppercase text-gray-500"><%= channel.visibility %></span>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-gray-500">No channels found.</p>
+<% end %>

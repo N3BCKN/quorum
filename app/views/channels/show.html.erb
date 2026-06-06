@@ -1,0 +1,52 @@
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-bold"><%= @channel.name %></h1>
+    <span class="text-xs uppercase text-gray-500"><%= @channel.visibility %></span>
+  </div>
+
+  <% if allowed_to?(:manage?, @channel) %>
+    <div class="flex gap-2">
+      <%= link_to "Edit", edit_channel_path(@channel), class: "rounded border px-3 py-2" %>
+      <%= button_to "Delete", @channel, method: :delete,
+            class: "rounded border border-red-300 px-3 py-2 text-red-700",
+            data: { turbo_confirm: "Delete this channel?" } %>
+    </div>
+  <% end %>
+</div>
+
+<% unless @current_membership %>
+  <% if @channel.visibility_public? %>
+    <%= button_to "Join channel", channel_memberships_path(@channel), method: :post,
+          class: "mb-6 rounded bg-blue-600 px-3 py-2 text-white" %>
+  <% else %>
+    <p class="mb-6 text-gray-500">This channel is invite-only.</p>
+  <% end %>
+<% end %>
+
+<h2 class="text-lg font-semibold mb-2">Members (<%= @members_count %>)</h2>
+<ul class="divide-y">
+  <% @memberships.each do |membership| %>
+    <li class="py-2 flex items-center gap-2">
+      <span class="font-medium"><%= membership.display_name %></span>
+      <span class="text-xs uppercase text-gray-500"><%= membership.role %></span>
+    </li>
+  <% end %>
+</ul>
+
+<% if @next_cursor %>
+  <%= link_to "Load more", channel_path(@channel, after: @next_cursor), class: "mt-2 inline-block text-blue-700" %>
+<% end %>
+
+<% if @current_membership %>
+  <div class="mt-6 max-w-md">
+    <h3 class="font-semibold mb-2">Your display name in this channel</h3>
+    <%= form_with model: @current_membership,
+          url: channel_membership_path(@channel, @current_membership), method: :patch,
+          class: "flex gap-2" do |f| %>
+      <%= f.text_field :display_name, class: "flex-1 rounded border px-3 py-2" %>
+      <%= f.submit "Save", class: "rounded border px-3 py-2" %>
+    <% end %>
+  </div>
+<% end %>
+
+<p class="mt-6"><%= link_to "Back to channels", channels_path, class: "text-blue-700" %></p>

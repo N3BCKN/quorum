@@ -24,9 +24,11 @@ gem "redis", ">= 4.0.1"
 gem "action_policy"
 gem 'omniauth-google-oauth2'
 gem 'omniauth-linkedin-oauth2'
+# CSRF protection for the OmniAuth request phase (POST /auth/:provider) — required by OmniAuth 2.x
+gem 'omniauth-rails_csrf_protection'
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
-# gem "bcrypt", "~> 3.1.7"
+gem "bcrypt", "~> 3.1.7"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
@@ -55,6 +57,9 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+
+  # Test framework
+  gem "rspec-rails"
 end
 
 group :development do

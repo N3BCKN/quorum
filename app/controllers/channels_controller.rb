@@ -1,0 +1,77 @@
+class ChannelsController < ApplicationController
+  MEMBERS_PER_PAGE = 50
+
+  before_action :set_channel, only: [ :show, :edit, :update, :destroy ]
+
+  # index authorizes via scope, not authorize! — opt out of the authorize! check
+  # but require that the scope was applied.
+  skip_verify_authorized only: :index
+  verify_authorized_scoped only: :index
+
+  def index
+    @channels = authorized_scope(Channel.all).order(:name)
+    if params[:q].present?
+      @channels = @channels.where("name ILIKE ?", "%#{Channel.sanitize_sql_like(params[:q])}%")
+    end
+  end
+
+  def show
+    authorize! @channel
+
+    # Keyset (cursor) pagination on the member list; total comes from the counter
+    # cache, never COUNT(*) on the hot path (scalability rules).
+    scope = @channel.memberships.includes(:account).order(:id)
+    scope = scope.where("memberships.id > ?", params[:after].to_i) if params[:after].present?
+    @memberships = scope.limit(MEMBERS_PER_PAGE).to_a
+    @next_cursor = @memberships.last.id if @memberships.size == MEMBERS_PER_PAGE
+    @members_count = @channel.memberships_count
+    @current_membership = @channel.memberships.find_by(account_id: current_account.id)
+  end
+
+  def new
+    authorize! Channel, to: :create?, with: ChannelPolicy
+    @channel = Channel.new
+  end
+
+  def create
+    authorize! Channel, to: :create?, with: ChannelPolicy
+    service = CreateChannel.new(account: current_account, attributes: channel_params)
+
+    if service.call
+      redirect_to service.channel, notice: "Channel created."
+    else
+      @channel = service.channel
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  def edit
+    authorize! @channel
+  end
+
+  def update
+    authorize! @channel
+
+    if @channel.update(channel_params)
+      redirect_to @channel, notice: "Channel updated."
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    authorize! @channel
+    @channel.destroy
+    redirect_to channels_path, notice: "Channel deleted."
+  end
+
+  private
+
+  def set_channel
+    @channel = Channel.find(params[:id])
+  end
+
+  def channel_params
+    params.require(:channel).permit(:name, :visibility)
+  end
+end

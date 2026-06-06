@@ -38,5 +38,10 @@ module Quorum
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    # Authorization subject is the Account (wired in ApplicationController via
+    # `authorize :account, through: :current_account`), so don't install
+    # Action Policy's default `:user`/`current_user` controller context.
+    config.action_policy.controller_authorize_current_user = false
   end
 end
