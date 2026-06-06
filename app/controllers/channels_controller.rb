@@ -29,7 +29,9 @@ class ChannelsController < ApplicationController
     @memberships = scope.limit(MEMBERS_PER_PAGE).to_a
     @next_cursor = @memberships.last.id if @memberships.size == MEMBERS_PER_PAGE
     @members_count = @channel.memberships_count
-    @current_membership = @channel.memberships.find_by(account_id: current_account.id)
+    # Only an ACTIVE membership counts — a banned account is treated as a
+    # non-member (no roster, sees the join/invite state).
+    @current_membership = @channel.memberships.status_active.find_by(account_id: current_account.id)
 
     # Shell data: channels for the rail and the rooms the current account's rank
     # can enter in this channel.

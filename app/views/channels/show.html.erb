@@ -27,7 +27,7 @@
         <% end %>
       </div>
 
-      <%= render RoomDetailsPanelComponent.new(channel: @channel, members: @memberships, members_count: @members_count) %>
+      <%= render RoomDetailsPanelComponent.new(channel: @channel, members: @memberships, members_count: @members_count, show_members: @current_membership.present?) %>
     </div>
   </main>
 <% end %>
