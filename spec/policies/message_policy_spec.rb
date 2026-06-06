@@ -1,0 +1,84 @@
+require "rails_helper"
+
+RSpec.describe MessagePolicy, type: :policy do
+  let(:owner)        { Account.create!(email: "owner@example.com", password: "password123") }
+  let(:admin)        { Account.create!(email: "admin@example.com", password: "password123") }
+  let(:moderator)    { Account.create!(email: "mod@example.com", password: "password123") }
+  let(:member)       { Account.create!(email: "member@example.com", password: "password123") }
+  let(:other_member) { Account.create!(email: "other@example.com", password: "password123") }
+  let(:outsider)     { Account.create!(email: "outsider@example.com", password: "password123") }
+  let(:channel)      { Channel.create!(name: "General", owner: owner) }
+
+  let(:open_room) { channel.rooms.create!(name: "Open") }                  # min_role nil
+  let(:mod_room)  { channel.rooms.create!(name: "Mods", min_role: :moderator) }
+
+  before do
+    channel.memberships.create!(account: owner, display_name: "Owner", role: :admin)
+    channel.memberships.create!(account: admin, display_name: "Admin", role: :admin)
+    channel.memberships.create!(account: moderator, display_name: "Mod", role: :moderator)
+    channel.memberships.create!(account: member, display_name: "Member", role: :member)
+    channel.memberships.create!(account: other_member, display_name: "Other", role: :member)
+  end
+
+  def message_in(room, author: member, persisted: false)
+    message = room.messages.new(author: author, body: "hi")
+    message.save!(validate: false) if persisted
+    message
+  end
+
+  def policy_for(account, message)
+    described_class.new(message, account: account)
+  end
+
+  describe "#create? (mirrors room access)" do
+    it "allows an active member in an open room" do
+      expect(policy_for(member, message_in(open_room)).apply(:create?)).to be(true)
+    end
+
+    it "denies a non-member" do
+      expect(policy_for(outsider, message_in(open_room)).apply(:create?)).to be(false)
+    end
+
+    it "denies a member whose rank is below the room's min_role" do
+      expect(policy_for(member, message_in(mod_room)).apply(:create?)).to be(false)
+    end
+
+    it "allows a moderator in a moderator-gated room" do
+      expect(policy_for(moderator, message_in(mod_room)).apply(:create?)).to be(true)
+    end
+
+    it "denies a banned member even in an open room" do
+      banned = Account.create!(email: "banned@example.com", password: "password123")
+      channel.memberships.create!(account: banned, display_name: "Banned", role: :admin, status: :banned)
+      expect(policy_for(banned, message_in(open_room)).apply(:create?)).to be(false)
+    end
+  end
+
+  describe "#destroy? (author or channel moderator/admin)" do
+    it "lets the author delete their own message" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(member, message).apply(:destroy?)).to be(true)
+    end
+
+    it "denies another plain member deleting someone else's message" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(other_member, message).apply(:destroy?)).to be(false)
+    end
+
+    it "lets a moderator delete any message" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(moderator, message).apply(:destroy?)).to be(true)
+    end
+
+    it "lets a channel admin and the owner delete any message" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(admin, message).apply(:destroy?)).to be(true)
+      expect(policy_for(owner, message).apply(:destroy?)).to be(true)
+    end
+
+    it "denies an outsider (no room access) even as message author would not apply" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(outsider, message).apply(:destroy?)).to be(false)
+    end
+  end
+end

@@ -22,6 +22,7 @@ Rails.application.routes.draw do
     resources :memberships, only: [ :create, :update ]
     resources :rooms, only: [ :show, :new, :create, :edit, :update, :destroy ] do
       collection { patch :reorder }
+      resources :messages, only: [ :index, :create, :destroy ]
     end
   end
 

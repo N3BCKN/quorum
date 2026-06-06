@@ -1,0 +1,11 @@
+<%# Older history: splice the batch (ascending) right below the cursor sentinel,
+    above the previously-loaded messages, then refresh the cursor. %>
+<%= turbo_stream.after "#{dom_id(@room)}_messages_cursor" do %>
+  <% @page.messages.each do |message| %>
+    <%= render MessageComponent.new(message: message, display_name: @page.author_names[message.author_id] || message.author.account_name) %>
+  <% end %>
+<% end %>
+
+<%= turbo_stream.replace "#{dom_id(@room)}_messages_cursor" do %>
+  <%= render "messages/cursor", room: @room, has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id %>
+<% end %>

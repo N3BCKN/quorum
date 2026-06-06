@@ -9,7 +9,14 @@
     <%= content %>
   </div>
   <div class="flex items-center gap-2">
+    <div class="hidden md:flex items-center gap-2 h-9 w-[220px] px-3 rounded-lg bg-bg border border-border t-fast focus-within:border-accent focus-within:bg-surface">
+      <svg class="w-4 h-4 text-text-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" placeholder="Search in channel" aria-label="Search in channel" class="bg-transparent text-[13px] text-text placeholder:text-text-2 w-full outline-none" />
+    </div>
     <%= actions %>
+    <button type="button" class="grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press" title="Notifications" aria-label="Notifications">
+      <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+    </button>
     <button type="button" data-action="click->drawer#openDetails" class="grid place-items-center w-9 h-9 rounded-lg text-accent bg-accent-tint t-fast hover:bg-accent hover:text-white press" title="Channel details">
       <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
     </button>

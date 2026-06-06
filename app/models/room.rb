@@ -1,5 +1,6 @@
 class Room < ApplicationRecord
   belongs_to :channel
+  has_many :messages, as: :messageable, dependent: :destroy
 
   # Same integer mapping as Membership#role so min_role compares directly by
   # level. nil = open to every active member (no rank gate).

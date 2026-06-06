@@ -10,6 +10,8 @@ class RoomsController < ApplicationController
     # A few members for the details panel; total from the counter cache.
     @members = @channel.memberships.includes(:account).order(:id).limit(10)
     @members_count = @channel.memberships_count
+    # Bounded newest window; older history loads on scroll (keyset cursor).
+    @page = RoomMessagePage.new(room: @room).call
   end
 
   def new

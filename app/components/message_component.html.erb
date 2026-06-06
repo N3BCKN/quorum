@@ -1,0 +1,36 @@
+<div id="<%= dom_id(@message) %>" class="group relative -mx-2 px-2 py-1.5 rounded-lg t-fast hover:bg-surface">
+  <% if @message.deleted? %>
+    <div class="flex gap-3 items-center text-text-2 italic">
+      <span class="grid place-items-center w-10 h-10 rounded-lg bg-bg border border-border shrink-0 mt-0.5">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m2 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
+      </span>
+      <p class="text-[14px]">Ta wiadomość została usunięta</p>
+    </div>
+  <% else %>
+    <div class="flex gap-3">
+      <span class="grid place-items-center w-10 h-10 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[14px] shrink-0 mt-0.5">
+        <%= initials_for(@display_name) %>
+      </span>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-baseline gap-2">
+          <span class="font-display font-semibold text-[14px] text-text"><%= @display_name %></span>
+          <span class="text-[12px] text-text-2"><%= timestamp %></span>
+        </div>
+
+        <% if @message.body.present? %>
+          <p class="text-[14.5px] text-text leading-relaxed mt-0.5 whitespace-pre-wrap break-words"><%= @message.body %></p>
+        <% end %>
+
+        <% if @message.images.attached? %>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <% @message.images.each do |image| %>
+              <a href="<%= url_for(image) %>" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden border border-border shadow-card t-fast hover:border-accent/40">
+                <%= image_tag image.variant(:display), class: "max-w-[260px] max-h-[260px] object-cover", alt: image.filename.to_s, loading: "lazy" %>
+              </a>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,13 @@
+<% if @message.persisted? %>
+  <%= turbo_stream.append "#{dom_id(@room)}_messages_list" do %>
+    <%= render MessageComponent.new(message: @message, display_name: @display_name) %>
+  <% end %>
+  <%# Fresh composer clears the textarea, file input and any prior errors. %>
+  <%= turbo_stream.replace "#{dom_id(@room)}_composer" do %>
+    <%= render MessageComposerComponent.new(channel: @channel, room: @room) %>
+  <% end %>
+<% else %>
+  <%= turbo_stream.replace "#{dom_id(@room)}_composer" do %>
+    <%= render MessageComposerComponent.new(channel: @channel, room: @room, message: @message) %>
+  <% end %>
+<% end %>

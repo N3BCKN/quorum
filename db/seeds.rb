@@ -33,5 +33,47 @@ if Rails.env.local?
     room.save!
   end
 
-  puts "Seeded #{Channel.count} channel(s), #{Room.count} room(s). Sign in: admin@quorum.test / password123"
+  # A few more channels so the rail shows multiple tiles (like the template),
+  # not a single lonely pill. All three demo accounts join each.
+  display_names = { admin => "Amelia Ward", moderator => "Paul Mitchell", member => "Katherine Zane" }
+  [ "Meridian Legal", "Atlas Holdings", "Verra Partners" ].each do |channel_name|
+    extra = Channel.find_or_create_by!(name: channel_name) do |c|
+      c.owner = admin
+      c.visibility = :public
+    end
+    [ [ admin, :admin ], [ moderator, :moderator ], [ member, :member ] ].each do |account, role|
+      m = extra.memberships.find_or_initialize_by(account: account)
+      m.update!(display_name: display_names[account], role: role)
+    end
+    room = extra.rooms.find_or_initialize_by(slug: "general")
+    room.name = "General"
+    room.save!
+  end
+
+  # Seed a timeline in #General so the message list + cursor pagination are
+  # visible in QA. Idempotent: only fills an empty room (>50 to exercise scroll).
+  general = channel.rooms.find_by(slug: "general")
+  if general && general.messages.none?
+    authors = [ admin, moderator, member ]
+    bodies = [
+      "Good morning — reminder we have the Q2 portfolio review at 11:00.",
+      "Agenda: 1) fund performance, 2) Meridian deal status, 3) compliance risks.",
+      "Thanks. I've added the updated valuation model — changes are in the discount-rate assumptions.",
+      "From a compliance standpoint, two items to discuss on the Meridian deal.",
+      "Sounds good. I'll prepare a short memo by end of day.",
+      "Can we move the sync 30 minutes earlier?",
+      "Works for me.",
+      "Posted the deck in the shared drive."
+    ]
+    60.times do |i|
+      Message.create!(
+        messageable: general,
+        author: authors[i % authors.size],
+        body: bodies[i % bodies.size],
+        created_at: 60.minutes.ago + i.minutes
+      )
+    end
+  end
+
+  puts "Seeded #{Channel.count} channel(s), #{Room.count} room(s), #{Message.count} message(s). Sign in: admin@quorum.test / password123"
 end

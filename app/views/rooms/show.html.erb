@@ -27,38 +27,14 @@
 
     <div class="flex-1 min-h-0 flex">
       <div class="flex-1 min-w-0 flex flex-col">
-        <%# Messages — empty until slice 4 %>
-        <div class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-8">
-          <%= render EmptyStateComponent.new(
-                title: "This is the start of ##{@room.name}",
-                subtitle: "No messages yet. The conversation will appear here.") %>
-        </div>
+        <%= render MessageListComponent.new(
+              messages: @page.messages, room: @room, author_names: @page.author_names,
+              has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id) %>
 
-        <%# Inert composer — visual placeholder; wired in slice 4 %>
-        <div class="px-4 sm:px-6 pb-4 sm:pb-5 pt-1">
-          <div class="rounded-2xl border border-border bg-surface shadow-card overflow-hidden opacity-90">
-            <div class="px-4 py-3">
-              <div class="text-[14.5px] text-text-2/70 select-none">Message <span class="font-medium text-text-2">#<%= @room.name %></span></div>
-            </div>
-            <div class="flex items-center justify-between px-3 h-12 border-t border-border bg-surface-2">
-              <div class="flex items-center gap-0.5">
-                <span class="grid place-items-center w-8 h-8 rounded-md text-text-2/50" title="Attach (coming in slice 4)">
-                  <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.4 11.05l-9.19 9.19a5 5 0 01-7.07-7.07l9.19-9.19a3 3 0 014.24 4.24l-9.2 9.19a1 1 0 01-1.41-1.41l8.49-8.49"/></svg>
-                </span>
-                <span class="grid place-items-center w-8 h-8 rounded-md text-text-2/50" title="Emoji (coming in slice 4)">
-                  <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>
-                </span>
-              </div>
-              <button type="button" disabled class="flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card opacity-40 cursor-not-allowed">
-                Send
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-              </button>
-            </div>
-          </div>
-        </div>
+        <%= render MessageComposerComponent.new(channel: @channel, room: @room) %>
       </div>
 
-      <%= render RoomDetailsPanelComponent.new(channel: @channel, members: @members, members_count: @members_count) %>
+      <%= render RoomDetailsPanelComponent.new(channel: @channel, members: @members, members_count: @members_count, rooms_count: @rooms.size) %>
     </div>
   </main>
 <% end %>
