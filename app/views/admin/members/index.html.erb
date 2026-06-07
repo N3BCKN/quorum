@@ -1,0 +1,23 @@
+<% content_for :title, "Quorum — #{@channel.name} admin · Members" %>
+
+<%= render Admin::PanelComponent.new(channel: @channel, active_tab: :members) do |panel| %>
+  <% panel.with_body do %>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-display font-semibold text-[18px] tracking-tightest text-text">Members</h2>
+      <span class="text-[13px] text-text-2"><%= @members_count %> <%= "member".pluralize(@members_count) %></span>
+    </div>
+
+    <div id="members_list" class="space-y-2">
+      <% @memberships.each do |membership| %>
+        <%= render Admin::MemberRowComponent.new(membership: membership, channel: @channel) %>
+      <% end %>
+    </div>
+
+    <% if @next_cursor %>
+      <div class="mt-4 flex justify-center">
+        <%= link_to "Load more", channel_admin_members_path(@channel, after: @next_cursor),
+              class: "h-9 px-4 grid place-items-center rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press" %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

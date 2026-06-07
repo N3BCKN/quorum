@@ -1,0 +1,27 @@
+<% content_for :title, "Quorum — #{@channel.name} admin · Rooms" %>
+
+<%= render Admin::PanelComponent.new(channel: @channel, active_tab: :rooms) do |panel| %>
+  <% panel.with_body do %>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-display font-semibold text-[18px] tracking-tightest text-text">Rooms</h2>
+      <%= link_to new_channel_room_path(@channel),
+            class: "inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press" do %>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Add room
+      <% end %>
+    </div>
+
+    <% if @rooms.any? %>
+      <p class="text-[12.5px] text-text-2 mb-3">Drag to reorder. Edit a room to set its name and minimum rank.</p>
+      <ul data-controller="room-reorder" data-room-reorder-url-value="<%= reorder_channel_rooms_path(@channel) %>" class="space-y-2">
+        <% @rooms.each do |room| %>
+          <%= render Admin::RoomRowComponent.new(room: room, channel: @channel) %>
+        <% end %>
+      </ul>
+    <% else %>
+      <div class="rounded-xl bg-surface border border-border p-8 text-center">
+        <p class="text-[14px] text-text-2">No rooms yet. Add the first room to start conversations.</p>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

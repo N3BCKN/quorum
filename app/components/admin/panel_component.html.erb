@@ -1,0 +1,27 @@
+<div class="min-h-screen">
+  <header class="bg-surface border-b border-border">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between gap-4 h-[60px]">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold grid place-items-center shrink-0"><%= initials_for(@channel.name) %></span>
+          <div class="min-w-0">
+            <div class="font-display font-semibold text-[16px] text-text truncate leading-tight"><%= @channel.name %></div>
+            <div class="text-[12px] text-text-2 leading-tight">Channel administration</div>
+          </div>
+        </div>
+        <%= link_to channel_path(@channel), class: "shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border text-[13px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press" do %>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span class="hidden sm:inline">Back to channel</span>
+        <% end %>
+      </div>
+      <nav class="flex items-center gap-1.5 pb-3">
+        <%= link_to "Members", channel_admin_members_path(@channel), class: tab_classes(:members) %>
+        <%= link_to "Rooms", channel_admin_rooms_path(@channel), class: tab_classes(:rooms) %>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-6">
+    <%= body %>
+  </main>
+</div>
