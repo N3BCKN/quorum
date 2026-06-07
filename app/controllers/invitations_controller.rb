@@ -2,6 +2,7 @@
 # channel administration, so every action authorizes against the channel's
 # ChannelPolicy#manage? (owner or channel admin) — the single source of truth.
 class InvitationsController < ApplicationController
+  layout "admin" # renders inside the shared admin panel chrome (tab bar)
   before_action :set_channel
 
   # Throttle issuance per admin: email invites trigger outbound mail, so an

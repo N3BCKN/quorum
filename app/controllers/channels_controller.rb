@@ -1,9 +1,14 @@
 class ChannelsController < ApplicationController
   MEMBERS_PER_PAGE = 50
 
-  # The channel page renders the full app shell; index/new/edit keep the default
-  # centered layout.
-  layout -> { "shell" if action_name == "show" }
+  # The channel page renders the full app shell; the workspace picker (index) uses
+  # the full-bleed "plain" layout; new/edit keep the default centered layout.
+  layout -> do
+    case action_name
+    when "show"  then "shell"
+    when "index" then "plain"
+    end
+  end
 
   before_action :set_channel, only: [ :show, :edit, :update, :destroy ]
 

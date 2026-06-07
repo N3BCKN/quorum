@@ -32,23 +32,11 @@
       </div>
     </div>
 
-    <div class="grid sm:grid-cols-2 gap-4">
-      <div>
-        <%= f.label :account_name, "Account name", class: "block text-[13px] font-semibold text-text mb-1.5" %>
-        <%= f.text_field :account_name, autocomplete: "off",
-              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
-        <p class="text-[12px] text-text-2 mt-1">Your global handle. Lowercased and must be unique.</p>
-      </div>
-      <div>
-        <%= f.label :status, "Default status", class: "block text-[13px] font-semibold text-text mb-1.5" %>
-        <div class="relative">
-          <%= f.select :status,
-                Account.statuses.keys.map { |s| [ s.upcase == "DND" ? "Do not disturb" : s.capitalize, s ] },
-                {},
-                class: "h-11 pl-3.5 pr-10 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none appearance-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
-          <svg class="w-4 h-4 text-text-2 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-        </div>
-      </div>
+    <div>
+      <%= f.label :account_name, "Account name", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+      <%= f.text_field :account_name, autocomplete: "off",
+            class: "h-11 px-3.5 w-full sm:max-w-sm rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      <p class="text-[12px] text-text-2 mt-1">Your global handle. Lowercased and must be unique.</p>
     </div>
 
     <div class="flex items-center gap-2 mt-6">

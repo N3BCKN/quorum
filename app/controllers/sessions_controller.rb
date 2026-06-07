@@ -1,6 +1,7 @@
 class SessionsController < ApplicationController
   allow_unauthenticated_access only: [ :new, :create ]
   skip_verify_authorized # session lifecycle, no record to authorize
+  layout "plain" # full-bleed sign-in screen, no app chrome
 
   def new
   end

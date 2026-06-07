@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "Quorum" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Quorum">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <%# Chrome-less full-bleed layout: the page owns its own background (e.g. ink-atmos).
+      Used by the sign-in and workspace-picker screens. %>
+  <body class="min-h-screen text-text font-sans">
+    <% if notice %>
+      <p class="fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-lg bg-green-100 px-4 py-2 text-green-800 shadow-card"><%= notice %></p>
+    <% end %>
+    <% if alert %>
+      <p class="fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-lg bg-red-100 px-4 py-2 text-red-800 shadow-card"><%= alert %></p>
+    <% end %>
+
+    <%= yield %>
+  </body>
+</html>

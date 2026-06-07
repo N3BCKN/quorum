@@ -1,23 +1,78 @@
-<div class="flex items-center justify-between mb-6">
-  <h1 class="text-2xl font-bold">Channels</h1>
-  <%= link_to "New channel", new_channel_path, class: "rounded bg-blue-600 px-3 py-2 text-white" %>
-</div>
+<% content_for :title, "Quorum — Your workspaces" %>
 
-<%= form_with url: channels_path, method: :get, class: "mb-6" do |f| %>
-  <%= f.search_field :q, value: params[:q], placeholder: "Search channels…",
-        class: "rounded border px-3 py-2 w-64" %>
-  <%= f.submit "Search", class: "rounded border px-3 py-2" %>
-<% end %>
-
-<% if @channels.any? %>
-  <ul class="divide-y">
-    <% @channels.each do |channel| %>
-      <li class="py-3 flex items-center gap-2">
-        <%= link_to channel.name, channel, class: "font-medium text-blue-700" %>
-        <span class="text-xs uppercase text-gray-500"><%= channel.visibility %></span>
-      </li>
+<div class="ink-atmos grain relative min-h-screen text-text-dark">
+  <header class="relative flex items-center justify-between px-6 sm:px-10 h-20">
+    <%= link_to root_path, class: "flex items-center gap-3" do %>
+      <span class="w-9 h-9 rounded-xl bg-accent text-white font-display font-bold grid place-items-center">Q</span>
+      <span class="font-display font-semibold text-[20px] text-text-dark tracking-tight">Quorum</span>
     <% end %>
-  </ul>
-<% else %>
-  <p class="text-gray-500">No channels found.</p>
-<% end %>
+    <div class="flex items-center gap-3">
+      <span class="hidden sm:flex items-center gap-2.5 px-3 h-10 rounded-xl bg-white/[.04] border border-white/[.06]">
+        <span class="w-6 h-6 rounded-md bg-accent text-white font-display font-semibold text-[11px] grid place-items-center"><%= initials_for(current_account&.account_name || current_account&.email) %></span>
+        <span class="text-[13.5px] text-text-dark font-medium"><%= current_account&.account_name || current_account&.email %></span>
+      </span>
+      <%= button_to session_path, method: :delete,
+            class: "flex items-center gap-2 px-3.5 h-10 rounded-xl text-text-dark-2 text-[13.5px] font-semibold t-fast hover:text-text-dark hover:bg-white/[.04] press cursor-pointer" do %>
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        Sign out
+      <% end %>
+    </div>
+  </header>
+
+  <main class="relative max-w-3xl mx-auto px-6 pt-10 pb-20">
+    <div class="text-center rise">
+      <span class="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-accent/10 border border-accent/20 text-accent text-[12px] font-semibold mb-5">
+        <span class="w-1.5 h-1.5 rounded-full bg-accent"></span> Signed in as <%= current_account&.account_name || current_account&.email %>
+      </span>
+      <h1 class="font-display font-semibold text-[34px] tracking-tightest text-text-dark">Choose a workspace</h1>
+      <p class="text-[15px] text-text-dark-2 mt-2">Open one of these workspaces to continue, or browse and search below.</p>
+    </div>
+
+    <%# Search — preserves the controller's ?q= filtering. %>
+    <%= form_with url: channels_path, method: :get, class: "mt-8 rise" do |f| %>
+      <div class="flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-white/[.04] border border-white/[.07] t-fast focus-within:border-accent/50">
+        <svg class="w-[18px] h-[18px] text-text-dark-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        <%= f.search_field :q, value: params[:q], placeholder: "Search workspaces…",
+              class: "bg-transparent w-full text-[14px] text-text-dark placeholder:text-text-dark-2 outline-none" %>
+      </div>
+    <% end %>
+
+    <%# Workspace list %>
+    <div class="mt-4 space-y-3 rise">
+      <% if @channels.any? %>
+        <% @channels.each do |channel| %>
+          <%= render WorkspaceCardComponent.new(channel: channel, current_account: current_account) %>
+        <% end %>
+      <% else %>
+        <p class="text-center text-[14px] text-text-dark-2 py-8">No workspaces found<%= " for “#{params[:q]}”" if params[:q].present? %>.</p>
+      <% end %>
+    </div>
+
+    <%# Create / join %>
+    <div class="grid sm:grid-cols-2 gap-3 mt-6 rise" data-controller="join-invite">
+      <%= link_to new_channel_path, class: "flex items-center gap-3 p-4 rounded-2xl border border-dashed border-white/[.14] t-fast hover:border-accent/50 hover:bg-white/[.04] press" do %>
+        <span class="grid place-items-center w-11 h-11 rounded-xl bg-accent/15 text-accent shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <div><div class="text-[14.5px] font-semibold text-text-dark">Create a workspace</div><div class="text-[12.5px] text-text-dark-2">Start fresh for a new team</div></div>
+      <% end %>
+
+      <%# Join with an invite — reveals a code field that navigates to the existing
+          /join/:token redemption flow (no controller/route change). %>
+      <div class="rounded-2xl border border-dashed border-white/[.14] t-fast hover:border-accent/50">
+        <button type="button" data-action="join-invite#reveal"
+                class="flex items-center gap-3 p-4 w-full text-left t-fast hover:bg-white/[.04] press rounded-2xl">
+          <span class="grid place-items-center w-11 h-11 rounded-xl bg-white/[.06] text-text-dark shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></span>
+          <div><div class="text-[14.5px] font-semibold text-text-dark">Join with an invite</div><div class="text-[12.5px] text-text-dark-2">Enter a workspace invite code</div></div>
+        </button>
+        <div data-join-invite-target="form" class="hidden px-4 pb-4">
+          <div class="flex items-center gap-2">
+            <input type="text" data-join-invite-target="code" data-action="keydown.enter->join-invite#go"
+                   placeholder="Invite code"
+                   class="flex-1 h-10 px-3 rounded-lg bg-white/[.06] border border-white/[.1] text-[14px] text-text-dark placeholder:text-text-dark-2 outline-none focus:border-accent/50" />
+            <button type="button" data-action="join-invite#go"
+                    class="h-10 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold t-fast hover:bg-accent-hover press cursor-pointer">Join</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>

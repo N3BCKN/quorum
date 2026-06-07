@@ -20,7 +20,9 @@
         <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
       </span>
     <% end %>
-    <div class="relative" data-controller="dropdown" data-action="keydown.esc@window->dropdown#close">
+    <div class="relative" data-controller="dropdown status"
+         data-status-url-value="<%= settings_profile_path %>"
+         data-action="keydown.esc@window->dropdown#close">
       <button type="button" data-action="dropdown#toggle"
               class="group relative grid place-items-center t-fast hover:scale-105 press"
               title="<%= @current_account&.account_name || @current_account&.email %>" aria-haspopup="true">
@@ -30,7 +32,7 @@
         <% else %>
           <span class="w-10 h-10 rounded-xl bg-ink-3 text-text-dark font-display font-semibold grid place-items-center text-[13px] ring-1 ring-border-dark"><%= initials_for(@current_account&.account_name || @current_account&.email) %></span>
         <% end %>
-        <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full <%= status_color %> ring-2 ring-ink"></span>
+        <span data-status-target="dot" class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full <%= status_color %> ring-2 ring-ink"></span>
       </button>
 
       <%# Account menu — opens to the right of the rail, above the foot. %>
@@ -42,14 +44,29 @@
             <div class="text-[12px] text-text-2 truncate"><%= @current_account.email %></div>
           <% end %>
         </div>
+
+        <%# Status — user-set presence; persists to settings/profile via fetch (status_controller). %>
+        <div class="px-3 py-2.5 border-b border-border">
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-text-2 mb-1.5">Status</label>
+          <div class="relative">
+            <select data-action="status#change" aria-label="Set your status"
+                    class="h-9 pl-3 pr-9 w-full rounded-lg bg-bg border border-border text-[13.5px] text-text outline-none appearance-none t-fast focus:border-accent cursor-pointer">
+              <% Account.statuses.keys.each do |s| %>
+                <option value="<%= s %>" <%= "selected" if @current_account&.status == s %>><%= s.upcase == "DND" ? "Do not disturb" : s.capitalize %></option>
+              <% end %>
+            </select>
+            <svg class="w-4 h-4 text-text-2 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+        </div>
+
         <%= link_to settings_path, class: "flex items-center gap-2.5 px-3 h-9 text-[14px] text-text t-fast hover:bg-bg" do %>
           <svg class="w-[18px] h-[18px] text-text-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 003.6 15a1.65 1.65 0 00-1.51-1H2a2 2 0 110-4h.09A1.65 1.65 0 003.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 008.6 3.6 1.65 1.65 0 0010 2.09V2a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V8.6a1.65 1.65 0 001.51 1H22a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-          Ustawienia
+          Settings
         <% end %>
         <%= button_to session_path, method: :delete,
               class: "w-full flex items-center gap-2.5 px-3 h-9 text-[14px] text-dnd t-fast hover:bg-bg cursor-pointer" do %>
           <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-          Wyloguj się
+          Sign out
         <% end %>
       </div>
     </div>
