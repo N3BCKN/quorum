@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quorum — Your workspaces</title>
+  <link rel="icon" href="brand_assets/quorum-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { ink:'#14181C','ink-2':'#1C2228','ink-3':'#232B33','border-dark':'#2A323B',
+        bg:'#F6F7F8',surface:'#FFFFFF','surface-2':'#FBFCFC',border:'#E4E8EB',
+        accent:'#2E8B6F','accent-hover':'#36A383','accent-tint':'#E7F2EE',
+        text:'#171C22','text-2':'#5C6671','text-dark':'#ECEFF1','text-dark-2':'#9AA5AE',
+        online:'#2E8B6F',away:'#D9A441',dnd:'#C2564B' },
+      fontFamily: { display:['Sora','sans-serif'], sans:['Hanken Grotesk','sans-serif'] },
+      boxShadow: { card:'0 1px 2px rgba(20,24,28,.04), 0 8px 24px -12px rgba(20,24,28,.12)',
+        float:'0 4px 12px rgba(20,24,28,.08), 0 24px 48px -20px rgba(20,24,28,.24)' } } } };
+  </script>
+  <style>
+    *{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+    body{font-family:'Hanken Grotesk',sans-serif;}
+    h1,h2,h3,h4,.font-display{font-family:'Sora',sans-serif;}
+    .tracking-tightest{letter-spacing:-0.03em;}
+    .ink-atmos{background-color:#14181C;background-image:
+      radial-gradient(70% 50% at 50% -10%,rgba(46,139,111,.16),transparent 60%),
+      radial-gradient(50% 50% at 100% 100%,rgba(46,139,111,.08),transparent 60%);}
+    .grain::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.5;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");}
+    .t-fast{transition:transform .15s cubic-bezier(.2,.8,.2,1),opacity .15s ease,background-color .15s ease,color .15s ease,border-color .15s ease,box-shadow .2s ease;}
+    .press:active{transform:translateY(1px) scale(.99);}
+    @keyframes rise{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+    .rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;}
+    *:focus-visible{outline:2px solid #36A383;outline-offset:2px;border-radius:12px;}
+  </style>
+</head>
+<body class="ink-atmos grain relative min-h-screen text-text-dark">
+  <header class="relative flex items-center justify-between px-6 sm:px-10 h-20">
+    <a href="index.html" class="flex items-center gap-3">
+      <img src="brand_assets/quorum-mark.svg" alt="" class="w-9 h-9" />
+      <span class="font-display font-semibold text-[20px] text-text-dark tracking-tight">Quorum</span>
+    </a>
+    <div class="flex items-center gap-3">
+      <span class="hidden sm:flex items-center gap-2.5 px-3 h-10 rounded-xl bg-white/[.04] border border-white/[.06]">
+        <img src="https://placehold.co/64x64/2E8B6F/FFFFFF?text=JK" class="w-6 h-6 rounded-md" alt="" />
+        <span class="text-[13.5px] text-text-dark font-medium">james@northbridge.com</span>
+      </span>
+      <a href="login.html" class="flex items-center gap-2 px-3.5 h-10 rounded-xl text-text-dark-2 text-[13.5px] font-semibold t-fast hover:text-text-dark hover:bg-white/[.04] press">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        Sign out
+      </a>
+    </div>
+  </header>
+
+  <main class="relative max-w-3xl mx-auto px-6 pt-10 pb-20">
+    <div class="text-center rise">
+      <span class="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-accent/10 border border-accent/20 text-accent text-[12px] font-semibold mb-5">
+        <span class="w-1.5 h-1.5 rounded-full bg-accent"></span> Signed in as James Keller
+      </span>
+      <h1 class="font-display font-semibold text-[34px] tracking-tightest text-text-dark">Choose a workspace</h1>
+      <p class="text-[15px] text-text-dark-2 mt-2">You're a member of these workspaces. Open one to continue.</p>
+    </div>
+
+    <!-- Workspace list -->
+    <div class="mt-9 space-y-3 rise">
+      <!-- Active / primary -->
+      <a href="index.html" class="group flex items-center gap-4 p-4 rounded-2xl bg-white/[.05] border border-white/[.08] t-fast hover:border-accent/40 hover:bg-white/[.07] press">
+        <span class="w-14 h-14 rounded-2xl bg-accent text-white font-display font-semibold text-xl grid place-items-center ring-2 ring-accent/30 shrink-0">NC</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <h2 class="font-display font-semibold text-[16px] text-text-dark truncate">Northbridge Capital</h2>
+            <span class="px-1.5 py-px rounded bg-accent/15 text-accent text-[11px] font-semibold">Owner</span>
+          </div>
+          <div class="flex items-center gap-3 mt-1 text-[13px] text-text-dark-2">
+            <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>48 members</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-online"></span>12 online</span>
+          </div>
+        </div>
+        <span class="flex -space-x-2 mr-1">
+          <img src="https://placehold.co/48x48/2E8B6F/FFFFFF?text=A" class="w-8 h-8 rounded-lg ring-2 ring-ink-2" alt="">
+          <img src="https://placehold.co/48x48/394149/ECEFF1?text=P" class="w-8 h-8 rounded-lg ring-2 ring-ink-2" alt="">
+          <img src="https://placehold.co/48x48/394149/ECEFF1?text=K" class="w-8 h-8 rounded-lg ring-2 ring-ink-2" alt="">
+        </span>
+        <svg class="w-5 h-5 text-text-dark-2 t-fast group-hover:text-accent group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+
+      <a href="index.html" class="group flex items-center gap-4 p-4 rounded-2xl bg-white/[.03] border border-white/[.06] t-fast hover:border-accent/40 hover:bg-white/[.06] press">
+        <span class="w-14 h-14 rounded-2xl bg-ink-3 text-text-dark font-display font-semibold text-xl grid place-items-center shrink-0">ML</span>
+        <div class="min-w-0 flex-1">
+          <h2 class="font-display font-semibold text-[16px] text-text-dark truncate">Meridian Legal</h2>
+          <div class="flex items-center gap-3 mt-1 text-[13px] text-text-dark-2">
+            <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>23 members</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-away"></span>4 online</span>
+          </div>
+        </div>
+        <svg class="w-5 h-5 text-text-dark-2 t-fast group-hover:text-accent group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+
+      <a href="index.html" class="group flex items-center gap-4 p-4 rounded-2xl bg-white/[.03] border border-white/[.06] t-fast hover:border-accent/40 hover:bg-white/[.06] press">
+        <span class="w-14 h-14 rounded-2xl bg-ink-3 text-text-dark font-display font-semibold text-xl grid place-items-center shrink-0">AH</span>
+        <div class="min-w-0 flex-1">
+          <h2 class="font-display font-semibold text-[16px] text-text-dark truncate">Atlas Holdings</h2>
+          <div class="flex items-center gap-3 mt-1 text-[13px] text-text-dark-2">
+            <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>61 members</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-online"></span>20 online</span>
+          </div>
+        </div>
+        <svg class="w-5 h-5 text-text-dark-2 t-fast group-hover:text-accent group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+
+      <a href="index.html" class="group flex items-center gap-4 p-4 rounded-2xl bg-white/[.03] border border-white/[.06] t-fast hover:border-accent/40 hover:bg-white/[.06] press">
+        <span class="relative w-14 h-14 rounded-2xl bg-ink-3 text-text-dark font-display font-semibold text-xl grid place-items-center shrink-0">VP
+          <span class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-dnd text-white text-[11px] font-semibold grid place-items-center ring-2 ring-ink">3</span>
+        </span>
+        <div class="min-w-0 flex-1">
+          <h2 class="font-display font-semibold text-[16px] text-text-dark truncate">Verra Partners</h2>
+          <div class="flex items-center gap-3 mt-1 text-[13px] text-text-dark-2">
+            <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>17 members</span>
+            <span class="flex items-center gap-1.5 text-accent font-medium">3 unread mentions</span>
+          </div>
+        </div>
+        <svg class="w-5 h-5 text-text-dark-2 t-fast group-hover:text-accent group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+
+    <!-- Create / join -->
+    <div class="grid sm:grid-cols-2 gap-3 mt-6 rise">
+      <a href="#" class="flex items-center gap-3 p-4 rounded-2xl border border-dashed border-white/[.14] t-fast hover:border-accent/50 hover:bg-white/[.04] press">
+        <span class="grid place-items-center w-11 h-11 rounded-xl bg-accent/15 text-accent shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <div><div class="text-[14.5px] font-semibold text-text-dark">Create a workspace</div><div class="text-[12.5px] text-text-dark-2">Start fresh for a new team</div></div>
+      </a>
+      <a href="#" class="flex items-center gap-3 p-4 rounded-2xl border border-dashed border-white/[.14] t-fast hover:border-accent/50 hover:bg-white/[.04] press">
+        <span class="grid place-items-center w-11 h-11 rounded-xl bg-white/[.06] text-text-dark shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></span>
+        <div><div class="text-[14.5px] font-semibold text-text-dark">Join with an invite</div><div class="text-[12.5px] text-text-dark-2">Enter a workspace invite code</div></div>
+      </a>
+    </div>
+  </main>
+</body>
+</html>

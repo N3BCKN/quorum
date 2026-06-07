@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quorum — #general</title>
+  <link rel="icon" href="brand_assets/quorum-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#14181C', 'ink-2': '#1C2228', 'ink-3': '#232B33',
+            'border-dark': '#2A323B',
+            bg: '#F6F7F8', surface: '#FFFFFF', 'surface-2': '#FBFCFC', border: '#E4E8EB',
+            accent: '#2E8B6F', 'accent-hover': '#36A383', 'accent-tint': '#E7F2EE',
+            text: '#171C22', 'text-2': '#5C6671',
+            'text-dark': '#ECEFF1', 'text-dark-2': '#9AA5AE',
+            online: '#2E8B6F', away: '#D9A441', dnd: '#C2564B',
+          },
+          fontFamily: {
+            display: ['Sora', 'sans-serif'],
+            sans: ['Hanken Grotesk', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 1px 2px rgba(20,24,28,.04), 0 8px 24px -12px rgba(20,24,28,.12)',
+            float: '0 4px 12px rgba(20,24,28,.08), 0 24px 48px -20px rgba(20,24,28,.24)',
+            rail: '2px 0 12px -6px rgba(20,24,28,.5)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root { color-scheme: light; }
+    * { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    body { font-family: 'Hanken Grotesk', sans-serif; }
+    h1,h2,h3,h4,.font-display { font-family: 'Sora', sans-serif; }
+    .tracking-tightest { letter-spacing: -0.03em; }
+
+    /* Layered atmosphere for dark surfaces */
+    .ink-atmos {
+      background-color: #14181C;
+      background-image:
+        radial-gradient(120% 80% at 0% 0%, rgba(46,139,111,.10), transparent 55%),
+        radial-gradient(90% 60% at 100% 100%, rgba(46,139,111,.05), transparent 60%);
+    }
+    /* Subtle grain overlay */
+    .grain::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E");
+    }
+
+    /* Custom scrollbars */
+    .scroll-light::-webkit-scrollbar { width: 10px; }
+    .scroll-light::-webkit-scrollbar-thumb { background: #D6DBDF; border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+    .scroll-light::-webkit-scrollbar-thumb:hover { background: #C2C9CE; background-clip: content-box; border: 3px solid transparent; }
+    .scroll-dark::-webkit-scrollbar { width: 10px; }
+    .scroll-dark::-webkit-scrollbar-thumb { background: #2E3740; border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+    .scroll-dark::-webkit-scrollbar-thumb:hover { background: #3A444E; background-clip: content-box; border: 3px solid transparent; }
+
+    /* Transitions — transform/opacity/colors only, never all */
+    .t-fast { transition: transform .15s cubic-bezier(.2,.8,.2,1), opacity .15s ease, background-color .15s ease, color .15s ease, border-color .15s ease; }
+    .press:active { transform: translateY(1px) scale(.99); }
+
+    /* Entrance */
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .rise { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+
+    *:focus-visible { outline: 2px solid #36A383; outline-offset: 2px; border-radius: 8px; }
+  </style>
+</head>
+<body class="bg-bg text-text">
+  <div class="flex h-screen w-screen overflow-hidden">
+
+    <!-- mobile drawer backdrop -->
+    <div id="backdrop" onclick="closeDrawers()" class="hidden xl:hidden fixed inset-0 bg-ink/60 backdrop-blur-sm z-40"></div>
+
+    <!-- left columns (rail + sidebar): off-canvas drawer on mobile, in-flow on desktop -->
+    <div id="navGroup" class="flex shrink-0 fixed lg:static inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+
+    <!-- ============ WORKSPACE RAIL ============ -->
+    <nav class="ink-atmos grain relative w-[72px] shrink-0 flex flex-col items-center py-4 gap-2 shadow-rail z-30">
+      <a href="workspaces.html" class="group relative grid place-items-center mb-1" title="Quorum">
+        <img src="brand_assets/quorum-mark.svg" alt="Quorum" class="w-9 h-9 t-fast group-hover:scale-105" />
+      </a>
+      <div class="w-8 h-px bg-border-dark my-1"></div>
+
+      <!-- Active workspace -->
+      <a href="#" class="group relative grid place-items-center" title="Northbridge Capital">
+        <span class="absolute -left-4 top-1/2 -translate-y-1/2 h-7 w-[3px] rounded-r-full bg-accent"></span>
+        <span class="w-11 h-11 rounded-2xl bg-accent text-white font-display font-semibold grid place-items-center text-[15px] ring-2 ring-accent/30 t-fast group-hover:rounded-xl">NC</span>
+      </a>
+      <!-- Other workspaces -->
+      <a href="workspaces.html" class="group relative grid place-items-center" title="Meridian Legal">
+        <span class="w-11 h-11 rounded-2xl bg-ink-3 text-text-dark-2 font-display font-semibold grid place-items-center text-[15px] t-fast group-hover:rounded-xl group-hover:text-text-dark group-hover:bg-ink-2 press">ML</span>
+      </a>
+      <a href="workspaces.html" class="group relative grid place-items-center" title="Atlas Holdings">
+        <span class="w-11 h-11 rounded-2xl bg-ink-3 text-text-dark-2 font-display font-semibold grid place-items-center text-[15px] t-fast group-hover:rounded-xl group-hover:text-text-dark group-hover:bg-ink-2 press">AH</span>
+      </a>
+      <a href="workspaces.html" class="group relative grid place-items-center" title="Verra Partners">
+        <span class="relative w-11 h-11 rounded-2xl bg-ink-3 text-text-dark-2 font-display font-semibold grid place-items-center text-[15px] t-fast group-hover:rounded-xl group-hover:text-text-dark group-hover:bg-ink-2 press">VP
+          <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-dnd text-white text-[10px] font-semibold grid place-items-center ring-2 ring-ink">3</span>
+        </span>
+      </a>
+
+      <a href="workspaces.html" class="group grid place-items-center mt-1" title="Add workspace">
+        <span class="w-11 h-11 rounded-2xl bg-ink-2 text-accent grid place-items-center t-fast group-hover:bg-ink-3 group-hover:scale-105 press">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+      </a>
+
+      <div class="mt-auto flex flex-col items-center gap-3">
+        <a href="settings.html" class="group grid place-items-center" title="Settings">
+          <span class="w-10 h-10 rounded-xl text-text-dark-2 grid place-items-center t-fast group-hover:text-text-dark group-hover:bg-ink-2 press">
+            <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 003.6 15a1.65 1.65 0 00-1.51-1H2a2 2 0 110-4h.09A1.65 1.65 0 003.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 008.6 3.6 1.65 1.65 0 0010 2.09V2a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V8.6a1.65 1.65 0 001.51 1H22a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          </span>
+        </a>
+        <a href="profile.html" class="group relative grid place-items-center" title="Your profile">
+          <img src="https://placehold.co/80x80/2E8B6F/FFFFFF?text=JK" alt="Profile" class="w-10 h-10 rounded-xl object-cover t-fast group-hover:scale-105 press ring-1 ring-border-dark" />
+          <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-online ring-2 ring-ink"></span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- ============ CHANNEL SIDEBAR ============ -->
+    <aside class="w-[280px] shrink-0 bg-ink-2 flex flex-col border-r border-border-dark z-20">
+      <!-- Workspace header -->
+      <button class="group flex items-center justify-between gap-2 px-4 h-[60px] shrink-0 border-b border-border-dark t-fast hover:bg-ink-3 text-left">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h2 class="font-display font-semibold text-text-dark text-[15px] truncate">Northbridge Capital</h2>
+            <svg class="w-4 h-4 text-text-dark-2 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="w-2 h-2 rounded-full bg-online"></span>
+            <span class="text-[12px] text-text-dark-2">James Keller</span>
+          </div>
+        </div>
+        <span class="grid place-items-center w-8 h-8 rounded-lg text-text-dark-2 t-fast group-hover:bg-ink group-hover:text-text-dark">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+        </span>
+      </button>
+
+      <!-- Quick actions -->
+      <div class="px-3 pt-3 pb-1 space-y-0.5">
+        <a href="#" class="flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Threads
+        </a>
+        <a href="dms.html" class="flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Direct messages
+        </a>
+        <a href="#" class="flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>Files &amp; resources
+        </a>
+      </div>
+
+      <div class="mx-4 my-2 h-px bg-border-dark"></div>
+
+      <!-- Channels -->
+      <div class="flex-1 overflow-y-auto scroll-dark px-3 pb-4 space-y-5">
+        <section>
+          <div class="flex items-center justify-between px-2.5 mb-1">
+            <button class="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-text-dark-2 t-fast hover:text-text-dark">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>Channels
+            </button>
+            <button class="grid place-items-center w-5 h-5 rounded text-text-dark-2 t-fast hover:bg-ink-3 hover:text-text-dark" title="Add channel">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <ul class="space-y-px">
+            <li><a href="index.html" class="relative flex items-center gap-2 px-2.5 h-8 rounded-lg bg-accent/15 text-text-dark font-semibold text-[14px]">
+              <span class="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-r-full bg-accent"></span>
+              <span class="text-accent">#</span>general</a></li>
+            <li><a href="channel.html" class="flex items-center gap-2 px-2.5 h-8 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press"><span class="opacity-50">#</span>announcements</a></li>
+            <li><a href="channel.html" class="flex items-center justify-between px-2.5 h-8 rounded-lg text-text-dark font-semibold text-[14px] t-fast hover:bg-ink-3 press"><span class="flex items-center gap-2"><span class="opacity-50">#</span>deals-q2</span><span class="min-w-[18px] h-[18px] px-1 rounded-full bg-dnd text-white text-[10px] font-semibold grid place-items-center">5</span></a></li>
+            <li><a href="channel.html" class="flex items-center gap-2 px-2.5 h-8 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press"><span class="opacity-50">#</span>due-diligence</a></li>
+            <li><a href="channel.html" class="flex items-center gap-2 px-2.5 h-8 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press"><span class="opacity-50">#</span>compliance</a></li>
+            <li><a href="channel.html" class="flex items-center gap-2 px-2.5 h-8 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press"><span class="opacity-50">#</span>research</a></li>
+            <li><a href="#" class="flex items-center gap-2 px-2.5 h-8 rounded-lg text-text-dark-2/70 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add channel</a></li>
+          </ul>
+        </section>
+
+        <!-- Direct messages -->
+        <section>
+          <div class="flex items-center justify-between px-2.5 mb-1">
+            <button class="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-text-dark-2 t-fast hover:text-text-dark">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>Direct messages
+            </button>
+            <button class="grid place-items-center w-5 h-5 rounded text-text-dark-2 t-fast hover:bg-ink-3 hover:text-text-dark" title="New message">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <ul class="space-y-px">
+            <li><a href="dms.html" class="flex items-center gap-2.5 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
+              <span class="relative shrink-0"><img src="https://placehold.co/40x40/394149/ECEFF1?text=AW" class="w-6 h-6 rounded-md" alt=""><span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-online ring-2 ring-ink-2"></span></span>Amelia Ward</a></li>
+            <li><a href="dms.html" class="flex items-center justify-between px-2.5 h-9 rounded-lg text-text-dark font-semibold text-[14px] t-fast hover:bg-ink-3 press">
+              <span class="flex items-center gap-2.5"><span class="relative shrink-0"><img src="https://placehold.co/40x40/394149/ECEFF1?text=PM" class="w-6 h-6 rounded-md" alt=""><span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-away ring-2 ring-ink-2"></span></span>Paul Mitchell</span>
+              <span class="min-w-[18px] h-[18px] px-1 rounded-full bg-dnd text-white text-[10px] font-semibold grid place-items-center">2</span></a></li>
+            <li><a href="dms.html" class="flex items-center gap-2.5 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
+              <span class="relative shrink-0"><img src="https://placehold.co/40x40/394149/ECEFF1?text=KZ" class="w-6 h-6 rounded-md" alt=""><span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-dnd ring-2 ring-ink-2"></span></span>Katherine Zane</a></li>
+            <li><a href="dms.html" class="flex items-center gap-2.5 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
+              <span class="relative shrink-0"><img src="https://placehold.co/40x40/394149/ECEFF1?text=TN" class="w-6 h-6 rounded-md" alt=""><span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-text-dark-2/40 ring-2 ring-ink-2"></span></span>Thomas Nolan</a></li>
+          </ul>
+        </section>
+      </div>
+    </aside>
+    </div><!-- /navGroup -->
+
+    <!-- ============ MAIN COLUMN ============ -->
+    <main class="flex-1 min-w-0 flex flex-col bg-bg">
+      <!-- Top bar -->
+      <header class="h-[60px] shrink-0 flex items-center justify-between gap-4 px-5 bg-surface border-b border-border z-10">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="openNav()" class="lg:hidden grid place-items-center w-9 h-9 -ml-1.5 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press shrink-0" title="Menu" aria-label="Open menu"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+          <div class="flex items-center gap-2 min-w-0">
+            <h1 class="font-display font-semibold text-text text-[17px] flex items-center gap-1.5 truncate">
+              <span class="text-text-2 font-normal">#</span>general
+            </h1>
+            <span class="text-text-2/60">·</span>
+            <button class="flex items-center gap-1.5 text-[13px] text-text-2 t-fast hover:text-text">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="7" r="4"/><path d="M17 11l2 2 4-4"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>
+              48
+            </button>
+          </div>
+          <span class="hidden lg:block text-[13px] text-text-2 truncate border-l border-border pl-3">Team-wide channel — announcements and coordination.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center gap-2 h-9 w-[220px] px-3 rounded-lg bg-bg border border-border t-fast focus-within:border-accent focus-within:bg-surface">
+            <svg class="w-4 h-4 text-text-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="text" placeholder="Search in channel" class="bg-transparent text-[13px] text-text placeholder:text-text-2 w-full outline-none" />
+          </div>
+          <button class="grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press" title="Notifications">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+          </button>
+          <button onclick="openDetails()" class="grid place-items-center w-9 h-9 rounded-lg text-accent bg-accent-tint t-fast hover:bg-accent hover:text-white press" title="Channel details">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Body: messages + right panel -->
+      <div class="flex-1 min-h-0 flex">
+        <!-- Messages -->
+        <div class="flex-1 min-w-0 flex flex-col">
+          <div class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-5">
+            <!-- Channel intro -->
+            <div class="rise mb-6 max-w-2xl">
+              <div class="w-12 h-12 rounded-xl bg-accent-tint text-accent grid place-items-center font-display text-2xl mb-3">#</div>
+              <h2 class="font-display font-semibold text-[22px] tracking-tightest text-text">Welcome to #general</h2>
+              <p class="text-[14px] text-text-2 mt-1 leading-relaxed">This is the very beginning of the <span class="font-semibold text-text">#general</span> channel, created on January 12, 2024. It's the central place to coordinate the entire Northbridge Capital team.</p>
+              <div class="flex gap-2 mt-3">
+                <button class="text-[13px] font-semibold text-accent px-3 h-8 rounded-lg border border-accent/30 bg-accent-tint t-fast hover:bg-accent hover:text-white press">Edit description</button>
+                <button class="text-[13px] font-semibold text-text-2 px-3 h-8 rounded-lg border border-border bg-surface t-fast hover:border-text-2 hover:text-text press">Add people</button>
+              </div>
+            </div>
+
+            <!-- Date divider -->
+            <div class="flex items-center gap-3 my-5">
+              <div class="h-px bg-border flex-1"></div>
+              <span class="text-[12px] font-semibold text-text-2 px-3 py-1 rounded-full bg-surface border border-border shadow-card">Today</span>
+              <div class="h-px bg-border flex-1"></div>
+            </div>
+
+            <!-- Message group 1 -->
+            <div class="group relative -mx-2 px-2 py-1.5 rounded-lg t-fast hover:bg-surface">
+              <div class="flex gap-3">
+                <img src="https://placehold.co/96x96/2E8B6F/FFFFFF?text=AW" class="w-10 h-10 rounded-lg shrink-0 mt-0.5" alt="Amelia Ward" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-baseline gap-2">
+                    <span class="font-display font-semibold text-[14px] text-text">Amelia Ward</span>
+                    <span class="text-[12px] px-1.5 py-px rounded bg-accent-tint text-accent font-semibold">Partner</span>
+                    <span class="text-[12px] text-text-2">9:14 AM</span>
+                  </div>
+                  <p class="text-[14.5px] text-text leading-relaxed mt-0.5">Good morning. A reminder that we have the Q2 portfolio review today at 11:00. I've posted the materials in <a href="#" class="text-accent font-medium hover:underline">#research</a> — please review them before the meeting.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Same author follow-up -->
+            <div class="group relative -mx-2 px-2 py-1 rounded-lg t-fast hover:bg-surface">
+              <div class="flex gap-3">
+                <span class="w-10 shrink-0 text-[11px] text-text-2 text-right opacity-0 group-hover:opacity-100 pt-1">9:15</span>
+                <p class="text-[14.5px] text-text leading-relaxed flex-1">Agenda: 1) fund performance, 2) Meridian deal status, 3) compliance risks.</p>
+              </div>
+            </div>
+
+            <!-- Message group 2 with reactions + thread -->
+            <div class="group relative -mx-2 px-2 py-1.5 rounded-lg t-fast hover:bg-surface">
+              <div class="flex gap-3">
+                <img src="https://placehold.co/96x96/394149/ECEFF1?text=PM" class="w-10 h-10 rounded-lg shrink-0 mt-0.5" alt="Paul Mitchell" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-baseline gap-2">
+                    <span class="font-display font-semibold text-[14px] text-text">Paul Mitchell</span>
+                    <span class="text-[12px] text-text-2">9:22 AM</span>
+                  </div>
+                  <p class="text-[14.5px] text-text leading-relaxed mt-0.5">Thanks, Amelia. I've added the updated valuation model — version 4. Changes are mostly in the discount-rate assumptions.</p>
+                  <!-- File attachment -->
+                  <div class="mt-2 max-w-md flex items-center gap-3 p-3 rounded-xl bg-surface border border-border shadow-card t-fast hover:border-accent/40">
+                    <span class="grid place-items-center w-10 h-10 rounded-lg bg-accent-tint text-accent shrink-0">
+                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-[13.5px] font-semibold text-text truncate">Meridian_Valuation_Model_v4.xlsx</div>
+                      <div class="text-[12px] text-text-2">Spreadsheet · 2.4 MB</div>
+                    </div>
+                    <button class="ml-auto grid place-items-center w-8 h-8 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-accent press" title="Download">
+                      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                    </button>
+                  </div>
+                  <!-- Reactions -->
+                  <div class="flex items-center gap-1.5 mt-2">
+                    <button class="flex items-center gap-1 h-7 px-2 rounded-full bg-accent-tint border border-accent/30 text-[12px] font-semibold text-accent t-fast hover:scale-105 press"><span>👍</span>4</button>
+                    <button class="flex items-center gap-1 h-7 px-2 rounded-full bg-surface border border-border text-[12px] font-semibold text-text-2 t-fast hover:border-accent/40 press"><span>🙌</span>2</button>
+                    <button class="grid place-items-center w-7 h-7 rounded-full bg-surface border border-border text-text-2 t-fast hover:border-accent/40 hover:text-accent press" title="Add reaction">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>
+                    </button>
+                  </div>
+                  <!-- Thread indicator -->
+                  <button class="group/th mt-2 flex items-center gap-2 h-8 pl-1 pr-3 rounded-lg t-fast hover:bg-surface hover:shadow-card border border-transparent hover:border-border">
+                    <span class="flex -space-x-1.5">
+                      <img src="https://placehold.co/40x40/2E8B6F/FFFFFF?text=A" class="w-6 h-6 rounded-md ring-2 ring-bg" alt="">
+                      <img src="https://placehold.co/40x40/394149/ECEFF1?text=K" class="w-6 h-6 rounded-md ring-2 ring-bg" alt="">
+                    </span>
+                    <span class="text-[12.5px] font-semibold text-accent">3 replies</span>
+                    <span class="text-[12px] text-text-2">last reply 9:40 AM</span>
+                    <svg class="w-4 h-4 text-text-2 opacity-0 group-hover/th:opacity-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <!-- Hover toolbar -->
+              <div class="absolute -top-3 right-3 hidden group-hover:flex items-center bg-surface border border-border rounded-lg shadow-float overflow-hidden">
+                <button class="grid place-items-center w-9 h-9 text-text-2 t-fast hover:bg-bg hover:text-accent" title="React"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></button>
+                <button class="grid place-items-center w-9 h-9 text-text-2 t-fast hover:bg-bg hover:text-accent" title="Reply in thread"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></button>
+                <button class="grid place-items-center w-9 h-9 text-text-2 t-fast hover:bg-bg hover:text-accent" title="Save"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg></button>
+                <button class="grid place-items-center w-9 h-9 text-text-2 t-fast hover:bg-bg hover:text-accent" title="More"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+              </div>
+            </div>
+
+            <!-- New messages divider -->
+            <div class="flex items-center gap-3 my-4">
+              <div class="h-px bg-dnd/40 flex-1"></div>
+              <span class="text-[11px] font-semibold text-dnd uppercase tracking-wider">New messages</span>
+              <div class="h-px bg-dnd/40 flex-1"></div>
+            </div>
+
+            <!-- Message group 3 -->
+            <div class="group relative -mx-2 px-2 py-1.5 rounded-lg t-fast hover:bg-surface">
+              <div class="flex gap-3">
+                <img src="https://placehold.co/96x96/394149/ECEFF1?text=KZ" class="w-10 h-10 rounded-lg shrink-0 mt-0.5" alt="Katherine Zane" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-baseline gap-2">
+                    <span class="font-display font-semibold text-[14px] text-text">Katherine Zane</span>
+                    <span class="text-[12px] px-1.5 py-px rounded bg-bg border border-border text-text-2 font-medium">Compliance</span>
+                    <span class="text-[12px] text-text-2">9:38 AM</span>
+                  </div>
+                  <p class="text-[14.5px] text-text leading-relaxed mt-0.5">From a compliance standpoint — two items to discuss on the Meridian deal. I'll prepare a memo by end of day. <span class="inline-flex items-center gap-1 align-middle px-1.5 py-px rounded bg-accent-tint text-accent text-[13px] font-medium">@Amelia Ward</span> could we find 15 minutes?</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Composer -->
+          <div class="px-4 sm:px-6 pb-4 sm:pb-5 pt-1">
+            <div class="rounded-2xl border border-border bg-surface shadow-card overflow-hidden t-fast focus-within:border-accent focus-within:shadow-float">
+              <!-- Formatting toolbar -->
+              <div class="flex items-center gap-0.5 px-3 h-10 border-b border-border bg-surface-2">
+                <button class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press" title="Bold"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h8a4 4 0 010 8H6zM6 12h9a4 4 0 010 8H6z"/></svg></button>
+                <button class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press" title="Italic"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 4h-9M14 20H5M15 4L9 20"/></svg></button>
+                <div class="w-px h-5 bg-border mx-1"></div>
+                <button class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press" title="List"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+                <button class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press" title="Code"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></button>
+                <button class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press" title="Link"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.5-1.5"/></svg></button>
+              </div>
+              <!-- Input -->
+              <div class="px-4 py-3">
+                <div class="text-[14.5px] text-text-2/70 select-none">Message <span class="font-medium text-text-2">#general</span></div>
+              </div>
+              <!-- Bottom actions -->
+              <div class="flex items-center justify-between px-3 h-12 border-t border-border bg-surface-2">
+                <div class="flex items-center gap-0.5">
+                  <button class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-accent press" title="Attach"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.4 11.05l-9.19 9.19a5 5 0 01-7.07-7.07l9.19-9.19a3 3 0 014.24 4.24l-9.2 9.19a1 1 0 01-1.41-1.41l8.49-8.49"/></svg></button>
+                  <button class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-accent press" title="Emoji"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></button>
+                  <button class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-accent press" title="Mention"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 006 0v-1a10 10 0 10-3.92 7.94"/></svg></button>
+                </div>
+                <button class="flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press disabled:opacity-40">
+                  Send
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ RIGHT INFO PANEL (drawer on mobile) ============ -->
+        <aside id="detailsPanel" class="fixed xl:static inset-y-0 right-0 z-50 w-[320px] max-w-[88vw] translate-x-full xl:!translate-x-0 transition-transform duration-300 ease-out flex flex-col bg-surface border-l border-border shadow-float xl:shadow-none">
+          <div class="h-[60px] shrink-0 flex items-center justify-between px-5 border-b border-border">
+            <h3 class="font-display font-semibold text-[15px] text-text">Channel details</h3>
+            <button onclick="closeDrawers()" class="grid place-items-center w-8 h-8 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press" title="Close">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto scroll-light p-5 space-y-6">
+            <div>
+              <div class="w-14 h-14 rounded-2xl bg-accent-tint text-accent grid place-items-center font-display text-3xl mb-3">#</div>
+              <h4 class="font-display font-semibold text-[18px] text-text">general</h4>
+              <p class="text-[13.5px] text-text-2 mt-1 leading-relaxed">Team-wide channel — announcements, coordination, and day-to-day matters at Northbridge Capital.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-3 rounded-xl bg-bg border border-border">
+                <div class="text-[20px] font-display font-semibold text-text">48</div>
+                <div class="text-[12px] text-text-2">members</div>
+              </div>
+              <div class="p-3 rounded-xl bg-bg border border-border">
+                <div class="text-[20px] font-display font-semibold text-text">1,240</div>
+                <div class="text-[12px] text-text-2">messages</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-text-2">Members</span>
+                <a href="#" class="text-[12px] font-semibold text-accent hover:underline">See all</a>
+              </div>
+              <div class="space-y-1">
+                <a href="profile.html" class="flex items-center gap-3 p-2 rounded-lg t-fast hover:bg-bg press">
+                  <span class="relative"><img src="https://placehold.co/64x64/2E8B6F/FFFFFF?text=AW" class="w-8 h-8 rounded-lg" alt=""><span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-online ring-2 ring-surface"></span></span>
+                  <div class="min-w-0"><div class="text-[13.5px] font-semibold text-text truncate">Amelia Ward</div><div class="text-[12px] text-text-2 truncate">Partner</div></div>
+                </a>
+                <a href="profile.html" class="flex items-center gap-3 p-2 rounded-lg t-fast hover:bg-bg press">
+                  <span class="relative"><img src="https://placehold.co/64x64/394149/ECEFF1?text=PM" class="w-8 h-8 rounded-lg" alt=""><span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-away ring-2 ring-surface"></span></span>
+                  <div class="min-w-0"><div class="text-[13.5px] font-semibold text-text truncate">Paul Mitchell</div><div class="text-[12px] text-text-2 truncate">Investment Analyst</div></div>
+                </a>
+                <a href="profile.html" class="flex items-center gap-3 p-2 rounded-lg t-fast hover:bg-bg press">
+                  <span class="relative"><img src="https://placehold.co/64x64/394149/ECEFF1?text=KZ" class="w-8 h-8 rounded-lg" alt=""><span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-dnd ring-2 ring-surface"></span></span>
+                  <div class="min-w-0"><div class="text-[13.5px] font-semibold text-text truncate">Katherine Zane</div><div class="text-[12px] text-text-2 truncate">Compliance</div></div>
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-text-2">Recent files</span>
+              </div>
+              <a href="#" class="flex items-center gap-3 p-2 rounded-lg t-fast hover:bg-bg press">
+                <span class="grid place-items-center w-9 h-9 rounded-lg bg-accent-tint text-accent shrink-0"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg></span>
+                <div class="min-w-0"><div class="text-[13px] font-semibold text-text truncate">Valuation_Model_v4.xlsx</div><div class="text-[12px] text-text-2">Paul Mitchell · 2.4 MB</div></div>
+              </a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function openNav(){document.getElementById('navGroup').classList.remove('-translate-x-full');document.getElementById('backdrop').classList.remove('hidden');}
+    function openDetails(){var p=document.getElementById('detailsPanel');if(p){p.classList.remove('translate-x-full');document.getElementById('backdrop').classList.remove('hidden');}}
+    function closeDrawers(){var n=document.getElementById('navGroup');if(n)n.classList.add('-translate-x-full');var d=document.getElementById('detailsPanel');if(d)d.classList.add('translate-x-full');var t=document.getElementById('threadPanel');if(t)t.classList.add('translate-x-full');document.getElementById('backdrop').classList.add('hidden');}
+  </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quorum — Profile</title>
+  <link rel="icon" href="brand_assets/quorum-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { ink:'#14181C','ink-2':'#1C2228','ink-3':'#232B33','border-dark':'#2A323B',
+        bg:'#F6F7F8',surface:'#FFFFFF','surface-2':'#FBFCFC',border:'#E4E8EB',
+        accent:'#2E8B6F','accent-hover':'#36A383','accent-tint':'#E7F2EE',
+        text:'#171C22','text-2':'#5C6671','text-dark':'#ECEFF1','text-dark-2':'#9AA5AE',
+        online:'#2E8B6F',away:'#D9A441',dnd:'#C2564B' },
+      fontFamily: { display:['Sora','sans-serif'], sans:['Hanken Grotesk','sans-serif'] },
+      boxShadow: { card:'0 1px 2px rgba(20,24,28,.04), 0 8px 24px -12px rgba(20,24,28,.12)',
+        float:'0 4px 12px rgba(20,24,28,.08), 0 24px 48px -20px rgba(20,24,28,.24)',
+        rail:'2px 0 12px -6px rgba(20,24,28,.5)' } } } };
+  </script>
+  <style>
+    *{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+    body{font-family:'Hanken Grotesk',sans-serif;}
+    h1,h2,h3,h4,.font-display{font-family:'Sora',sans-serif;}
+    .tracking-tightest{letter-spacing:-0.03em;}
+    .ink-atmos{background-color:#14181C;background-image:radial-gradient(120% 80% at 0% 0%,rgba(46,139,111,.10),transparent 55%),radial-gradient(90% 60% at 100% 100%,rgba(46,139,111,.05),transparent 60%);}
+    .grain::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E");}
+    .cover{background-color:#14181C;background-image:radial-gradient(80% 120% at 20% 0%,rgba(46,139,111,.4),transparent 55%),radial-gradient(70% 120% at 100% 0%,rgba(54,163,131,.25),transparent 60%),linear-gradient(180deg,#1C2228,#14181C);}
+    .scroll-light::-webkit-scrollbar{width:10px;}
+    .scroll-light::-webkit-scrollbar-thumb{background:#D6DBDF;border-radius:999px;border:3px solid transparent;background-clip:content-box;}
+    .t-fast{transition:transform .15s cubic-bezier(.2,.8,.2,1),opacity .15s ease,background-color .15s ease,color .15s ease,border-color .15s ease;}
+    .press:active{transform:translateY(1px) scale(.99);}
+    @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+    .rise{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;}
+    *:focus-visible{outline:2px solid #36A383;outline-offset:2px;border-radius:8px;}
+  </style>
+</head>
+<body class="bg-bg text-text">
+  <div class="flex h-screen w-screen overflow-hidden">
+
+    <!-- mobile drawer backdrop -->
+    <div id="backdrop" onclick="closeDrawers()" class="hidden lg:hidden fixed inset-0 bg-ink/60 backdrop-blur-sm z-40"></div>
+
+    <!-- rail: off-canvas drawer on mobile -->
+    <div id="navGroup" class="flex shrink-0 fixed lg:static inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+
+    <!-- WORKSPACE RAIL -->
+    <nav class="ink-atmos grain relative w-[72px] shrink-0 flex flex-col items-center py-4 gap-2 shadow-rail z-30">
+      <a href="workspaces.html" class="group grid place-items-center mb-1" title="Quorum"><img src="brand_assets/quorum-mark.svg" alt="Quorum" class="w-9 h-9 t-fast group-hover:scale-105" /></a>
+      <div class="w-8 h-px bg-border-dark my-1"></div>
+      <a href="index.html" class="group relative grid place-items-center" title="Northbridge Capital"><span class="absolute -left-4 top-1/2 -translate-y-1/2 h-7 w-[3px] rounded-r-full bg-accent"></span><span class="w-11 h-11 rounded-2xl bg-accent text-white font-display font-semibold grid place-items-center text-[15px] ring-2 ring-accent/30 t-fast group-hover:rounded-xl">NC</span></a>
+      <a href="workspaces.html" class="group grid place-items-center" title="Meridian Legal"><span class="w-11 h-11 rounded-2xl bg-ink-3 text-text-dark-2 font-display font-semibold grid place-items-center text-[15px] t-fast group-hover:rounded-xl group-hover:text-text-dark group-hover:bg-ink-2 press">ML</span></a>
+      <a href="workspaces.html" class="group grid place-items-center" title="Atlas Holdings"><span class="w-11 h-11 rounded-2xl bg-ink-3 text-text-dark-2 font-display font-semibold grid place-items-center text-[15px] t-fast group-hover:rounded-xl group-hover:text-text-dark group-hover:bg-ink-2 press">AH</span></a>
+      <div class="mt-auto flex flex-col items-center gap-3">
+        <a href="settings.html" class="group grid place-items-center" title="Settings"><span class="w-10 h-10 rounded-xl text-text-dark-2 grid place-items-center t-fast group-hover:text-text-dark group-hover:bg-ink-2 press"><svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 003.6 15a1.65 1.65 0 00-1.51-1H2a2 2 0 110-4h.09A1.65 1.65 0 003.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 008.6 3.6 1.65 1.65 0 0010 2.09V2a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V8.6a1.65 1.65 0 001.51 1H22a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></span></a>
+        <a href="profile.html" class="group relative grid place-items-center" title="Your profile"><img src="https://placehold.co/80x80/2E8B6F/FFFFFF?text=JK" alt="Profile" class="w-10 h-10 rounded-xl object-cover ring-2 ring-accent press" /><span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-online ring-2 ring-ink"></span></a>
+      </div>
+    </nav>
+
+    </div><!-- /navGroup -->
+
+    <!-- MAIN -->
+    <main class="flex-1 min-w-0 flex flex-col bg-bg">
+      <header class="h-[60px] shrink-0 flex items-center justify-between gap-4 px-5 bg-surface border-b border-border z-10">
+        <div class="flex items-center gap-2">
+          <button onclick="openNav()" class="lg:hidden grid place-items-center w-9 h-9 -ml-1 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press" title="Menu" aria-label="Open menu"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+          <a href="index.html" class="hidden sm:grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press" title="Back"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+          <h1 class="font-display font-semibold text-text text-[17px]">Profile</h1>
+        </div>
+        <a href="settings.html" class="flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-surface text-[13.5px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>Edit profile</a>
+      </header>
+
+      <div class="flex-1 overflow-y-auto scroll-light">
+        <div class="max-w-5xl mx-auto px-6 py-8 rise">
+          <!-- Header card -->
+          <div class="rounded-3xl bg-surface border border-border shadow-card overflow-hidden">
+            <div class="cover h-40 relative"></div>
+            <div class="px-6 sm:px-8 pb-6">
+              <div class="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12">
+                <div class="relative shrink-0 self-start">
+                  <img src="https://placehold.co/200x200/2E8B6F/FFFFFF?text=JK" class="w-28 h-28 rounded-2xl ring-4 ring-surface object-cover" alt="James Keller" />
+                  <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-online ring-4 ring-surface"></span>
+                </div>
+                <div class="flex-1 min-w-0 sm:pb-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="font-display font-semibold text-[26px] tracking-tightest text-text">James Keller</h2>
+                    <span class="px-2 py-0.5 rounded-md bg-accent-tint text-accent text-[12px] font-semibold">Owner</span>
+                  </div>
+                  <p class="text-[14.5px] text-text-2 mt-0.5">Managing Director · Northbridge Capital</p>
+                </div>
+                <div class="flex items-center gap-2 sm:pb-1">
+                  <a href="dms.html" class="flex items-center gap-2 h-10 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Message</a>
+                  <button class="grid place-items-center w-10 h-10 rounded-lg border border-border bg-surface text-text-2 t-fast hover:border-text-2 hover:text-text press" title="More"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+                </div>
+              </div>
+
+              <!-- status -->
+              <div class="mt-5 inline-flex items-center gap-2 px-3 h-9 rounded-full bg-bg border border-border text-[13.5px] text-text-2">
+                <span>🟢</span> In a meeting until 11:30 AM
+              </div>
+            </div>
+          </div>
+
+          <!-- Body grid -->
+          <div class="grid lg:grid-cols-3 gap-5 mt-5">
+            <!-- left: about + contact -->
+            <div class="lg:col-span-2 space-y-5">
+              <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+                <h3 class="font-display font-semibold text-[15px] text-text mb-3">About</h3>
+                <p class="text-[14.5px] text-text-2 leading-relaxed">Managing Director leading the deal advisory practice at Northbridge Capital. 14 years in private equity and M&amp;A across European mid-market transactions. Focused on financial services and industrials.</p>
+              </div>
+
+              <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+                <h3 class="font-display font-semibold text-[15px] text-text mb-4">Contact information</h3>
+                <div class="grid sm:grid-cols-2 gap-x-6 gap-y-4">
+                  <div class="flex items-center gap-3"><span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg></span><div class="min-w-0"><div class="text-[12px] text-text-2">Email</div><div class="text-[14px] font-medium text-text truncate">james@northbridge.com</div></div></div>
+                  <div class="flex items-center gap-3"><span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></svg></span><div class="min-w-0"><div class="text-[12px] text-text-2">Phone</div><div class="text-[14px] font-medium text-text truncate">+44 20 7946 0123</div></div></div>
+                  <div class="flex items-center gap-3"><span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 00-8-8z"/></svg></span><div class="min-w-0"><div class="text-[12px] text-text-2">Location</div><div class="text-[14px] font-medium text-text truncate">London, United Kingdom</div></div></div>
+                  <div class="flex items-center gap-3"><span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><div class="min-w-0"><div class="text-[12px] text-text-2">Local time</div><div class="text-[14px] font-medium text-text truncate">10:24 AM (GMT)</div></div></div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+                <h3 class="font-display font-semibold text-[15px] text-text mb-4">Recent activity</h3>
+                <div class="space-y-4">
+                  <div class="flex gap-3"><span class="grid place-items-center w-8 h-8 rounded-lg bg-bg text-text-2 shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span><div><p class="text-[14px] text-text">Posted in <a href="index.html" class="text-accent font-medium hover:underline">#general</a></p><span class="text-[12px] text-text-2">Today at 9:15 AM</span></div></div>
+                  <div class="flex gap-3"><span class="grid place-items-center w-8 h-8 rounded-lg bg-bg text-text-2 shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg></span><div><p class="text-[14px] text-text">Shared <span class="font-medium">Meridian_Comps.pdf</span></p><span class="text-[12px] text-text-2">Today at 9:36 AM</span></div></div>
+                  <div class="flex gap-3"><span class="grid place-items-center w-8 h-8 rounded-lg bg-bg text-text-2 shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></span><div><p class="text-[14px] text-text">Created channel <a href="channel.html" class="text-accent font-medium hover:underline">#deals-q2</a></p><span class="text-[12px] text-text-2">Yesterday</span></div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- right: meta -->
+            <div class="space-y-5">
+              <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+                <h3 class="font-display font-semibold text-[15px] text-text mb-4">Details</h3>
+                <dl class="space-y-3.5 text-[14px]">
+                  <div class="flex items-center justify-between gap-2"><dt class="text-text-2">Role</dt><dd class="font-medium text-text">Managing Director</dd></div>
+                  <div class="flex items-center justify-between gap-2"><dt class="text-text-2">Department</dt><dd class="font-medium text-text">Deal Advisory</dd></div>
+                  <div class="flex items-center justify-between gap-2"><dt class="text-text-2">Manager</dt><dd class="font-medium text-text">Amelia Ward</dd></div>
+                  <div class="flex items-center justify-between gap-2"><dt class="text-text-2">Member since</dt><dd class="font-medium text-text">Jan 2024</dd></div>
+                  <div class="flex items-center justify-between gap-2"><dt class="text-text-2">Time zone</dt><dd class="font-medium text-text">GMT (London)</dd></div>
+                </dl>
+              </div>
+              <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+                <h3 class="font-display font-semibold text-[15px] text-text mb-4">In channels</h3>
+                <div class="flex flex-wrap gap-2">
+                  <a href="index.html" class="px-2.5 h-8 inline-flex items-center rounded-lg bg-bg border border-border text-[13px] font-medium text-text-2 t-fast hover:border-accent/40 hover:text-accent press"># general</a>
+                  <a href="channel.html" class="px-2.5 h-8 inline-flex items-center rounded-lg bg-bg border border-border text-[13px] font-medium text-text-2 t-fast hover:border-accent/40 hover:text-accent press"># deals-q2</a>
+                  <a href="channel.html" class="px-2.5 h-8 inline-flex items-center rounded-lg bg-bg border border-border text-[13px] font-medium text-text-2 t-fast hover:border-accent/40 hover:text-accent press"># compliance</a>
+                  <a href="channel.html" class="px-2.5 h-8 inline-flex items-center rounded-lg bg-bg border border-border text-[13px] font-medium text-text-2 t-fast hover:border-accent/40 hover:text-accent press"># research</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function openNav(){document.getElementById('navGroup').classList.remove('-translate-x-full');document.getElementById('backdrop').classList.remove('hidden');}
+    function closeDrawers(){var n=document.getElementById('navGroup');if(n)n.classList.add('-translate-x-full');document.getElementById('backdrop').classList.add('hidden');}
+  </script>
+</body>
+</html>
