@@ -15,7 +15,11 @@ class RoomMessagePage
   end
 
   def call
-    scope = @room.messages.kept
+    # Soft-deleted messages stay in the timeline as tombstones (product decision),
+    # so we DON'T filter with `kept` here — MessageComponent renders the tombstone
+    # for any message with deleted_at set. Keyset on (created_at, id) is unaffected
+    # by deletions, so pagination stays consistent.
+    scope = @room.messages
                  .includes(:author).with_attached_images
                  .order(created_at: :desc, id: :desc)
     scope = scope.before_cursor(before_time_value, @before_id) if cursor?

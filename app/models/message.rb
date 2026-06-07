@@ -41,12 +41,37 @@ class Message < ApplicationRecord
   end
 
   def images_are_images
-    images.each do |image|
-      next if image.blob.content_type.in?(ALLOWED_IMAGE_TYPES)
+    return if detected_image_types.all? { |type| type.in?(ALLOWED_IMAGE_TYPES) }
 
-      errors.add(:images, "must be an image (PNG, JPEG, GIF or WebP)")
-      break
+    errors.add(:images, "must be an image (PNG, JPEG, GIF or WebP)")
+  end
+
+  # MIME type of each pending image detected from the file's ACTUAL bytes (magic
+  # numbers) — never the client-declared content_type or filename, both of which
+  # are spoofable (e.g. an SVG/HTML payload sent as image/png). For attachables
+  # already stored as a blob (server-side or direct-upload signed_id) we fall
+  # back to the Active-Storage-identified type, which is itself magic-first.
+  def detected_image_types
+    change = attachment_changes["images"]
+    attachables = change ? Array(change.attachables) : []
+
+    images.each_with_index.map do |image, i|
+      magic_image_type(attachables[i]) || image.blob&.content_type.to_s
     end
+  end
+
+  def magic_image_type(attachable)
+    case attachable
+    when ActionDispatch::Http::UploadedFile, Rack::Test::UploadedFile
+      io = attachable.open
+      io.rewind
+      Marcel::MimeType.for(io)
+    when IO, StringIO, File, Tempfile
+      attachable.rewind
+      Marcel::MimeType.for(attachable)
+    end
+  rescue StandardError
+    nil
   end
 
   def images_within_size

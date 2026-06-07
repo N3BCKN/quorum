@@ -43,5 +43,8 @@ module Quorum
     # `authorize :account, through: :current_account`), so don't install
     # Action Policy's default `:user`/`current_user` controller context.
     config.action_policy.controller_authorize_current_user = false
+    # Same for Action Cable channels (RoomChannel authorizes via :account); without
+    # this, the default `:user => current_user` context crashes `subscribed`.
+    config.action_policy.channel_authorize_current_user = false
   end
 end

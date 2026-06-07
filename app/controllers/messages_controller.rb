@@ -20,7 +20,9 @@ class MessagesController < ApplicationController
     if @message.save
       # Variants off the request path — never inline (scalability/CLAUDE.md).
       ProcessMessageImagesJob.perform_later(@message.id) if @message.images.attached?
-      @display_name = author_display_name
+      # Live delivery: the message is appended for every subscriber (sender
+      # included) via the broadcast, so the POST response only resets the composer.
+      BroadcastRoomMessageJob.perform_later(@message.id)
       respond_to(&:turbo_stream)
     else
       respond_to do |format|
@@ -45,12 +47,6 @@ class MessagesController < ApplicationController
 
   def set_room
     @room = @channel.rooms.find(params[:room_id])
-  end
-
-  # Author's per-channel name (Membership#display_name), with a defensive fallback.
-  def author_display_name
-    @channel.memberships.status_active.find_by(account_id: current_account.id)&.display_name ||
-      current_account.account_name
   end
 
   def message_params

@@ -19,7 +19,24 @@ class Room < ApplicationRecord
     where("rooms.min_role IS NULL OR rooms.min_role <= ?", level)
   }
 
+  # Raising the rank gate must evict live subscribers who no longer clear it
+  # (RoomChannel authorizes only at subscribe time).
+  after_update_commit :evict_now_unauthorized_subscribers, if: :min_role_raised?
+
   private
+
+  def min_role_raised?
+    return false unless saved_change_to_min_role?
+
+    before, after = saved_change_to_min_role
+    before_level = before ? self.class.min_roles[before] : -1
+    after_level  = after ? self.class.min_roles[after] : -1
+    after_level > before_level
+  end
+
+  def evict_now_unauthorized_subscribers
+    EvictRoomBelowMinRoleJob.perform_later(id)
+  end
 
   def generate_slug
     return if name.blank?

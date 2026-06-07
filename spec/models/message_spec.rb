@@ -53,6 +53,24 @@ RSpec.describe Message, type: :model do
         expect(message).to be_valid, "expected #{type} to be accepted"
       end
     end
+
+    it "rejects an upload whose bytes are not an image even when declared image/png" do
+      # Spoof: SVG/HTML payload uploaded with a forged image/png content type and
+      # .png filename. Detection must use the real bytes (magic), not the claim.
+      svg = %(<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>)
+      tempfile = Tempfile.new(%w[evil .png]).tap { |f| f.binmode; f.write(svg); f.rewind }
+      upload = ActionDispatch::Http::UploadedFile.new(
+        tempfile: tempfile, filename: "evil.png", type: "image/png"
+      )
+
+      message = new_message(body: "x")
+      message.images.attach(upload)
+
+      expect(message).not_to be_valid
+      expect(message.errors[:images]).to be_present
+    ensure
+      tempfile&.close!
+    end
   end
 
   describe "image size" do

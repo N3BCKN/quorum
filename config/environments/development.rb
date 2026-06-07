@@ -40,6 +40,10 @@ Rails.application.configure do
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
 
+  # Host for URLs rendered outside a request (e.g. Active Storage image URLs in
+  # BroadcastRoomMessageJob, which renders MessageComponent in the background).
+  config.action_controller.default_url_options = { host: "localhost", port: 3000 }
+
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 

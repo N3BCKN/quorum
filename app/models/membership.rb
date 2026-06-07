@@ -8,4 +8,25 @@ class Membership < ApplicationRecord
   # display_name is the per-channel identity (NOT Account#account_name).
   validates :display_name, presence: true
   validates :account_id, uniqueness: { scope: :channel_id, message: "is already a member of this channel" }
+
+  # Real-time access is authorized only when a RoomChannel subscription opens.
+  # When access is reduced (ban, demotion) or removed (leaving the channel),
+  # drop the account's live connections so it re-subscribes and re-authorizes.
+  # Blocks (not a shared method symbol) so the two :commit callbacks stay
+  # distinct — Rails dedupes same-named callbacks on one chain.
+  after_update_commit(if: :access_reduced?) { evict_realtime_connections }
+  after_destroy_commit { evict_realtime_connections }
+
+  private
+
+  def access_reduced?
+    banned = saved_change_to_status? && status_banned?
+    demoted = saved_change_to_role? &&
+              self.class.roles[role] < self.class.roles[role_before_last_save]
+    banned || demoted
+  end
+
+  def evict_realtime_connections
+    DisconnectAccountConnectionsJob.perform_later(account_id)
+  end
 end

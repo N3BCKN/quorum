@@ -1,8 +1,7 @@
 <% if @message.persisted? %>
-  <%= turbo_stream.append "#{dom_id(@room)}_messages_list" do %>
-    <%= render MessageComponent.new(message: @message, display_name: @display_name) %>
-  <% end %>
-  <%# Fresh composer clears the textarea, file input and any prior errors. %>
+  <%# The message itself is appended for everyone (sender included) by
+      BroadcastRoomMessageJob over RoomChannel — here we only reset the composer
+      (clears the textarea, file input and any prior errors). %>
   <%= turbo_stream.replace "#{dom_id(@room)}_composer" do %>
     <%= render MessageComposerComponent.new(channel: @channel, room: @room) %>
   <% end %>

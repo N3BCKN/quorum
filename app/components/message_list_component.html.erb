@@ -1,5 +1,6 @@
 <div id="<%= container_id %>"
-     data-controller="messages"
+     data-controller="messages room-channel"
+     data-room-channel-room-id-value="<%= @room.id %>"
      class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-8">
   <%= render "messages/cursor", room: @room, has_more: @has_more, before_time: @before_time, before_id: @before_id %>
 

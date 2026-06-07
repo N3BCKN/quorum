@@ -26,6 +26,12 @@ Rails.application.routes.draw do
     end
   end
 
+  # Message image attachments are served through an authorizing controller
+  # (RoomPolicy#show?) instead of Active Storage's bearer URLs.
+  resources :messages, only: [] do
+    resources :images, only: :show, controller: "message_images"
+  end
+
   # Defines the root path route ("/")
   root "home#show"
 end
