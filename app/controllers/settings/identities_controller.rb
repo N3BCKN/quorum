@@ -13,14 +13,23 @@ class Settings::IdentitiesController < Settings::BaseController
     identity = @account.identities.find(params[:id])
 
     # CRITICAL: never let an account remove its last remaining sign-in method.
-    unless @account.can_unlink_identity?
+    # The check + delete must be atomic: two concurrent unlinks each reading
+    # login_method_count == 2 would both pass a plain guard and leave the account
+    # with zero methods (permanent lockout). Serialize them on the account row so
+    # the second request re-reads the count *after* the first delete committed.
+    destroyed = @account.with_lock do
+      next false unless @account.can_unlink_identity?
+
+      identity.destroy
+      true
+    end
+
+    if destroyed
+      redirect_to settings_identities_path, notice: "Disconnected #{identity.provider.titleize}."
+    else
       redirect_to settings_identities_path,
                   alert: "You can't disconnect your only sign-in method. " \
                          "Set a password or connect another account first."
-      return
     end
-
-    identity.destroy
-    redirect_to settings_identities_path, notice: "Disconnected #{identity.provider.titleize}."
   end
 end

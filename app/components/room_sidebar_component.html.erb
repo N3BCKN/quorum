@@ -25,6 +25,19 @@
     </a>
   </div>
 
+  <%# Channel management — owner/admin only, gated by ChannelPolicy#manage?. %>
+  <% if can_manage_channel? %>
+    <div class="px-3 pt-1 pb-1">
+      <span class="block px-2.5 mb-1 text-[11px] font-semibold uppercase tracking-wider text-text-dark-2">Zarządzanie</span>
+      <%= link_to channel_admin_members_path(@channel), class: "flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press" do %>
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Członkowie i role
+      <% end %>
+      <%= link_to channel_invitations_path(@channel), class: "flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press" do %>
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4z"/><path d="M22 6l-10 7L2 6"/></svg>Zaproszenia
+      <% end %>
+    </div>
+  <% end %>
+
   <div class="mx-4 my-2 h-px bg-border-dark"></div>
 
   <%# Rooms %>
