@@ -1,0 +1,24 @@
+class Settings::ProfilesController < Settings::BaseController
+  def show
+    authorize! @account, to: :update_profile?
+  end
+
+  def update
+    authorize! @account, to: :update_profile?
+    avatar_uploaded = params.dig(:account, :avatar).present?
+
+    if @account.update(profile_params)
+      # Variant off the request path — never inline (scalability/CLAUDE.md).
+      ProcessAccountAvatarJob.perform_later(@account.id) if avatar_uploaded
+      redirect_to settings_profile_path, notice: "Profile updated."
+    else
+      render :show, status: :unprocessable_entity
+    end
+  end
+
+  private
+
+  def profile_params
+    params.require(:account).permit(:account_name, :status, :avatar)
+  end
+end

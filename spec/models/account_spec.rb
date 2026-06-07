@@ -68,4 +68,92 @@ RSpec.describe Account, type: :model do
       expect(assoc.options[:dependent]).to eq(:destroy)
     end
   end
+
+  describe "avatar validation" do
+    let(:account) { Account.new(email: "ava@example.com", password: "password123") }
+
+    # Attach a blob with chosen metadata without writing real bytes — the size
+    # check reads the blob's byte_size. Mirrors the Message image spec helper.
+    def attach_blob(record, content_type:, byte_size: 1.kilobyte, filename: "a.png")
+      blob = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new("x"), filename: filename, content_type: content_type
+      )
+      blob.update_columns(byte_size: byte_size)
+      record.avatar.attach(blob)
+    end
+
+    it "accepts a valid image" do
+      attach_blob(account, content_type: "image/png")
+      expect(account).to be_valid
+    end
+
+    it "rejects a non-image attachment" do
+      attach_blob(account, content_type: "application/pdf", filename: "doc.pdf")
+      expect(account).not_to be_valid
+      expect(account.errors[:avatar]).to be_present
+    end
+
+    it "rejects an upload whose bytes are not an image even when declared image/png" do
+      svg = %(<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>)
+      tempfile = Tempfile.new(%w[evil .png]).tap { |f| f.binmode; f.write(svg); f.rewind }
+      upload = ActionDispatch::Http::UploadedFile.new(
+        tempfile: tempfile, filename: "evil.png", type: "image/png"
+      )
+      account.avatar.attach(upload)
+
+      expect(account).not_to be_valid
+      expect(account.errors[:avatar]).to be_present
+    ensure
+      tempfile&.close!
+    end
+
+    it "rejects an avatar larger than 5 MB" do
+      attach_blob(account, content_type: "image/png", byte_size: 6.megabytes)
+      expect(account).not_to be_valid
+      expect(account.errors[:avatar]).to be_present
+    end
+
+    it "is valid with no avatar attached" do
+      expect(account).to be_valid
+    end
+  end
+
+  describe "login-method guard (#can_unlink_identity?)" do
+    it "is false when an OAuth-only account has a single identity (last method)" do
+      account = Account.create!(email: "solo@example.com") # no password
+      account.identities.create!(provider: "google_oauth2", uid: "g-1")
+
+      expect(account.login_method_count).to eq(1)
+      expect(account.can_unlink_identity?).to be(false)
+    end
+
+    it "is true when a password also exists alongside the identity" do
+      account = Account.create!(email: "pw@example.com", password: "password123")
+      account.identities.create!(provider: "google_oauth2", uid: "g-2")
+
+      expect(account.login_method_count).to eq(2)
+      expect(account.can_unlink_identity?).to be(true)
+    end
+
+    it "is true with two linked identities and no password" do
+      account = Account.create!(email: "two@example.com")
+      account.identities.create!(provider: "google_oauth2", uid: "g-3")
+      account.identities.create!(provider: "linkedin", uid: "l-3")
+
+      expect(account.can_unlink_identity?).to be(true)
+    end
+  end
+
+  describe "notification preferences" do
+    it "falls back to documented defaults when unset" do
+      account = Account.new(email: "n@example.com")
+      expect(account.notification_pref?(:direct_messages)).to be(true)
+      expect(account.notification_pref?(:channel_activity)).to be(false)
+    end
+
+    it "reads a stored boolean over the default" do
+      account = Account.new(email: "n2@example.com", notification_preferences: { "channel_activity" => true })
+      expect(account.notification_pref?(:channel_activity)).to be(true)
+    end
+  end
 end

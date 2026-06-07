@@ -1,0 +1,10 @@
+<label class="flex items-center justify-between gap-4 py-3.5 cursor-pointer">
+  <div>
+    <div class="text-[14px] font-medium text-text"><%= @title %></div>
+    <div class="text-[13px] text-text-2"><%= @description %></div>
+  </div>
+  <input type="checkbox" name="<%= field_name %>" value="1" <%= "checked" if @checked %> class="peer sr-only" />
+  <span class="toggle-track relative w-11 h-6 rounded-full bg-border t-fast shrink-0">
+    <span class="toggle-dot absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow t-fast"></span>
+  </span>
+</label>

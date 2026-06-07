@@ -18,6 +18,22 @@ Rails.application.routes.draw do
   get "/auth/:provider/callback", to: "sessions/omniauths#create"
   get "/auth/failure", to: "sessions/omniauths#failure"
 
+  # Account profile & settings (self-service). Multi-page, one route per section.
+  get "/settings", to: redirect("/settings/profile")
+  namespace :settings do
+    resource :profile,       only: [ :show, :update ]   # account_name, status, avatar
+    resource :avatar,        only: [ :destroy ]          # remove avatar photo
+    resource :password,      only: [ :show, :update ]    # set/change password
+    resource :notifications, only: [ :show, :update ]    # notification toggles
+    resources :identities,   only: [ :index, :destroy ]  # connected OAuth accounts
+  end
+
+  # Avatar bytes are served through an authorizing controller (AccountPolicy#avatar?)
+  # rather than Active Storage's bearer URLs — same pattern as message images.
+  resources :accounts, only: [] do
+    resource :avatar, only: :show, controller: "account_avatars"
+  end
+
   resources :channels do
     resources :memberships, only: [ :create, :update ]
     # Invitation management panel (owner/admin issues link/email invites).

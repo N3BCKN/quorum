@@ -1,0 +1,62 @@
+<% content_for :settings_title, "Profile & account" %>
+<% initials = (@account.account_name.presence || @account.email).first(2).upcase %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6" data-controller="avatar">
+  <h3 class="font-display font-semibold text-[15px] text-text">Your identity</h3>
+  <p class="text-[13.5px] text-text-2 mt-0.5 mb-5">This is your global Quorum identity, visible across channels.</p>
+
+  <% if @account.errors.any? %>
+    <div class="mb-5 rounded-lg bg-dnd/10 border border-dnd/30 px-4 py-3 text-[13.5px] text-dnd">
+      <%= pluralize(@account.errors.count, "error") %> prevented saving:
+      <ul class="list-disc list-inside mt-1">
+        <% @account.errors.full_messages.each do |msg| %><li><%= msg %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with model: @account, url: settings_profile_path, method: :patch, html: { multipart: true } do |f| %>
+    <div class="flex items-center gap-5 mb-6">
+      <div class="relative w-20 h-20 shrink-0">
+        <% if @account.avatar.attached? %>
+          <%= image_tag account_avatar_path(@account, variant: "thumb"), class: "w-20 h-20 rounded-2xl object-cover", alt: "", data: { avatar_target: "image" } %>
+        <% else %>
+          <div data-avatar-target="fallback" class="w-20 h-20 rounded-2xl bg-accent text-white font-display font-semibold grid place-items-center text-2xl"><%= initials %></div>
+          <img data-avatar-target="image" class="hidden w-20 h-20 rounded-2xl object-cover absolute inset-0" alt="" />
+        <% end %>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="h-9 px-3.5 grid place-items-center rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer">
+          Upload photo
+          <%= f.file_field :avatar, accept: "image/png,image/jpeg,image/gif,image/webp", class: "hidden", data: { avatar_target: "input", action: "change->avatar#preview" } %>
+        </label>
+      </div>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :account_name, "Account name", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= f.text_field :account_name, autocomplete: "off",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+        <p class="text-[12px] text-text-2 mt-1">Your global handle. Lowercased and must be unique.</p>
+      </div>
+      <div>
+        <%= f.label :status, "Default status", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <div class="relative">
+          <%= f.select :status,
+                Account.statuses.keys.map { |s| [ s.upcase == "DND" ? "Do not disturb" : s.capitalize, s ] },
+                {},
+                class: "h-11 pl-3.5 pr-10 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none appearance-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+          <svg class="w-4 h-4 text-text-2 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 mt-6">
+      <%= f.submit "Save changes", class: "h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+      <% if @account.avatar.attached? %>
+        <%= button_to "Remove photo", settings_avatar_path, method: :delete,
+              class: "h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" %>
+      <% end %>
+    </div>
+  <% end %>
+</section>
