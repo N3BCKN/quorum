@@ -39,6 +39,12 @@ module Quorum
     # Don't generate system test files.
     config.generators.system_tests = nil
 
+    # Route ActionMailer's deliver_later jobs to the dedicated low-priority
+    # "mailers" queue (scalability: separate queues by latency class so email
+    # never starves realtime/default work). Under load_defaults 8.1 this would
+    # otherwise be nil and emails would land on the default queue.
+    config.action_mailer.deliver_later_queue_name = :mailers
+
     # Authorization subject is the Account (wired in ApplicationController via
     # `authorize :account, through: :current_account`), so don't install
     # Action Policy's default `:user`/`current_user` controller context.

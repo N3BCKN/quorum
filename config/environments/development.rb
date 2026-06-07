@@ -31,6 +31,11 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
+  # Run background jobs through Sidekiq (Redis) instead of the in-process :async
+  # adapter, so broadcasts and image variants leave the web process. Queues and
+  # Redis connection live in config/sidekiq.yml + config/initializers/sidekiq.rb.
+  config.active_job.queue_adapter = :sidekiq
+
   # Don't care if the mailer can't send.
   config.action_mailer.raise_delivery_errors = false
 

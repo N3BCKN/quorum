@@ -1,0 +1,9 @@
+# Queues are listed in strict priority order (no weights): Sidekiq drains
+# `realtime` fully before `default`, and `default` before `mailers`. This matches
+# the scalability skill's latency classes so a slow batch (image variants, email)
+# never starves message-adjacent realtime work.
+:concurrency: 5
+:queues:
+  - realtime
+  - default
+  - mailers
