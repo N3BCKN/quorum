@@ -20,11 +20,18 @@ Rails.application.routes.draw do
 
   resources :channels do
     resources :memberships, only: [ :create, :update ]
+    # Invitation management panel (owner/admin issues link/email invites).
+    resources :invitations, only: [ :index, :create, :destroy ]
     resources :rooms, only: [ :show, :new, :create, :edit, :update, :destroy ] do
       collection { patch :reorder }
       resources :messages, only: [ :index, :create, :destroy ]
     end
   end
+
+  # Public invitation redemption. The token IS the authorization (no channel the
+  # visitor can yet access), so this lives outside the channel namespace.
+  get "/join/:token", to: "invitation_redemptions#show", as: :invitation_redemption
+  post "/join/:token", to: "invitation_redemptions#create"
 
   # Message image attachments are served through an authorizing controller
   # (RoomPolicy#show?) instead of Active Storage's bearer URLs.

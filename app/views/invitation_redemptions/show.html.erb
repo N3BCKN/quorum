@@ -1,0 +1,46 @@
+<% content_for :title, "Invitation" %>
+<% available = @invitation&.redeemable? %>
+
+<div class="max-w-md mx-auto">
+  <div class="rounded-2xl border border-border bg-surface p-8 shadow-card text-center">
+    <% if available %>
+      <% channel = @invitation.channel %>
+      <div class="mx-auto mb-4 grid place-items-center h-14 w-14 rounded-2xl bg-accent-tint text-accent font-display font-semibold text-lg">
+        <%= channel.name.first&.upcase %>
+      </div>
+
+      <h1 class="text-xl font-display font-semibold text-text tracking-tightest">
+        Join #<%= channel.name %>
+      </h1>
+      <p class="mt-2 text-[14px] text-text-2">
+        <%= @invitation.inviter.account_name.presence || @invitation.inviter.email %> invited you to join this channel.
+      </p>
+
+      <div class="mt-6">
+        <% if authenticated? %>
+          <%= button_to "Accept invitation", invitation_redemption_path(token: params[:token]), method: :post,
+                class: "w-full text-[14px] font-semibold text-white px-4 h-11 rounded-xl bg-accent shadow-card t-fast hover:bg-accent-hover press" %>
+          <p class="mt-3 text-[12px] text-text-2">
+            Joining as <strong><%= current_account.account_name.presence || current_account.email %></strong>.
+          </p>
+        <% else %>
+          <%= link_to "Sign in to accept", new_session_path,
+                class: "block w-full text-[14px] font-semibold text-white px-4 h-11 leading-[44px] rounded-xl bg-accent shadow-card t-fast hover:bg-accent-hover press" %>
+          <p class="mt-3 text-[13px] text-text-2">
+            New here? <%= link_to "Create an account", new_registration_path, class: "font-semibold text-accent hover:underline" %>
+          </p>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="mx-auto mb-4 grid place-items-center h-14 w-14 rounded-2xl bg-bg text-text-2 font-display font-semibold text-lg">
+        ✕
+      </div>
+      <h1 class="text-xl font-display font-semibold text-text tracking-tightest">
+        This invitation isn’t available
+      </h1>
+      <p class="mt-2 text-[14px] text-text-2">
+        It may have expired, been used up, or been revoked. Ask whoever invited you for a new one.
+      </p>
+    <% end %>
+  </div>
+</div>

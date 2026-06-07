@@ -1,0 +1,17 @@
+<h1>You've been invited to #<%= @channel.name %></h1>
+
+<p>
+  <%= @inviter.account_name.presence || @inviter.email %> invited you to join the
+  channel <strong>#<%= @channel.name %></strong> on Quorum.
+</p>
+
+<p>
+  <%= link_to "Accept invitation", @accept_url %>
+</p>
+
+<p>
+  This invitation expires on <%= @invitation.expires_at.strftime("%B %-d, %Y at %H:%M %Z") %>
+  and can only be used once, by this email address.
+</p>
+
+<p>If you weren't expecting this invitation, you can ignore this email.</p>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_07_011449) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_07_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -18,6 +18,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_07_011449) do
     t.string "account_name"
     t.datetime "created_at", null: false
     t.string "email", null: false
+    t.jsonb "notification_preferences", default: {}, null: false
     t.string "password_digest"
     t.integer "status", default: 3, null: false
     t.datetime "updated_at", null: false
@@ -53,6 +54,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_07_011449) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "bans", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "banned_by_id"
+    t.bigint "channel_id", null: false
+    t.datetime "created_at", null: false
+    t.text "reason"
+    t.datetime "updated_at", null: false
+    t.index ["channel_id", "account_id"], name: "index_bans_on_channel_id_and_account_id"
+  end
+
   create_table "channels", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "memberships_count", default: 0, null: false
@@ -74,6 +85,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_07_011449) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_identities_on_account_id"
     t.index ["provider", "uid"], name: "index_identities_on_provider_and_uid", unique: true
+  end
+
+  create_table "invitations", force: :cascade do |t|
+    t.datetime "accepted_at"
+    t.bigint "accepted_by_id"
+    t.bigint "channel_id", null: false
+    t.datetime "created_at", null: false
+    t.string "email"
+    t.datetime "expires_at", null: false
+    t.bigint "inviter_id", null: false
+    t.integer "max_uses", default: 1, null: false
+    t.string "shareable_token"
+    t.string "token_digest", null: false
+    t.datetime "updated_at", null: false
+    t.integer "uses_count", default: 0, null: false
+    t.index ["accepted_by_id"], name: "index_invitations_on_accepted_by_id"
+    t.index ["channel_id"], name: "index_invitations_on_channel_id"
+    t.index ["inviter_id"], name: "index_invitations_on_inviter_id"
+    t.index ["token_digest"], name: "index_invitations_on_token_digest", unique: true
+    t.check_constraint "email IS NULL OR max_uses = 1", name: "invitations_email_single_use"
+    t.check_constraint "max_uses >= 1", name: "invitations_max_uses_positive"
+    t.check_constraint "uses_count <= max_uses", name: "invitations_uses_within_cap"
   end
 
   create_table "memberships", force: :cascade do |t|
@@ -131,8 +164,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_07_011449) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "bans", "accounts"
+  add_foreign_key "bans", "accounts", column: "banned_by_id"
+  add_foreign_key "bans", "channels"
   add_foreign_key "channels", "accounts", column: "owner_id"
   add_foreign_key "identities", "accounts"
+  add_foreign_key "invitations", "accounts", column: "accepted_by_id"
+  add_foreign_key "invitations", "accounts", column: "inviter_id"
+  add_foreign_key "invitations", "channels"
   add_foreign_key "memberships", "accounts"
   add_foreign_key "memberships", "channels"
   add_foreign_key "messages", "accounts", column: "author_id"
