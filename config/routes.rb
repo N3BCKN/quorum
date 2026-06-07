@@ -42,6 +42,17 @@ Rails.application.routes.draw do
       collection { patch :reorder }
       resources :messages, only: [ :index, :create, :destroy ]
     end
+
+    # Channel administration (owner/admin only — gated by ChannelPolicy#manage?).
+    namespace :admin do
+      resources :members, only: [ :index, :update ] do
+        member do
+          post :ban
+          delete :unban
+        end
+      end
+      resources :rooms, only: [ :index ]
+    end
   end
 
   # Public invitation redemption. The token IS the authorization (no channel the

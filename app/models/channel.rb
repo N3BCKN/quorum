@@ -3,7 +3,11 @@ class Channel < ApplicationRecord
   has_many :memberships, dependent: :destroy
   has_many :accounts, through: :memberships
   has_many :rooms, dependent: :destroy
+<<<<<<< HEAD
   has_many :invitations, dependent: :destroy
+=======
+  has_many :bans, dependent: :destroy
+>>>>>>> feat/admin-panel
 
   # prefix avoids clashing with the `public`/`private` keywords:
   # -> visibility_public?, visibility_private?, scope Channel.visibility_public
