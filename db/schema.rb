@@ -104,10 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_07_130000) do
     t.index ["channel_id"], name: "index_invitations_on_channel_id"
     t.index ["inviter_id"], name: "index_invitations_on_inviter_id"
     t.index ["token_digest"], name: "index_invitations_on_token_digest", unique: true
-<<<<<<< HEAD
     t.check_constraint "email IS NULL OR max_uses = 1", name: "invitations_email_single_use"
-=======
->>>>>>> feat/admin-panel
     t.check_constraint "max_uses >= 1", name: "invitations_max_uses_positive"
     t.check_constraint "uses_count <= max_uses", name: "invitations_uses_within_cap"
   end
