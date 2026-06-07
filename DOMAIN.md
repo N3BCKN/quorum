@@ -186,3 +186,17 @@ like Message from Slice 4)
 The user-set status is already an enum on Account. Technical presence (live
 connection) lives in Redis (heartbeat TTL from Action Cable callbacks) — no
 migration. Document Redis key conventions in the realtime skill, not here.
+- User-set status: already enum on Account (online/away/dnd/offline).
+- Technical presence: Redis. Key presence:account:<id> with TTL; heartbeat from
+Action Cable callbacks (subscribed/unsubscribed + periodic ping). Expiration TTL = offline.
+- Effective status visible to others = user-set overrides technical
+(dnd shows dnd even when connected; offline user-set hides presence).
+
+
+### Unread / read-state (intersects rooms and DMs)
+- Rooms: read-state per (account, room). Either the last_read_message_id column on Membership, or the lightweight RoomRead(membership_id, room_id,
+last_read_message_id) model. Select this model if the room should have a state independent of other Membership fields.
+- DM: last_read_message_id is already on ConversationParticipant.
+- Unread counts calculated from (last_read_message_id, latest message
+id) - NOT COUNT(*) on the hot path; cached in Redis or counted (scalability).
+- Badge in nav: number of unreads per channel/conversation + mentions separately.
