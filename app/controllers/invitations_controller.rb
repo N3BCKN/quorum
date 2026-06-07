@@ -1,0 +1,56 @@
+# Invitation management panel for a Channel. Issuing/revoking invitations is
+# channel administration, so every action authorizes against the channel's
+# ChannelPolicy#manage? (owner or channel admin) — the single source of truth.
+class InvitationsController < ApplicationController
+  before_action :set_channel
+
+  # Throttle issuance per admin: email invites trigger outbound mail, so an
+  # over-eager (or compromised) admin must not be able to fan out unbounded
+  # messages to arbitrary addresses. Keyed by account, not IP (admins may share
+  # an egress IP). Declared after :set_channel so @channel is available to `with`.
+  rate_limit to: 20, within: 1.minute,
+             by: -> { current_account&.id },
+             with: -> { redirect_to channel_invitations_path(@channel), alert: "You're creating invitations too quickly. Please wait a moment and try again." },
+             store: Rails.application.config.x.rate_limit_store,
+             only: :create
+
+  def index
+    authorize! @channel, to: :manage?
+    @invitations = @channel.invitations.active.order(created_at: :desc).includes(:inviter)
+  end
+
+  def create
+    authorize! @channel, to: :manage?
+    service = CreateInvitation.new(
+      channel: @channel,
+      inviter: current_account,
+      email: invitation_params[:email].presence,
+      max_uses: invitation_params[:max_uses].presence
+    )
+
+    if service.call
+      notice = service.invitation.email_invite? ?
+        "Invitation sent to #{service.invitation.email}." :
+        "Invite link created."
+      redirect_to channel_invitations_path(@channel), notice: notice
+    else
+      redirect_to channel_invitations_path(@channel), alert: service.error
+    end
+  end
+
+  def destroy
+    authorize! @channel, to: :manage?
+    @channel.invitations.find(params[:id]).destroy
+    redirect_to channel_invitations_path(@channel), notice: "Invitation revoked."
+  end
+
+  private
+
+  def set_channel
+    @channel = Channel.find(params[:channel_id])
+  end
+
+  def invitation_params
+    params.fetch(:invitation, {}).permit(:email, :max_uses)
+  end
+end
