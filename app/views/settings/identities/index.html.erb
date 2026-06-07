@@ -1,0 +1,43 @@
+<% content_for :settings_title, "Connected accounts" %>
+<%
+  provider_labels = { "google_oauth2" => "Google", "linkedin" => "LinkedIn" }
+  has_password = @account.password_digest.present?
+%>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <h3 class="font-display font-semibold text-[15px] text-text">Connected accounts</h3>
+  <p class="text-[13.5px] text-text-2 mt-0.5 mb-5">Sign in with these providers in addition to your password.</p>
+
+  <% unless @account.can_unlink_identity? %>
+    <div class="mb-5 rounded-lg bg-away/10 border border-away/30 px-4 py-3 text-[13px] text-text-2">
+      This is your only way to sign in. <%= has_password ? "" : "Set a password or " %>connect another account before disconnecting it.
+    </div>
+  <% end %>
+
+  <div class="divide-y divide-border">
+    <% OmniauthAuthenticator::SUPPORTED_PROVIDERS.each do |provider| %>
+      <% identity = @identities.find { |i| i.provider == provider } %>
+      <div class="flex items-center justify-between gap-4 py-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="grid place-items-center w-10 h-10 rounded-xl bg-bg border border-border text-text-2 shrink-0">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+          </span>
+          <div class="min-w-0">
+            <div class="text-[14px] font-medium text-text"><%= provider_labels.fetch(provider, provider.titleize) %></div>
+            <div class="text-[13px] text-text-2">
+              <%= identity ? "Connected" : "Not connected" %>
+            </div>
+          </div>
+        </div>
+
+        <% if identity %>
+          <%= button_to "Disconnect", settings_identity_path(identity), method: :delete,
+                class: "h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" %>
+        <% else %>
+          <%= button_to "Connect", auth_path(provider: provider),
+                class: "h-9 px-3.5 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</section>

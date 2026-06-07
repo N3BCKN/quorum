@@ -1,0 +1,33 @@
+<aside class="w-[260px] shrink-0 bg-surface border-r border-border flex flex-col h-full">
+  <div class="h-[60px] shrink-0 flex items-center gap-2 px-5 border-b border-border">
+    <%= link_to root_path, class: "grid place-items-center w-8 h-8 -ml-1 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press", title: "Back" do %>
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    <% end %>
+    <h1 class="font-display font-semibold text-[17px] text-text">Settings</h1>
+  </div>
+
+  <nav class="flex-1 overflow-y-auto scroll-light p-3 space-y-5">
+    <% groups.each do |group, items| %>
+      <div>
+        <div class="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-2"><%= group %></div>
+        <% items.each do |item| %>
+          <%= link_to public_send(item[:path]), class: item_classes(item) do %>
+            <span class="shrink-0">
+              <% case item[:key] %>
+              <% when :profile %>
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1"/></svg>
+              <% when :password %>
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+              <% when :notifications %>
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+              <% when :identities %>
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+              <% end %>
+            </span>
+            <%= item[:label] %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </nav>
+</aside>

@@ -1,7 +1,28 @@
 class Account < ApplicationRecord
+  # Avatar attachment rules — mirror Message's image policy (slice 4) but with a
+  # smaller cap; an avatar never needs to be as large as a posted image.
+  AVATAR_ALLOWED_TYPES = %w[image/png image/jpeg image/gif image/webp].freeze
+  AVATAR_MAX_BYTES = 5.megabytes
+
+  # User-set notification toggles persisted in the notification_preferences jsonb.
+  # Defaults: most channels on, channel-activity firehose off.
+  NOTIFICATION_KEYS = %w[direct_messages mentions channel_activity email_digest].freeze
+  NOTIFICATION_DEFAULTS = {
+    "direct_messages" => true,
+    "mentions" => true,
+    "channel_activity" => false,
+    "email_digest" => true
+  }.freeze
+
   # validations: false — OAuth-only accounts legitimately have no password.
   # Native sign-up enforces password presence in RegistrationsController.
   has_secure_password validations: false
+
+  # Thumb variant is preprocessed off the request path (ProcessAccountAvatarJob);
+  # never generate it inline (CLAUDE.md/scalability).
+  has_one_attached :avatar do |attachable|
+    attachable.variant :thumb, resize_to_fill: [ 160, 160 ]
+  end
 
   has_many :identities, dependent: :destroy
   has_many :sessions, dependent: :destroy
@@ -11,6 +32,8 @@ class Account < ApplicationRecord
   has_many :authored_messages, class_name: "Message", foreign_key: :author_id, dependent: :destroy, inverse_of: :author
 
   enum :status, { online: 0, away: 1, dnd: 2, offline: 3 }, default: :offline
+
+  store_accessor :notification_preferences, *NOTIFICATION_KEYS
 
   normalizes :email, with: ->(e) { e.strip.downcase }
   normalizes :account_name, with: ->(n) { n.strip.downcase }
@@ -23,4 +46,62 @@ class Account < ApplicationRecord
             uniqueness: { case_sensitive: false },
             format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :password, length: { minimum: 8 }, confirmation: true, allow_nil: true
+  validate :avatar_is_image
+  validate :avatar_within_size
+
+  # A login method is the native password OR a linked OAuth Identity. The settings
+  # UI must never let an Account remove its *last* method (would lock them out).
+  def login_method_count
+    identities.count + (password_digest? ? 1 : 0)
+  end
+
+  def can_unlink_identity?
+    login_method_count > 1
+  end
+
+  # Boolean read of a notification toggle, falling back to the documented default.
+  def notification_pref?(key)
+    key = key.to_s
+    value = notification_preferences[key]
+    return ActiveModel::Type::Boolean.new.cast(value) unless value.nil?
+
+    NOTIFICATION_DEFAULTS.fetch(key, false)
+  end
+
+  private
+
+  def avatar_is_image
+    return unless avatar.attached?
+    return if avatar_detected_type.in?(AVATAR_ALLOWED_TYPES)
+
+    errors.add(:avatar, "must be an image (PNG, JPEG, GIF or WebP)")
+  end
+
+  def avatar_within_size
+    return unless avatar.attached?
+    return if avatar.blob.byte_size <= AVATAR_MAX_BYTES
+
+    errors.add(:avatar, "must be 5 MB or smaller")
+  end
+
+  # MIME type detected from the file's ACTUAL bytes (magic numbers), never the
+  # client-declared content_type/filename (both spoofable). Mirrors Message.
+  def avatar_detected_type
+    attachable = attachment_changes["avatar"]&.attachable
+    magic_image_type(attachable) || avatar.blob&.content_type.to_s
+  end
+
+  def magic_image_type(attachable)
+    case attachable
+    when ActionDispatch::Http::UploadedFile, Rack::Test::UploadedFile
+      io = attachable.open
+      io.rewind
+      Marcel::MimeType.for(io)
+    when IO, StringIO, File, Tempfile
+      attachable.rewind
+      Marcel::MimeType.for(attachable)
+    end
+  rescue StandardError
+    nil
+  end
 end
