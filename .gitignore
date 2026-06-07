@@ -37,8 +37,8 @@
 /app/assets/builds/*
 !/app/assets/builds/.keep
 
-CLAUDE.md
-DOMAIN.md
+# CLAUDE.md
+# DOMAIN.md
 .claude
 .DS_Store
 .mcp.json
