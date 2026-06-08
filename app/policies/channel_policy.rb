@@ -14,6 +14,11 @@ class ChannelPolicy < ApplicationPolicy
     record.visibility_public? || member?
   end
 
+  # Presence is stricter than show?: a public channel is visible to non-members,
+  # but only an active, unbanned member may see WHO is present in it (and thus
+  # subscribe to its presence stream).
+  def presence? = member?
+
   def new? = true
   def create? = true
 

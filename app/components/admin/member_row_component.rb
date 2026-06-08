@@ -2,9 +2,10 @@
 # a rank <select> and a ban/unban control. All gating goes through Action Policy via
 # `helpers.allowed_to?` — never an inline rank check.
 class Admin::MemberRowComponent < ApplicationComponent
-  def initialize(membership:, channel:)
+  def initialize(membership:, channel:, online: false)
     @membership = membership
     @channel = channel
+    @online = online
   end
 
   def can_change_role?
@@ -34,16 +35,5 @@ class Admin::MemberRowComponent < ApplicationComponent
     (grantable | [ original ]).sort_by { |r| Membership.roles[r] }
   ensure
     @membership.role = original
-  end
-
-  # Account#status is the user-SET presence enum (not live technical presence),
-  # so reading it here is just a column lookup — fine to show.
-  def presence_dot_class
-    case @membership.account.status
-    when "online" then "bg-online"
-    when "away"   then "bg-away"
-    when "dnd"    then "bg-dnd"
-    else "bg-text-2/40"
-    end
   end
 end

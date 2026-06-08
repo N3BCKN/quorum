@@ -1,6 +1,6 @@
 <%# Replace just the affected member row after a rank change or ban/unban. %>
 <%= turbo_stream.replace dom_id(@membership) do %>
-  <%= render Admin::MemberRowComponent.new(membership: @membership, channel: @channel) %>
+  <%= render Admin::MemberRowComponent.new(membership: @membership, channel: @channel, online: Presence.online?(@membership.account_id)) %>
 <% end %>
 
 <%# Surface the result (notice/alert) in the flash region. %>

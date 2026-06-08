@@ -16,17 +16,30 @@ class Membership < ApplicationRecord
   # distinct — Rails dedupes same-named callbacks on one chain.
   after_update_commit(if: :access_reduced?) { evict_realtime_connections }
   after_destroy_commit { evict_realtime_connections }
+  # A banned member loses access to this channel but stays present in others, so we
+  # clear ONLY this channel's presence dot (not the global Redis key). Without this,
+  # their last "online" dot lingers for the channel's members until reload, because
+  # the normal fan-out skips a no-longer-active membership.
+  after_update_commit(if: :just_banned?) { clear_channel_presence }
 
   private
 
   def access_reduced?
-    banned = saved_change_to_status? && status_banned?
+    banned = just_banned?
     demoted = saved_change_to_role? &&
               self.class.roles[role] < self.class.roles[role_before_last_save]
     banned || demoted
   end
 
+  def just_banned?
+    saved_change_to_status? && status_banned?
+  end
+
   def evict_realtime_connections
     DisconnectAccountConnectionsJob.perform_later(account_id)
+  end
+
+  def clear_channel_presence
+    PresenceBroadcastJob.perform_later(account_id, channel_id)
   end
 end

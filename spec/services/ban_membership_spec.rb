@@ -29,6 +29,12 @@ RSpec.describe BanMembership do
     }.to have_enqueued_job(DisconnectAccountConnectionsJob).with(account.id)
   end
 
+  it "clears the banned account's presence dot in this channel only" do
+    expect {
+      described_class.new(membership: membership, banned_by: admin).call
+    }.to have_enqueued_job(PresenceBroadcastJob).with(account.id, channel.id)
+  end
+
   it "is idempotent: re-banning an already-banned member does nothing" do
     described_class.new(membership: membership, banned_by: admin).call
 
