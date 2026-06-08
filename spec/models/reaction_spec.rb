@@ -34,6 +34,26 @@ RSpec.describe Reaction, type: :model do
     end
   end
 
+  describe "per-account-per-message cap" do
+    it "rejects more than MAX_PER_MESSAGE_PER_ACCOUNT distinct emoji from one account" do
+      Reaction::EMOJI.first(Reaction::MAX_PER_MESSAGE_PER_ACCOUNT).each do |e|
+        message.reactions.create!(account: author, emoji: e)
+      end
+
+      over = message.reactions.new(account: author, emoji: Reaction::EMOJI[Reaction::MAX_PER_MESSAGE_PER_ACCOUNT])
+      expect(over).not_to be_valid
+      expect(over.errors[:base]).to be_present
+    end
+
+    it "does not count a different account's reactions against the cap" do
+      Reaction::EMOJI.first(Reaction::MAX_PER_MESSAGE_PER_ACCOUNT).each do |e|
+        message.reactions.create!(account: author, emoji: e)
+      end
+
+      expect(message.reactions.new(account: owner, emoji: Reaction::EMOJI.first)).to be_valid
+    end
+  end
+
   describe "emoji allowlist" do
     it "accepts an emoji from Reaction::EMOJI" do
       expect(message.reactions.new(account: author, emoji: Reaction::EMOJI.first)).to be_valid

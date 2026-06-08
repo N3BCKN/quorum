@@ -15,6 +15,12 @@ class Reaction < ApplicationRecord
     😎 🤯 🫶 🤩 😴 🤷 🫡 💔 🐛 ⛔
   ].freeze
 
+  # One person can place at most this many distinct emoji on a single message.
+  # The unique index already caps duplicates of the SAME emoji; this caps the
+  # spread across the 40-emoji allowlist so a single account can't inflate one
+  # message's reactor set. Generous — a human clicks a handful, never near this.
+  MAX_PER_MESSAGE_PER_ACCOUNT = 12
+
   belongs_to :message
   belongs_to :account
 
@@ -23,4 +29,16 @@ class Reaction < ApplicationRecord
   # account per message. The index is the hard guard against races; this gives a
   # clean validation error on the common path.
   validates :account_id, uniqueness: { scope: %i[message_id emoji] }
+  validate :within_per_account_cap, on: :create
+
+  private
+
+  def within_per_account_cap
+    return if message_id.nil? || account_id.nil?
+
+    existing = Reaction.where(message_id: message_id, account_id: account_id).count
+    return if existing < MAX_PER_MESSAGE_PER_ACCOUNT
+
+    errors.add(:base, "too many reactions on this message")
+  end
 end

@@ -6,6 +6,16 @@
 class ReactionsController < ApplicationController
   before_action :set_message
 
+  # Each accepted toggle enqueues a BroadcastReactionJob that re-renders the
+  # message row and fans out to every stream subscriber. Throttle per account +
+  # message so a scripted client can't rapid-toggle one emoji to amplify that
+  # fan-out (broadcast-amplification DoS). Generous enough never to bite a human
+  # clicking pills. Keyed by account (not IP — users may share an egress IP).
+  rate_limit to: 30, within: 1.minute,
+             by: -> { "#{current_account&.id}:#{params[:message_id]}" },
+             with: -> { head :too_many_requests },
+             store: Rails.application.config.x.rate_limit_store
+
   def create
     authorize! @message, to: :react?
     # No reactions on a tombstone — the deleted-message row renders no bar.

@@ -39,9 +39,18 @@ class ReactionBarComponent < ApplicationComponent
     helpers.message_reactions_path(@message)
   end
 
-  # Tooltip text: who reacted with this emoji (falls back to the count if names
-  # couldn't be resolved).
+  # How many reactor names to spell out in the "who reacted" tooltip before
+  # collapsing the rest into "+N" — bounds tooltip/markup size on a hot message.
+  TOOLTIP_NAME_LIMIT = 12
+
+  # Tooltip text: who reacted with this emoji, truncated to keep the fragment
+  # bounded (falls back to the count if no names could be resolved).
   def tooltip_for(group)
-    group[:names].any? ? group[:names].join(", ") : "#{group[:count]} reaction"
+    names = group[:names]
+    return "#{group[:count]} reaction" if names.empty?
+
+    shown = names.first(TOOLTIP_NAME_LIMIT)
+    extra = names.size - shown.size
+    extra.positive? ? "#{shown.join(", ")} +#{extra}" : shown.join(", ")
   end
 end
