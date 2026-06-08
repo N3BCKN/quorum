@@ -1,0 +1,13 @@
+<%# Keyset-pagination sentinel. Replaced (with a fresh cursor or emptied) by the
+    index turbo_stream after each older-history load. %>
+<div id="<%= "#{dom_id(conversation)}_messages_cursor" %>">
+  <% if has_more %>
+    <div data-messages-target="sentinel"
+         data-url="<%= conversation_messages_path(conversation) %>"
+         data-before-time="<%= before_time.iso8601(6) %>"
+         data-before-id="<%= before_id %>"
+         class="py-3 text-center text-[12px] text-text-2">
+      <span class="opacity-60">Loading older messages…</span>
+    </div>
+  <% end %>
+</div>

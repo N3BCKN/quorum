@@ -1,0 +1,41 @@
+<div id="<%= composer_id %>" class="px-4 sm:px-6 pb-4 sm:pb-5 pt-1" data-controller="composer">
+  <div class="max-w-4xl w-full mx-auto">
+    <%= form_with model: @message,
+          url: conversation_messages_path(@conversation),
+          html: { multipart: true, data: { composer_target: "form", action: "turbo:submit-end->composer#submitEnd" } } do |f| %>
+
+      <% if @message.errors.any? %>
+        <div class="mb-2 px-3 py-2 rounded-lg bg-dnd/10 border border-dnd/30 text-[13px] text-dnd">
+          <%= @message.errors.full_messages.to_sentence %>
+        </div>
+      <% end %>
+
+      <div class="rounded-2xl border border-border bg-surface shadow-card overflow-hidden t-fast focus-within:border-accent focus-within:shadow-float">
+        <div class="px-4 py-3">
+          <%= f.text_area :body, rows: 1,
+                placeholder: @placeholder,
+                data: { composer_target: "input", action: "keydown->composer#keydown input->composer#resize" },
+                class: "w-full resize-none bg-transparent outline-none text-[14.5px] text-text placeholder:text-text-2/70 leading-relaxed max-h-40" %>
+        </div>
+
+        <div data-composer-target="preview" class="hidden px-4 pb-2 text-[12px] text-text-2"></div>
+
+        <div class="flex items-center justify-between px-3 h-12 border-t border-border bg-surface-2">
+          <div class="flex items-center gap-0.5">
+            <label class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-accent press cursor-pointer" title="Attach images">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.4 11.05l-9.19 9.19a5 5 0 01-7.07-7.07l9.19-9.19a3 3 0 014.24 4.24l-9.2 9.19a1 1 0 01-1.41-1.41l8.49-8.49"/></svg>
+              <%= f.file_field :images, multiple: true,
+                    accept: "image/png,image/jpeg,image/gif,image/webp",
+                    class: "hidden",
+                    data: { composer_target: "files", action: "change->composer#filesChosen" } %>
+            </label>
+          </div>
+          <button type="submit" class="flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press disabled:opacity-40">
+            Send
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </button>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

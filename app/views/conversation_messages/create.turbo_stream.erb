@@ -1,0 +1,17 @@
+<% if @message.persisted? %>
+  <%# DM-1 has no broadcast (live delivery is DM-2): the POST itself appends the
+      message to the list. dm_message_controller aligns it for this viewer. %>
+  <%= turbo_stream.append "#{dom_id(@conversation)}_messages_list" do %>
+    <%= render DmMessageComponent.new(message: @message, author_name: @message.author.account_name) %>
+  <% end %>
+
+  <%# Reset the composer (clears textarea / attachments / errors). %>
+  <%= turbo_stream.replace "#{dom_id(@conversation)}_composer" do %>
+    <%= render ConversationComposerComponent.new(conversation: @conversation, placeholder: "Message #{@conversation.title_for(current_account)}") %>
+  <% end %>
+<% else %>
+  <%# Validation failure — re-render the composer carrying the error message. %>
+  <%= turbo_stream.replace "#{dom_id(@conversation)}_composer" do %>
+    <%= render ConversationComposerComponent.new(conversation: @conversation, placeholder: "Message #{@conversation.title_for(current_account)}", message: @message) %>
+  <% end %>
+<% end %>

@@ -17,9 +17,9 @@
     <a href="#" class="flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
       <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Threads
     </a>
-    <a href="#" class="flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
+    <%= link_to conversations_path, class: "flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press" do %>
       <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Direct messages
-    </a>
+    <% end %>
     <a href="#" class="flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
       <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>Files &amp; resources
     </a>
