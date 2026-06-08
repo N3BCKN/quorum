@@ -30,6 +30,8 @@ class Account < ApplicationRecord
   has_many :channels, through: :memberships
   has_many :owned_channels, class_name: "Channel", foreign_key: :owner_id, dependent: :destroy, inverse_of: :owner
   has_many :authored_messages, class_name: "Message", foreign_key: :author_id, dependent: :destroy, inverse_of: :author
+  has_many :conversation_participants, dependent: :destroy
+  has_many :conversations, through: :conversation_participants
 
   enum :status, { online: 0, away: 1, dnd: 2, offline: 3 }, default: :offline
 

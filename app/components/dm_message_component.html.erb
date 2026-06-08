@@ -1,0 +1,36 @@
+<%# Neutral (incoming) variant; .dm-own is added by dm_message_controller when the
+    viewer is the author, flipping alignment + bubble colour via the stylesheet. %>
+<div id="<%= dom_id(@message) %>"
+     data-controller="dm-message"
+     data-dm-message-author-id-value="<%= @message.author_id %>"
+     class="dm-row flex gap-3 mb-4">
+  <span class="grid place-items-center w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] shrink-0">
+    <%= initials_for(@author_name) %>
+  </span>
+
+  <div class="dm-bubble-wrap min-w-0 max-w-[70%] flex flex-col">
+    <% if @message.deleted? %>
+      <div class="dm-bubble rounded-2xl rounded-tl-md bg-surface border border-border shadow-card px-3.5 py-2.5 text-[14px] text-text-2 italic">
+        Ta wiadomość została usunięta
+      </div>
+    <% else %>
+      <div class="dm-bubble rounded-2xl rounded-tl-md bg-surface border border-border shadow-card px-3.5 py-2.5">
+        <% if @message.body.present? %>
+          <p class="text-[14.5px] text-text leading-relaxed whitespace-pre-wrap break-words"><%= @message.body %></p>
+        <% end %>
+
+        <% if @message.images.attached? %>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <% @message.images.each do |image| %>
+              <a href="<%= message_image_path(@message, image.id) %>" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden border border-border/60 t-fast hover:border-accent/40">
+                <%= image_tag message_image_path(@message, image.id, variant: "display"), class: "max-w-[240px] max-h-[240px] object-cover", alt: image.filename.to_s, loading: "lazy" %>
+              </a>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <span class="dm-time text-[11px] text-text-2 ml-1 mt-1 inline-block"><%= timestamp %></span>
+  </div>
+</div>

@@ -55,6 +55,13 @@ Rails.application.routes.draw do
     end
   end
 
+  # Direct messages. Top-level (outside any Channel). The nested messages route
+  # is handled by its own controller — the room MessagesController is
+  # channel/room-coupled and must not be reused here.
+  resources :conversations, only: [ :index, :show, :create ] do
+    resources :messages, only: [ :index, :create ], controller: "conversation_messages"
+  end
+
   # Public invitation redemption. The token IS the authorization (no channel the
   # visitor can yet access), so this lives outside the channel namespace.
   get "/join/:token", to: "invitation_redemptions#show", as: :invitation_redemption

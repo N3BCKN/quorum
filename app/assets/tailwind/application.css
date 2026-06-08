@@ -102,6 +102,23 @@ h1, h2, h3, h4, .font-display {
 /* Dragging state for room reorder */
 .room-dragging { opacity: 0.4; }
 
+/* DM bubble alignment is viewer-relative (my messages right/accent, theirs
+   left/surface). A single broadcast fragment must be correct for both
+   participants, so DmMessageComponent renders the neutral incoming variant and
+   dm_message_controller adds `.dm-own` at runtime when the viewer is the author.
+   Tailwind utilities can't express a runtime viewer comparison, so this lives in
+   the project stylesheet. */
+.dm-own { flex-direction: row-reverse; }
+.dm-own .dm-bubble-wrap { align-items: flex-end; }
+.dm-own .dm-time { margin-left: 0; margin-right: 0.25rem; }
+.dm-own .dm-bubble {
+  background-color: var(--color-accent);
+  color: #fff;
+  border-color: transparent;
+  border-top-left-radius: 1rem;
+  border-top-right-radius: 0.375rem;
+}
+
 /* Toggle switch (peer checkbox) — used by ToggleComponent */
 .peer:checked ~ .toggle-track { background-color: var(--color-accent); }
 .peer:checked ~ .toggle-track .toggle-dot { transform: translateX(18px); }
