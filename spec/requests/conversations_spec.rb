@@ -35,6 +35,16 @@ RSpec.describe "Conversations (DM entry point)", type: :request do
     expect(response).to redirect_to(first)
   end
 
+  it "links the conversation header identity to the other person's profile" do
+    post conversations_path, params: { other_account_id: other.id }
+    conversation = Conversation.order(:id).last
+
+    get conversation_path(conversation)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(account_path(other))
+  end
+
   it "refuses to start a DM with someone you share no channel with" do
     stranger = Account.create!(account_name: "stranger", email: "stranger@example.com", password: "password123")
 

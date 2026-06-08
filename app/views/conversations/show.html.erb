@@ -9,18 +9,29 @@
         <button type="button" data-action="click->drawer#open" class="lg:hidden grid place-items-center w-9 h-9 -ml-1.5 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press shrink-0" title="Menu" aria-label="Open menu">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
         </button>
-        <span class="grid place-items-center w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] shrink-0">
-          <%= initials_for(title) %>
-        </span>
-        <div class="min-w-0">
-          <h1 class="font-display font-semibold text-text text-[16px] truncate"><%= title %></h1>
-          <% if other %>
-            <div class="flex items-center gap-1.5 text-[12px] text-text-2 min-w-0">
-              <span class="w-1.5 h-1.5 rounded-full <%= dm_status_color(other.status) %> shrink-0"></span>
-              <span class="truncate capitalize"><%= other.status %></span>
-            </div>
+        <%# Identity (avatar + name + status). For a 1:1, it links to the other
+            person's profile; a group has no single profile to open. %>
+        <% identity = capture do %>
+          <span class="grid place-items-center w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] shrink-0">
+            <%= initials_for(title) %>
+          </span>
+          <div class="min-w-0">
+            <h1 class="font-display font-semibold text-text text-[16px] truncate"><%= title %></h1>
+            <% if other %>
+              <div class="flex items-center gap-1.5 text-[12px] text-text-2 min-w-0">
+                <span class="w-1.5 h-1.5 rounded-full <%= dm_status_color(other.status) %> shrink-0"></span>
+                <span class="truncate capitalize"><%= other.status %></span>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+        <% if other %>
+          <%= link_to account_path(other), class: "flex items-center gap-3 min-w-0 rounded-lg -mx-1 px-1 py-1 t-fast hover:bg-bg press", title: "View #{other.account_name}'s profile" do %>
+            <%= identity %>
           <% end %>
-        </div>
+        <% else %>
+          <div class="flex items-center gap-3 min-w-0"><%= identity %></div>
+        <% end %>
       </div>
     </header>
 
