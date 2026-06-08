@@ -24,9 +24,11 @@ class ConversationsController < ApplicationController
   # Start (or reopen) a 1:1 with another account — dedup is the service's job.
   # The UI entry points (profile / member list) are wired in DM-3.
   def create
+    # find_by (not find!): a bad id falls through to the service's nil-guard and
+    # the friendly error, rather than raising RecordNotFound.
     service = FindOrCreateDirectConversation.new(
       account: current_account,
-      other: Account.find(params[:other_account_id])
+      other: Account.find_by(id: params[:other_account_id])
     )
 
     if service.call
