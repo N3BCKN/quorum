@@ -3,4 +3,7 @@
     <span class="absolute -left-4 top-1/2 -translate-y-1/2 h-7 w-[3px] rounded-r-full bg-accent"></span>
   <% end %>
   <span class="w-11 h-11 rounded-2xl font-display font-semibold grid place-items-center text-[15px] t-fast group-hover:rounded-xl <%= tile_classes %>"><%= initials_for(@channel.name) %></span>
+  <span class="absolute -top-1 -right-1">
+    <%= render UnreadBadgeComponent.new(dom_id: "unread_channel_#{@channel.id}", count: @unread[:count], mentions: @unread[:mentions]) %>
+  </span>
 <% end %>

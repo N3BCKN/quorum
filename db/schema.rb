@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_08_003818) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_08_052127) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -157,6 +157,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_08_003818) do
     t.index ["messageable_type", "messageable_id", "created_at", "id"], name: "index_messages_on_messageable_and_cursor"
   end
 
+  create_table "room_reads", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "last_read_message_id"
+    t.bigint "membership_id", null: false
+    t.bigint "room_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["membership_id", "room_id"], name: "index_room_reads_on_membership_id_and_room_id", unique: true
+    t.index ["room_id"], name: "index_room_reads_on_room_id"
+  end
+
   create_table "rooms", force: :cascade do |t|
     t.bigint "channel_id", null: false
     t.datetime "created_at", null: false
@@ -195,6 +205,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_08_003818) do
   add_foreign_key "memberships", "accounts"
   add_foreign_key "memberships", "channels"
   add_foreign_key "messages", "accounts", column: "author_id"
+  add_foreign_key "room_reads", "memberships"
+  add_foreign_key "room_reads", "rooms"
   add_foreign_key "rooms", "channels"
   add_foreign_key "sessions", "accounts"
 end

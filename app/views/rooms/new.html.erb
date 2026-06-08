@@ -1,6 +1,6 @@
 <% content_for :title, "Quorum — New room" %>
 
-<%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account) do %>
+<%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account, unread: @unread) do %>
   <main class="flex-1 min-w-0 flex flex-col bg-bg">
     <%= render ShellTopbarComponent.new(title: @channel.name) %>
     <div class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-8">

@@ -1,11 +1,16 @@
 # The 72px graphite workspace rail: one tile per channel the account can see
 # (Channel ≈ Slack workspace), an add-channel action, and a profile/settings foot.
 class ChannelRailComponent < ApplicationComponent
-  def initialize(channels:, current_channel:, current_account:)
+  def initialize(channels:, current_channel:, current_account:, unread: nil)
     @channels = channels
     @current_channel = current_channel
     @current_account = current_account
+    @unread = unread || NavUnread.empty
   end
+
+  def channel_unread(channel) = @unread.channel(channel.id)
+
+  def dms_unread = @unread.dms
 
   def status_color
     case @current_account&.status

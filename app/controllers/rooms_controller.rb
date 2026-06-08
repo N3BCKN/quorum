@@ -12,6 +12,8 @@ class RoomsController < ApplicationController
     @members_count = @channel.memberships_count
     # Bounded newest window; older history loads on scroll (keyset cursor).
     @page = RoomMessagePage.new(room: @room).call
+    # Entering the room marks it read (idempotent, background) — zeroes the badge.
+    MarkReadJob.perform_later(current_account.id, "Room", @room.id)
   end
 
   def new
@@ -76,6 +78,10 @@ class RoomsController < ApplicationController
   def load_sidebar
     @channels = authorized_scope(Channel.all).order(:name)
     @rooms = authorized_scope(@channel.rooms, scope_options: { channel: @channel })
+    # Nav unread badges: rail per-channel + room per-room + the DM-icon total
+    # (conversations drive the DM badge that lives on the rail of every page).
+    @unread = NavUnread.build(account: current_account, channels: @channels,
+                              rooms: @rooms, conversations: current_account.conversations)
   end
 
   def room_params

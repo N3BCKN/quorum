@@ -53,7 +53,7 @@
         <ul class="space-y-px"
             <% if can_manage? %>data-controller="room-reorder" data-room-reorder-url-value="<%= reorder_channel_rooms_path(@channel) %>"<% end %>>
           <% @rooms.each do |room| %>
-            <%= render RoomListItemComponent.new(room: room, channel: @channel, active: room == @current_room, draggable: can_manage?) %>
+            <%= render RoomListItemComponent.new(room: room, channel: @channel, active: room == @current_room, draggable: can_manage?, unread: room_unread(room)) %>
           <% end %>
         </ul>
       <% else %>

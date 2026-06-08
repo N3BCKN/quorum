@@ -1,4 +1,8 @@
 <div class="flex h-screen w-screen overflow-hidden" data-controller="drawer" data-action="keydown.esc@window->drawer#close">
+  <%# Live unread badges: this account's own signed stream (Turbo signs the name,
+      so no one else can subscribe). One subscription drives rail + DM badges. %>
+  <%= helpers.turbo_stream_from "account:#{@current_account.id}:unread" %>
+
   <%# mobile drawer backdrop %>
   <div data-drawer-target="backdrop" data-action="click->drawer#close"
        class="hidden fixed inset-0 bg-ink/60 backdrop-blur-sm z-40"></div>
@@ -6,8 +10,8 @@
   <%# rail + DM sidebar: off-canvas on mobile, in-flow on desktop. %>
   <div data-drawer-target="nav"
        class="flex shrink-0 max-w-[88vw] lg:max-w-none fixed lg:static inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
-    <%= render ChannelRailComponent.new(channels: @channels, current_channel: nil, current_account: @current_account) %>
-    <%= render ConversationSidebarComponent.new(conversations: @conversations, last_messages: @last_messages, current_account: @current_account, current_conversation: @current_conversation) %>
+    <%= render ChannelRailComponent.new(channels: @channels, current_channel: nil, current_account: @current_account, unread: @unread) %>
+    <%= render ConversationSidebarComponent.new(conversations: @conversations, last_messages: @last_messages, current_account: @current_account, current_conversation: @current_conversation, unread: @unread) %>
   </div>
 
   <%= content %>

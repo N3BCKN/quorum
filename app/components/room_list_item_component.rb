@@ -1,11 +1,12 @@
 # One room link in the sidebar. Shows a lock when the room is rank-restricted and
 # carries reorder metadata when the current account may manage the channel.
 class RoomListItemComponent < ApplicationComponent
-  def initialize(room:, channel:, active:, draggable: false)
+  def initialize(room:, channel:, active:, draggable: false, unread: NavUnread::ZERO)
     @room = room
     @channel = channel
     @active = active
     @draggable = draggable
+    @unread = unread
   end
 
   def link_classes

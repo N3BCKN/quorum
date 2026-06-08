@@ -23,6 +23,8 @@ class MessagesController < ApplicationController
       # Live delivery: the message is appended for every subscriber (sender
       # included) via the broadcast, so the POST response only resets the composer.
       BroadcastRoomMessageJob.perform_later(@message.id)
+      # Increment unread counters at recipients (never the author) + push badges.
+      FanOutUnreadJob.perform_later(@message.id)
       respond_to(&:turbo_stream)
     else
       respond_to do |format|

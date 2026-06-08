@@ -10,9 +10,17 @@ class EvictRoomBelowMinRoleJob < ApplicationJob
     return unless room&.min_role # nil min_role = open to all; nothing to evict
 
     level = Room.min_roles[room.min_role]
+    latest = Message.where(messageable_type: "Room", messageable_id: room.id).maximum(:id)
     room.channel.memberships.status_active
         .where("role < ?", level)
         .pluck(:account_id)
-        .each { |account_id| DisconnectAccountConnectionsJob.perform_later(account_id) }
+        .each do |account_id|
+          DisconnectAccountConnectionsJob.perform_later(account_id)
+          # Clear the now-inaccessible room's unread counter so its stale count
+          # can't linger in the member's nav (incl. the channel-rail sum, which
+          # reads per-room keys). They re-render it gone on reconnect, and
+          # NavUnread also filters the room out — no live broadcast needed.
+          Unread.reset(account_id, Unread.room_scope(room.id), latest || 0)
+        end
   end
 end

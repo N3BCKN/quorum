@@ -19,6 +19,8 @@ class ConversationsController < ApplicationController
     authorize! @conversation, to: :show?
 
     @page = ConversationMessagePage.new(conversation: @conversation).call
+    # Entering the conversation marks it read (idempotent, background).
+    MarkReadJob.perform_later(current_account.id, "Conversation", @conversation.id)
   end
 
   # Start (or reopen) a 1:1 with another account — dedup is the service's job.
@@ -56,6 +58,8 @@ class ConversationsController < ApplicationController
     @last_messages = last_messages_for(@conversations)
     # Most-recently-active first (last message, else creation).
     @conversations.sort_by! { |c| -((@last_messages[c.id]&.created_at || c.created_at).to_i) }
+    # Nav unread badges (rail per-channel + DM sidebar per-conversation + DM icon).
+    @unread = NavUnread.build(account: current_account, channels: @channels, conversations: @conversations)
   end
 
   # One grouped query for the latest message id per conversation (rides the

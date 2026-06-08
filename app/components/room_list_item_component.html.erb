@@ -9,10 +9,13 @@
       <span class="<%= @active ? "text-accent" : "opacity-50" %>">#</span>
       <span class="truncate"><%= @room.name %></span>
     </span>
-    <% if @room.min_role.present? %>
-      <span class="shrink-0 text-text-dark-2" title="Restricted to <%= @room.min_role %>+">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-      </span>
-    <% end %>
+    <span class="flex items-center gap-1.5 shrink-0">
+      <% if @room.min_role.present? %>
+        <span class="text-text-dark-2" title="Restricted to <%= @room.min_role %>+">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </span>
+      <% end %>
+      <%= render UnreadBadgeComponent.new(dom_id: "unread_room_#{@room.id}", count: @unread[:count], mentions: @unread[:mentions]) %>
+    </span>
   <% end %>
 </li>

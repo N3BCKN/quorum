@@ -28,6 +28,8 @@ class ConversationMessagesController < ApplicationController
       # (both participants, sender included), so the POST response only resets the
       # composer — mirrors MessagesController + BroadcastRoomMessageJob.
       BroadcastConversationMessageJob.perform_later(@message.id)
+      # Increment unread counters at recipients (never the author) + push badges.
+      FanOutUnreadJob.perform_later(@message.id)
       respond_to(&:turbo_stream)
     else
       respond_to do |format|

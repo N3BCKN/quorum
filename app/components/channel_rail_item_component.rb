@@ -1,8 +1,9 @@
 # One channel tile in the rail. Active channel gets the accent bar + ring.
 class ChannelRailItemComponent < ApplicationComponent
-  def initialize(channel:, active:)
+  def initialize(channel:, active:, unread: NavUnread::ZERO)
     @channel = channel
     @active = active
+    @unread = unread
   end
 
   def tile_classes

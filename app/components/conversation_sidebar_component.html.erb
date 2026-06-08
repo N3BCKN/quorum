@@ -41,6 +41,10 @@
             </div>
             <p class="text-[12.5px] text-text-dark-2 truncate"><%= preview(conversation) %></p>
           </div>
+          <span class="shrink-0">
+            <% badge = unread_for(conversation) %>
+            <%= render UnreadBadgeComponent.new(dom_id: "unread_conversation_#{conversation.id}", count: badge[:count], mentions: badge[:mentions]) %>
+          </span>
         <% end %>
       <% end %>
     <% end %>

@@ -1,0 +1,7 @@
+<span id="<%= @dom_id %>" class="unread-badge">
+  <% if visible? %>
+    <span class="<%= pill_classes %>" title="<%= title %>" aria-label="<%= title %>">
+      <% if mention? %><span aria-hidden="true" class="opacity-90">@</span><% end %><%= label %>
+    </span>
+  <% end %>
+</span>

@@ -1,6 +1,7 @@
 class Membership < ApplicationRecord
   belongs_to :account
   belongs_to :channel, counter_cache: true
+  has_many :room_reads, dependent: :delete_all
 
   enum :role, { member: 0, moderator: 1, admin: 2 }, default: :member
   enum :status, { active: 0, banned: 1 }, default: :active, prefix: true

@@ -3,12 +3,15 @@
 # Message) and eager-loaded participants are supplied by the controller so every
 # row renders without a query (no N+1).
 class ConversationSidebarComponent < ApplicationComponent
-  def initialize(conversations:, last_messages:, current_account:, current_conversation: nil)
+  def initialize(conversations:, last_messages:, current_account:, current_conversation: nil, unread: nil)
     @conversations = conversations
     @last_messages = last_messages
     @current_account = current_account
     @current_conversation = current_conversation
+    @unread = unread || NavUnread.empty
   end
+
+  def unread_for(conversation) = @unread.conversation(conversation.id)
 
   def title_for(conversation)
     conversation.title_for(@current_account)

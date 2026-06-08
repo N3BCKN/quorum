@@ -1,6 +1,6 @@
 <% content_for :title, "Quorum — ##{@room.name}" %>
 
-<%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account, current_room: @room) do %>
+<%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account, current_room: @room, unread: @unread) do %>
   <main class="flex-1 min-w-0 flex flex-col bg-bg">
     <%= render ShellTopbarComponent.new(title: @room.name) do |topbar| %>
       <% if @room.min_role.present? %>

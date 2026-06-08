@@ -1,6 +1,6 @@
 <% content_for :title, "Quorum — Direct messages" %>
 
-<%= render ConversationShellComponent.new(channels: @channels, current_account: current_account, conversations: @conversations, last_messages: @last_messages) do %>
+<%= render ConversationShellComponent.new(channels: @channels, current_account: current_account, conversations: @conversations, last_messages: @last_messages, unread: @unread) do %>
   <main class="flex-1 min-w-0 flex flex-col bg-bg">
     <header class="h-[60px] shrink-0 flex items-center gap-3 px-5 bg-surface border-b border-border z-10">
       <button type="button" data-action="click->drawer#open" class="lg:hidden grid place-items-center w-9 h-9 -ml-1.5 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press shrink-0" title="Menu" aria-label="Open menu">
