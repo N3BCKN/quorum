@@ -16,6 +16,17 @@ class AccountPolicy < ApplicationPolicy
     shares_active_channel?
   end
 
+  # Starting a DM is allowed only with someone you share an *active* Channel
+  # membership with — the same visibility rule as #avatar?. This keeps a DM's
+  # presence/status audience a subset of the channel rosters that already see it,
+  # and stops unsolicited DM threads (spam/harassment) to strangers by account id.
+  # Never a self-DM.
+  def direct_message?
+    return false if account.blank? || record == account
+
+    shares_active_channel?
+  end
+
   private
 
   def own_record?

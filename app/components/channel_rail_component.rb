@@ -15,4 +15,14 @@ class ChannelRailComponent < ApplicationComponent
     else "bg-text-dark-2/40"
     end
   end
+
+  # DMs are global (not channel-scoped): any signed-in account may list its own
+  # conversations. Gate via the policy, never an inline rank check.
+  def show_dms?
+    helpers.allowed_to?(:index?, Conversation)
+  end
+
+  def dms_active?
+    helpers.controller_name.in?(%w[conversations conversation_messages])
+  end
 end

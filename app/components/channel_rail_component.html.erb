@@ -15,6 +15,13 @@
   <% end %>
 
   <div class="mt-auto flex flex-col items-center gap-3">
+    <% if show_dms? %>
+      <%= link_to conversations_path, class: "group grid place-items-center", title: "Direct messages" do %>
+        <span class="w-10 h-10 rounded-xl grid place-items-center t-fast press <%= dms_active? ? "text-text-dark bg-ink-2" : "text-text-dark-2 group-hover:text-text-dark group-hover:bg-ink-2" %>">
+          <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        </span>
+      <% end %>
+    <% end %>
     <%= link_to channels_path, class: "group grid place-items-center", title: "Browse channels" do %>
       <span class="w-10 h-10 rounded-xl text-text-dark-2 grid place-items-center t-fast group-hover:text-text-dark group-hover:bg-ink-2 press">
         <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>

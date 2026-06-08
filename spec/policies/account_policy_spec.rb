@@ -45,4 +45,33 @@ RSpec.describe AccountPolicy, type: :policy do
       expect(policy_for(other, as: account).apply(:avatar?)).to be(false)
     end
   end
+
+  describe "#direct_message?" do
+    it "allows starting a DM with someone you share an active channel with" do
+      channel = Channel.create!(name: "Shared", owner: account)
+      channel.memberships.create!(account: account, display_name: "Me", role: :admin)
+      channel.memberships.create!(account: other, display_name: "Them", role: :member)
+
+      expect(policy_for(other, as: account).apply(:direct_message?)).to be(true)
+    end
+
+    it "denies starting a DM with an account you share no channel with" do
+      expect(policy_for(other, as: account).apply(:direct_message?)).to be(false)
+    end
+
+    it "denies when the only shared membership is banned" do
+      channel = Channel.create!(name: "Shared", owner: account)
+      channel.memberships.create!(account: account, display_name: "Me", role: :admin)
+      channel.memberships.create!(account: other, display_name: "Them", role: :member, status: :banned)
+
+      expect(policy_for(other, as: account).apply(:direct_message?)).to be(false)
+    end
+
+    it "denies a self-DM even when the account has channel memberships" do
+      channel = Channel.create!(name: "Shared", owner: account)
+      channel.memberships.create!(account: account, display_name: "Me", role: :admin)
+
+      expect(policy_for(account, as: account).apply(:direct_message?)).to be(false)
+    end
+  end
 end

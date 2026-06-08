@@ -56,6 +56,9 @@ module Presence
 
   def online?(account_id)
     with { |redis| redis.exists?(key(account_id)) }
+  rescue Redis::BaseConnectionError => e
+    Rails.logger.warn("Presence.online? degraded: #{e.class}: #{e.message}")
+    false
   end
 
   # Batched presence for list rendering — one pipelined round-trip, never N
@@ -67,7 +70,12 @@ module Presence
     return Set.new if ids.empty?
 
     flags = with { |redis| redis.pipelined { |p| ids.each { |id| p.exists(key(id)) } } }
+    return Set.new if flags.nil?
+
     ids.zip(flags).each_with_object(Set.new) { |(id, n), set| set << id if n.to_i.positive? }
+  rescue Redis::BaseConnectionError => e
+    Rails.logger.warn("Presence.online_ids degraded: #{e.class}: #{e.message}")
+    Set.new
   end
 
   # The rule others see: user-set status wins over the technical signal.

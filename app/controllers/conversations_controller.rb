@@ -5,9 +5,9 @@ class ConversationsController < ApplicationController
 
   # index authorizes via scope (relation_scope on ConversationPolicy), not
   # authorize! — opt out of the per-record check but require the scope was applied.
-  # create needs no record authorization: it is gated by authentication and the
-  # service always makes current_account a participant of (and only ever finds)
-  # a conversation it belongs to — so no other account's conversation is reachable.
+  # create is gated below by AccountPolicy#direct_message? on the target account
+  # (you may only DM someone you share an active channel with) — a policy check,
+  # not authorize! on a not-yet-existing Conversation record.
   skip_verify_authorized only: [ :index, :create ]
   verify_authorized_scoped only: :index
 
@@ -26,10 +26,17 @@ class ConversationsController < ApplicationController
   def create
     # find_by (not find!): a bad id falls through to the service's nil-guard and
     # the friendly error, rather than raising RecordNotFound.
-    service = FindOrCreateDirectConversation.new(
-      account: current_account,
-      other: Account.find_by(id: params[:other_account_id])
-    )
+    other = Account.find_by(id: params[:other_account_id])
+
+    # Authorization (policy, never inline): you may only open a DM with someone you
+    # share an active channel with. A nil id skips the check and falls through to
+    # the service's "Invalid conversation participant." error below.
+    if other && !allowed_to?(:direct_message?, other)
+      return redirect_to conversations_path,
+        alert: "You can only message people you share a channel with."
+    end
+
+    service = FindOrCreateDirectConversation.new(account: current_account, other: other)
 
     if service.call
       redirect_to service.conversation

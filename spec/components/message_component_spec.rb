@@ -23,7 +23,7 @@ RSpec.describe MessageComponent, type: :component do
 
     render_inline(described_class.new(message: message, display_name: membership.display_name))
 
-    expect(rendered_content).to include("Ta wiadomość została usunięta")
+    expect(rendered_content).to include("This message was deleted")
     expect(rendered_content).not_to include("Hello team")
   end
 end
