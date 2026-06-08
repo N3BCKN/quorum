@@ -4,9 +4,10 @@
      data-controller="dm-message"
      data-dm-message-author-id-value="<%= @message.author_id %>"
      class="dm-row flex gap-3 mb-4">
-  <span class="grid place-items-center w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] shrink-0">
+  <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author_id) %>"
+          class="grid place-items-center w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] shrink-0 t-fast hover:opacity-80 press">
     <%= initials_for(@author_name) %>
-  </span>
+  </button>
 
   <div class="dm-bubble-wrap min-w-0 max-w-[70%] flex flex-col">
     <% if @message.deleted? %>

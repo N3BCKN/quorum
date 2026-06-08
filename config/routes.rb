@@ -30,8 +30,11 @@ Rails.application.routes.draw do
 
   # Avatar bytes are served through an authorizing controller (AccountPolicy#avatar?)
   # rather than Active Storage's bearer URLs — same pattern as message images.
-  resources :accounts, only: [] do
+  # Read-only profile: a full page (#show) and a lightweight popover fragment
+  # (#card), both gated by AccountPolicy#show? (must share an active channel).
+  resources :accounts, only: [ :show ] do
     resource :avatar, only: :show, controller: "account_avatars"
+    get :card, on: :member
   end
 
   resources :channels do

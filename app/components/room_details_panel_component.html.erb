@@ -30,9 +30,13 @@
           <span class="text-[11px] font-semibold uppercase tracking-wider text-text-2">Members</span>
           <%= link_to "See all", channel_path(@channel), class: "text-[12px] font-semibold text-accent hover:underline" %>
         </div>
-        <div class="space-y-1" data-controller="presence" data-presence-channel-id-value="<%= @channel.id %>">
+        <div class="space-y-1" data-controller="presence profile-card" data-presence-channel-id-value="<%= @channel.id %>">
           <% @members.each do |membership| %>
-            <div class="flex items-center gap-3 p-2 rounded-lg">
+            <%# Row shows the per-channel display_name (its correct job); the card it
+                opens shows the GLOBAL account_name — the two are deliberately distinct. %>
+            <button type="button" data-action="click->profile-card#open"
+                    data-profile-card-url-param="<%= card_account_path(membership.account_id, channel_id: @channel.id) %>"
+                    class="w-full text-left flex items-center gap-3 p-2 rounded-lg t-fast hover:bg-bg press">
               <div class="relative shrink-0">
                 <span class="w-8 h-8 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[12px] grid place-items-center"><%= initials_for(membership.display_name) %></span>
                 <%= render PresenceDotComponent.new(account: membership.account, channel: @channel, online: online_ids.include?(membership.account_id)) %>
@@ -41,7 +45,7 @@
                 <div class="text-[13.5px] font-semibold text-text truncate"><%= membership.display_name %></div>
                 <div class="text-[12px] text-text-2 truncate capitalize"><%= membership.role %></div>
               </div>
-            </div>
+            </button>
           <% end %>
         </div>
       </div>

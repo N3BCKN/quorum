@@ -1,0 +1,98 @@
+<% content_for :title, "Quorum — #{@account.account_name}" %>
+
+<%# Thin shell: channel rail (off-canvas on mobile) + profile main. No room/DM
+    sidebar needed here; the right <aside> is intentionally untouched. %>
+<div class="flex h-screen w-screen overflow-hidden" data-controller="drawer" data-action="keydown.esc@window->drawer#close">
+  <div data-drawer-target="backdrop" data-action="click->drawer#close"
+       class="hidden fixed inset-0 bg-ink/60 backdrop-blur-sm z-40"></div>
+
+  <div data-drawer-target="nav"
+       class="flex shrink-0 max-w-[88vw] lg:max-w-none fixed lg:static inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+    <%= render ChannelRailComponent.new(channels: @channels, current_channel: nil, current_account: current_account) %>
+  </div>
+
+  <main class="flex-1 min-w-0 flex flex-col bg-bg">
+    <header class="h-[60px] shrink-0 flex items-center gap-3 px-5 bg-surface border-b border-border z-10">
+      <button type="button" data-action="click->drawer#open" class="lg:hidden grid place-items-center w-9 h-9 -ml-1.5 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press shrink-0" title="Menu" aria-label="Open menu">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+      <h1 class="font-display font-semibold text-text text-[17px]">Profile</h1>
+    </header>
+
+    <div class="flex-1 overflow-y-auto scroll-light">
+      <div class="max-w-5xl mx-auto px-6 py-8 rise">
+        <%# ── Header card: GLOBAL identity (account_name + user-set status) ── %>
+        <div class="rounded-3xl bg-surface border border-border shadow-card overflow-hidden">
+          <div class="cover h-40 relative"></div>
+          <div class="px-6 sm:px-8 pb-6">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12">
+              <div class="relative shrink-0 self-start">
+                <% if @account.avatar.attached? %>
+                  <%= image_tag account_avatar_path(@account, variant: "thumb"), alt: "",
+                        class: "w-28 h-28 rounded-2xl ring-4 ring-surface object-cover" %>
+                <% else %>
+                  <span class="w-28 h-28 rounded-2xl ring-4 ring-surface bg-accent-tint text-accent font-display font-semibold text-4xl grid place-items-center"><%= initials_for(@account.account_name) %></span>
+                <% end %>
+                <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full <%= dm_status_color(@account.status) %> ring-4 ring-surface" title="<%= @account.status.to_s.capitalize %>"></span>
+              </div>
+              <div class="flex-1 min-w-0 sm:pb-1">
+                <h2 class="font-display font-semibold text-[26px] tracking-tightest text-text truncate"><%= @account.account_name %></h2>
+                <p class="text-[14.5px] text-text-2 mt-0.5 capitalize"><%= @account.status %></p>
+              </div>
+              <% if @can_dm %>
+                <div class="flex items-center gap-2 sm:pb-1">
+                  <%= button_to conversations_path, params: { other_account_id: @account.id },
+                        class: "flex items-center gap-2 h-10 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press" do %>
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                    Message
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        </div>
+
+        <%# ── Body grid: shared channels + (optional) per-channel identity ── %>
+        <div class="grid lg:grid-cols-3 gap-5 mt-5">
+          <div class="lg:col-span-2 space-y-5">
+            <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+              <h3 class="font-display font-semibold text-[15px] text-text mb-4">Shared channels</h3>
+              <% if @shared_channels.any? %>
+                <div class="flex flex-wrap gap-2">
+                  <% @shared_channels.each do |channel| %>
+                    <%= link_to channel_path(channel),
+                          class: "px-2.5 h-8 inline-flex items-center rounded-lg bg-bg border border-border text-[13px] font-medium text-text-2 t-fast hover:border-accent/40 hover:text-accent press" do %>
+                      # <%= channel.name %>
+                    <% end %>
+                  <% end %>
+                </div>
+              <% else %>
+                <p class="text-[14px] text-text-2">No channels in common.</p>
+              <% end %>
+            </div>
+          </div>
+
+          <div class="space-y-5">
+            <%# In this channel — the ONLY place a per-channel display_name + role
+                appears. Rendered only when opened from a shared channel context. %>
+            <% if @context_membership %>
+              <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+                <h3 class="font-display font-semibold text-[15px] text-text mb-4">In this channel</h3>
+                <dl class="space-y-3.5 text-[14px]">
+                  <div class="flex items-center justify-between gap-2">
+                    <dt class="text-text-2">Display name</dt>
+                    <dd class="font-medium text-text truncate"><%= @context_membership.display_name %></dd>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <dt class="text-text-2">Role</dt>
+                    <dd class="font-medium text-text capitalize"><%= @context_membership.role %></dd>
+                  </div>
+                </dl>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>

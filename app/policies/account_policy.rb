@@ -5,6 +5,18 @@ class AccountPolicy < ApplicationPolicy
   def update_notifications? = own_record?
   def manage_identities? = own_record?
 
+  # A profile (full page + popover card fragment) is viewable by the account
+  # itself or by anyone who shares an active Channel — the same rule as #avatar?.
+  # Gating both the page and the card on this stops account-wide profile/status
+  # enumeration across unrelated accounts, and keeps the data a profile reveals
+  # (status, shared channels) a subset of what shared channel rosters already see.
+  def show?
+    return false if account.blank?
+    return true if record == account
+
+    shares_active_channel?
+  end
+
   # An avatar is viewable by the account itself or by anyone who shares an active
   # Channel membership with it — not by every signed-in user. This mirrors the
   # Message-image rule (visibility follows shared membership) and prevents
