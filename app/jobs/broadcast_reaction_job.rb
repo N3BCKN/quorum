@@ -17,20 +17,24 @@ class BroadcastReactionJob < ApplicationJob
     return unless message
 
     messageable = message.messageable
+    # Preserve the @-highlight when re-rendering the row for a reaction change.
+    mentioned_handles = message.mentions.includes(:account).filter_map { |m| m.account.account_name }
 
     case messageable
     when Room
       component = MessageComponent.new(
         message: message,
         display_name: author_display_name(messageable, message),
-        reactor_names: room_reactor_names(messageable, message)
+        reactor_names: room_reactor_names(messageable, message),
+        mentioned_handles: mentioned_handles
       )
       stream = "room:#{messageable.id}"
     when Conversation
       component = DmMessageComponent.new(
         message: message,
         author_name: message.author.account_name,
-        reactor_names: dm_reactor_names(message)
+        reactor_names: dm_reactor_names(message),
+        mentioned_handles: mentioned_handles
       )
       stream = "conversation:#{messageable.id}"
     else

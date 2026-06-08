@@ -6,10 +6,14 @@
 class DmMessageComponent < ApplicationComponent
   # `reactor_names` maps account_id -> global account_name for the reaction tooltip
   # (DMs have no per-channel identity); resolved once by the caller to avoid N+1.
-  def initialize(message:, author_name:, reactor_names: {})
+  # `mentioned_handles` is the set of account_names this message mentions (from the
+  # durable Mention rows), resolved once by the caller so the body can highlight
+  # them without an N+1 across the row set.
+  def initialize(message:, author_name:, reactor_names: {}, mentioned_handles: [])
     @message = message
     @author_name = author_name
     @reactor_names = reactor_names
+    @mentioned_handles = mentioned_handles
   end
 
   def timestamp

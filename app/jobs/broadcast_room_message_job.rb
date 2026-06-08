@@ -16,6 +16,10 @@ class BroadcastRoomMessageJob < ApplicationJob
                        .find_by(account_id: message.author_id)&.display_name ||
                    message.author.account_name
 
+    # Highlight the same @-handles on the broadcast row as on the initial render —
+    # read from the durable Mention rows ResolveMentions persisted at send time.
+    mentioned_handles = message.mentions.includes(:account).filter_map { |m| m.account.account_name }
+
     # layout: false is required here — unlike Turbo::Broadcastable (the model
     # concern), the StreamsChannel class method does NOT auto-suppress the layout
     # for renderable:, so without it the component renders wrapped in the full
@@ -23,7 +27,8 @@ class BroadcastRoomMessageJob < ApplicationJob
     Turbo::StreamsChannel.broadcast_append_to(
       "room:#{room.id}",
       target: "#{ActionView::RecordIdentifier.dom_id(room)}_messages_list",
-      renderable: MessageComponent.new(message: message, display_name: display_name),
+      renderable: MessageComponent.new(message: message, display_name: display_name,
+                                       mentioned_handles: mentioned_handles),
       layout: false
     )
   end

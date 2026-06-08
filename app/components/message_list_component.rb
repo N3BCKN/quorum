@@ -7,7 +7,10 @@ class MessageListComponent < ApplicationComponent
   # tooltips (resolved once by the page service; one map covers every row).
   # `current_account` seeds data-viewer-id on the container so
   # reaction_bar_controller can apply the per-viewer "mine" highlight.
-  def initialize(messages:, room:, author_names:, has_more:, before_time:, before_id:, current_account:, reactor_names: {})
+  # `mentioned_handles` maps message_id -> Set(account_name) for highlighting,
+  # resolved once by the page service (one map covers every row, no N+1).
+  def initialize(messages:, room:, author_names:, has_more:, before_time:, before_id:, current_account:,
+                 reactor_names: {}, mentioned_handles: {})
     @messages = messages
     @room = room
     @author_names = author_names
@@ -16,10 +19,15 @@ class MessageListComponent < ApplicationComponent
     @before_id = before_id
     @current_account = current_account
     @reactor_names = reactor_names
+    @mentioned_handles = mentioned_handles
   end
 
   def display_name_for(message)
     @author_names[message.author_id] || message.author.account_name || "Unknown"
+  end
+
+  def mentioned_handles_for(message)
+    @mentioned_handles[message.id] || []
   end
 
   def container_id

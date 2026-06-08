@@ -6,7 +6,8 @@
 class RoomMessagePage
   PAGE_SIZE = 50
 
-  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, :reactor_names, keyword_init: true)
+  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, :reactor_names,
+                      :mentioned_handles, keyword_init: true)
 
   def initialize(room:, before_time: nil, before_id: nil)
     @room = room
@@ -23,7 +24,7 @@ class RoomMessagePage
     # per message). Reactor display names are resolved separately in one query
     # (reactor_names) — rooms show the per-channel name, which isn't on Account.
     scope = @room.messages
-                 .includes(:author, :reactions).with_attached_images
+                 .includes(:author, :reactions, mentions: :account).with_attached_images
                  .order(created_at: :desc, id: :desc)
     scope = scope.before_cursor(before_time_value, @before_id) if cursor?
 
@@ -38,7 +39,8 @@ class RoomMessagePage
       before_time: oldest&.created_at,
       before_id: oldest&.id,
       author_names: author_names(messages),
-      reactor_names: reactor_names(messages)
+      reactor_names: reactor_names(messages),
+      mentioned_handles: mentioned_handles(messages)
     )
   end
 
@@ -67,5 +69,15 @@ class RoomMessagePage
     return {} if ids.empty?
 
     @room.channel.memberships.where(account_id: ids).pluck(:account_id, :display_name).to_h
+  end
+
+  # message_id -> Set(account_name) for highlighting, from the preloaded mentions
+  # (no N+1). The mention targets the GLOBAL account_name even though the row shows
+  # the per-channel display_name elsewhere.
+  def mentioned_handles(messages)
+    messages.each_with_object({}) do |message, map|
+      handles = message.mentions.filter_map { |mention| mention.account.account_name }
+      map[message.id] = handles.to_set if handles.any?
+    end
   end
 end

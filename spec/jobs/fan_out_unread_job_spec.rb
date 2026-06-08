@@ -35,7 +35,10 @@ RSpec.describe FanOutUnreadJob, type: :job do
       expect(after_plain[:count]).to eq(1)
       expect(after_plain[:mentions]).to eq(0)
 
+      # The badge no longer parses @-handles itself; ResolveMentions persists the
+      # Mention at send time (as the controller does) and the job reads it.
       mention = room.messages.create!(author: author, body: "ping @bob please")
+      ResolveMentions.call(mention)
       described_class.perform_now(mention.id)
 
       after_mention = unread(recipient, Unread.room_scope(room.id))

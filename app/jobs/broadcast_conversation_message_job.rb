@@ -18,6 +18,10 @@ class BroadcastConversationMessageJob < ApplicationJob
     # component is viewer-agnostic — dm_message_controller aligns each bubble per
     # viewer — so one broadcast fragment is correct for both participants.
     #
+    # Highlight the same @-handles on the broadcast bubble as on the initial render —
+    # read from the durable Mention rows ResolveMentions persisted at send time.
+    mentioned_handles = message.mentions.includes(:account).filter_map { |m| m.account.account_name }
+
     # layout: false is required for renderable: (same reason as the room job):
     # the StreamsChannel class method does NOT auto-suppress the layout, so without
     # it the component renders wrapped in the full HTML document and the client
@@ -25,7 +29,8 @@ class BroadcastConversationMessageJob < ApplicationJob
     Turbo::StreamsChannel.broadcast_append_to(
       "conversation:#{conversation.id}",
       target: "#{ActionView::RecordIdentifier.dom_id(conversation)}_messages_list",
-      renderable: DmMessageComponent.new(message: message, author_name: message.author.account_name),
+      renderable: DmMessageComponent.new(message: message, author_name: message.author.account_name,
+                                         mentioned_handles: mentioned_handles),
       layout: false
     )
   end

@@ -1,4 +1,10 @@
-<div id="<%= composer_id %>" class="px-4 sm:px-6 pb-4 sm:pb-5 pt-1" data-controller="composer">
+<div id="<%= composer_id %>" class="relative px-4 sm:px-6 pb-4 sm:pb-5 pt-1"
+     data-controller="composer mention"
+     data-mention-url-value="<%= channel_room_mentionables_path(@channel, @room) %>">
+
+  <div data-mention-target="menu" role="listbox"
+       class="hidden absolute left-4 right-4 sm:left-6 sm:right-6 bottom-full mb-2 z-30 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface shadow-float py-1"></div>
+
   <%= form_with model: [ @channel, @room, @message ],
         url: channel_room_messages_path(@channel, @room),
         html: { multipart: true, data: { composer_target: "form", action: "turbo:submit-end->composer#submitEnd" } } do |f| %>
@@ -13,7 +19,8 @@
       <div class="px-4 py-3">
         <%= f.text_area :body, rows: 1,
               placeholder: "Message ##{@room.name}",
-              data: { composer_target: "input", action: "keydown->composer#keydown input->composer#resize" },
+              data: { composer_target: "input", mention_target: "input",
+                      action: "keydown->mention#keydown keydown->composer#keydown input->mention#input input->composer#resize" },
               class: "w-full resize-none bg-transparent outline-none text-[14.5px] text-text placeholder:text-text-2/70 leading-relaxed max-h-40" %>
       </div>
 

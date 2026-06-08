@@ -6,7 +6,8 @@
 class ConversationMessagePage
   PAGE_SIZE = 50
 
-  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, :reactor_names, keyword_init: true)
+  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, :reactor_names,
+                      :mentioned_handles, keyword_init: true)
 
   def initialize(conversation:, before_time: nil, before_id: nil)
     @conversation = conversation
@@ -21,7 +22,8 @@ class ConversationMessagePage
     # tooltip resolve in memory — DM reactor names are the global account_name,
     # available straight off the preloaded accounts (no extra query, no N+1).
     scope = @conversation.messages
-                         .includes(author: { avatar_attachment: :blob }, reactions: :account)
+                         .includes(author: { avatar_attachment: :blob }, reactions: :account,
+                                   mentions: :account)
                          .with_attached_images
                          .order(created_at: :desc, id: :desc)
     scope = scope.before_cursor(before_time_value, @before_id) if cursor?
@@ -37,7 +39,8 @@ class ConversationMessagePage
       before_time: oldest&.created_at,
       before_id: oldest&.id,
       author_names: author_names(messages),
-      reactor_names: reactor_names(messages)
+      reactor_names: reactor_names(messages),
+      mentioned_handles: mentioned_handles(messages)
     )
   end
 
@@ -64,5 +67,14 @@ class ConversationMessagePage
     messages.flat_map(&:reactions)
             .map { |r| [ r.account_id, r.account.account_name ] }
             .to_h
+  end
+
+  # message_id -> Set(account_name) for highlighting, from the preloaded mentions
+  # (no N+1). Built straight off the preloaded accounts.
+  def mentioned_handles(messages)
+    messages.each_with_object({}) do |message, map|
+      handles = message.mentions.filter_map { |mention| mention.account.account_name }
+      map[message.id] = handles.to_set if handles.any?
+    end
   end
 end

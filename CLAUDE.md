@@ -104,3 +104,10 @@ Skip controller/request/system specs for now unless explicitly asked.
 - Use **plan mode** for each feature; get the plan approved before executing.
 - Work in **vertical slices**; commit per slice with a clear message.
 - `/clear` between unrelated features to keep context clean.
+
+
+## Git — NO committing (hard rule)
+
+- Never perform `git commit`, `git add ... && commit`, `git merge`, `git push`, `git rebase`, or any operation that changes Git history/state — neither on your own, nor"incidentally," nor at the end of a slice. Commitment is ONLY the user's responsibility.
+- When finished: leave changes as uncommitted in the working tree, list changed/new files, and stop. The user will review the diff and decide what and when to commit.
+- If you think a commit is necessary, ASK and wait for explicit permission. No approval = no commit.

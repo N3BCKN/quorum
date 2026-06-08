@@ -44,6 +44,8 @@ Rails.application.routes.draw do
     resources :rooms, only: [ :show, :new, :create, :edit, :update, :destroy ] do
       collection { patch :reorder }
       resources :messages, only: [ :index, :create, :destroy ]
+      # @-autocomplete suggestions for this room (RoomPolicy#show? gated).
+      resources :mentionables, only: [ :index ]
     end
 
     # Channel administration (owner/admin only — gated by ChannelPolicy#manage?).
@@ -63,6 +65,8 @@ Rails.application.routes.draw do
   # channel/room-coupled and must not be reused here.
   resources :conversations, only: [ :index, :show, :create ] do
     resources :messages, only: [ :index, :create ], controller: "conversation_messages"
+    # @-autocomplete suggestions for this conversation (ConversationPolicy#show? gated).
+    resources :mentionables, only: [ :index ], controller: "conversation_mentionables"
   end
 
   # Public invitation redemption. The token IS the authorization (no channel the

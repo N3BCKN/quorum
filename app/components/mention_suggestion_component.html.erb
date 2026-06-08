@@ -1,0 +1,15 @@
+<button type="button" role="option"
+        data-mention-target="option"
+        data-account-name="<%= account_name %>"
+        data-action="mousedown->mention#selectOption mousemove->mention#hover"
+        class="mention-option group/opt flex w-full items-center gap-2.5 px-3 py-2 text-left t-fast aria-selected:bg-accent-tint">
+  <span class="grid place-items-center w-7 h-7 rounded-md bg-accent-tint text-accent font-display font-semibold text-[12px] shrink-0">
+    <%= initials_for(label) %>
+  </span>
+  <span class="min-w-0 flex-1">
+    <span class="block truncate text-[13.5px] font-medium text-text"><%= label %></span>
+    <% if show_handle? %>
+      <span class="block truncate text-[12px] text-text-2">@<%= account_name %></span>
+    <% end %>
+  </span>
+</button>

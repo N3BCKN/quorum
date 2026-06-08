@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_08_132231) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_08_145231) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -143,6 +143,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_08_132231) do
     t.index ["channel_id"], name: "index_memberships_on_channel_id"
   end
 
+  create_table "mentions", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "message_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_mentions_on_account_id"
+    t.index ["message_id", "account_id"], name: "index_mentions_on_message_id_and_account_id", unique: true
+    t.index ["message_id"], name: "index_mentions_on_message_id"
+  end
+
   create_table "messages", force: :cascade do |t|
     t.bigint "author_id", null: false
     t.text "body"
@@ -215,6 +225,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_08_132231) do
   add_foreign_key "invitations", "channels"
   add_foreign_key "memberships", "accounts"
   add_foreign_key "memberships", "channels"
+  add_foreign_key "mentions", "accounts"
+  add_foreign_key "mentions", "messages"
   add_foreign_key "messages", "accounts", column: "author_id"
   add_foreign_key "reactions", "accounts"
   add_foreign_key "reactions", "messages"

@@ -2,18 +2,17 @@
 # Sign in as admin@quorum.test / password123 (full management) or
 # member@quorum.test / password123 (plain member — restricted rooms hidden).
 if Rails.env.local?
-  admin = Account.find_or_create_by!(email: "admin@quorum.test") do |a|
-    a.account_name = "admin"
-    a.password = "password123"
-  end
-  moderator = Account.find_or_create_by!(email: "mod@quorum.test") do |a|
-    a.account_name = "moderator"
-    a.password = "password123"
-  end
-  member = Account.find_or_create_by!(email: "member@quorum.test") do |a|
-    a.account_name = "member"
-    a.password = "password123"
-  end
+  # account_name is the GLOBAL handle (the @-mention target) — keep it a person's
+  # handle, NOT a rank word. Earlier seeds used "admin"/"moderator"/"member", which
+  # collided with the rank names and made @-mentions read like ranks in the UI.
+  # Assigned via update! (not just the create block) so already-seeded dev DBs are
+  # corrected on the next run.
+  admin = Account.find_or_create_by!(email: "admin@quorum.test") { |a| a.password = "password123" }
+  admin.update!(account_name: "amelia.ward")
+  moderator = Account.find_or_create_by!(email: "mod@quorum.test") { |a| a.password = "password123" }
+  moderator.update!(account_name: "paul.mitchell")
+  member = Account.find_or_create_by!(email: "member@quorum.test") { |a| a.password = "password123" }
+  member.update!(account_name: "katherine.zane")
 
   # Look up by name: Channel#generate_slug derives the slug, so we can't key on it.
   channel = Channel.find_or_create_by!(name: "Northbridge Capital") do |c|

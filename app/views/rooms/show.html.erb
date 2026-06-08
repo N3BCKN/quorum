@@ -29,7 +29,8 @@
       <div class="flex-1 min-w-0 flex flex-col">
         <%= render MessageListComponent.new(
               messages: @page.messages, room: @room, author_names: @page.author_names,
-              reactor_names: @page.reactor_names, current_account: current_account,
+              reactor_names: @page.reactor_names, mentioned_handles: @page.mentioned_handles,
+              current_account: current_account,
               has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id) %>
 
         <%= render MessageComposerComponent.new(channel: @channel, room: @room) %>

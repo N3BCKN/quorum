@@ -17,6 +17,11 @@ class Message < ApplicationRecord
   # message (scalability).
   has_many :reactions, dependent: :destroy
 
+  # @-mentions resolved at send time (ResolveMentions). Preloaded with :account by
+  # the page services / broadcast jobs so the component can highlight handles
+  # without an N+1, and read by FanOutUnreadJob to flag the mention badge.
+  has_many :mentions, dependent: :destroy
+
   validate :body_or_images_present
   validate :images_are_images
   validate :images_within_size

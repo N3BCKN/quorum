@@ -11,11 +11,14 @@
 # min_role — a member who can't enter a restricted room is never incremented, so
 # the badge can't leak the room's existence/activity. The payload carries only a
 # count + a dom id the recipient already has access to (never body or author).
+#
+# Mentions are no longer parsed here: ResolveMentions persists Mention rows at send
+# time (against the SAME MessageRecipients boundary), and we read the flag from
+# those rows — so the badge's @-indicator comes from the durable model.
 class FanOutUnreadJob < ApplicationJob
   queue_as :realtime
 
   MAX_RECIPIENTS = 500 # mirror Presence::MAX_LOOKUP; truncation is logged.
-  HANDLE = /@([a-z0-9._-]+)/
 
   def perform(message_id)
     message = Message.find_by(id: message_id)
@@ -30,8 +33,8 @@ class FanOutUnreadJob < ApplicationJob
   private
 
   def fan_out_room(message, room)
-    recipients = room_recipient_ids(room, message.author_id)
-    mentioned = mentioned_ids(message.body, recipients)
+    recipients = MessageRecipients.for(message)
+    mentioned = mentioned_ids(message)
     channel = room.channel
     channel_room_ids = channel.rooms.pluck(:id)
 
@@ -45,9 +48,8 @@ class FanOutUnreadJob < ApplicationJob
   end
 
   def fan_out_conversation(message, conversation)
-    recipients = conversation.conversation_participants.where.not(account_id: message.author_id)
-                             .pluck(:account_id)
-    mentioned = mentioned_ids(message.body, recipients)
+    recipients = MessageRecipients.for(message)
+    mentioned = mentioned_ids(message)
 
     each_recipient(recipients) do |account_id|
       conv_badge = Unread.bump(account_id, Unread.conv_scope(conversation.id), message.id,
@@ -58,23 +60,10 @@ class FanOutUnreadJob < ApplicationJob
     end
   end
 
-  # Active members whose rank clears the room's min_role gate (RoomPolicy#show?
-  # semantics), excluding the author.
-  def room_recipient_ids(room, author_id)
-    scope = room.channel.memberships.status_active.where.not(account_id: author_id)
-    scope = scope.where("role >= ?", Room.min_roles[room.min_role]) if room.min_role
-    scope.pluck(:account_id)
-  end
-
-  # account_name is the global, unique handle (normalized lowercase). Resolve @-tokens
-  # to recipient account ids; never mention someone who isn't a recipient.
-  def mentioned_ids(body, candidate_ids)
-    return Set.new if body.blank? || candidate_ids.empty?
-
-    handles = body.downcase.scan(HANDLE).flatten.uniq
-    return Set.new if handles.empty?
-
-    Account.where(account_name: handles, id: candidate_ids).pluck(:id).to_set
+  # The durable mentions for this message (already constrained to authorized
+  # recipients by ResolveMentions), as the set of mentioned account ids.
+  def mentioned_ids(message)
+    message.mentions.pluck(:account_id).to_set
   end
 
   def each_recipient(ids)

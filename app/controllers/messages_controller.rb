@@ -18,6 +18,9 @@ class MessagesController < ApplicationController
     authorize! @message, to: :create?
 
     if @message.save
+      # Persist @-mentions before fan-out/broadcast so both read the durable rows:
+      # the broadcast highlights them and FanOutUnreadJob flags the mention badge.
+      ResolveMentions.call(@message)
       # Variants off the request path — never inline (scalability/CLAUDE.md).
       ProcessMessageImagesJob.perform_later(@message.id) if @message.images.attached?
       # Live delivery: the message is appended for every subscriber (sender

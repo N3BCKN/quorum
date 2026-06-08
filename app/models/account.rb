@@ -33,6 +33,7 @@ class Account < ApplicationRecord
   has_many :conversation_participants, dependent: :destroy
   has_many :conversations, through: :conversation_participants
   has_many :reactions, dependent: :destroy
+  has_many :mentions, dependent: :destroy
 
   enum :status, { online: 0, away: 1, dnd: 2, offline: 3 }, default: :offline
 

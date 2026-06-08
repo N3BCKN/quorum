@@ -21,7 +21,7 @@
         </div>
       <% else %>
         <% @messages.each do |message| %>
-          <%= render DmMessageComponent.new(message: message, author_name: display_name_for(message), reactor_names: @reactor_names) %>
+          <%= render DmMessageComponent.new(message: message, author_name: display_name_for(message), reactor_names: @reactor_names, mentioned_handles: mentioned_handles_for(message)) %>
         <% end %>
       <% end %>
     </div>
