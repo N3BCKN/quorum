@@ -52,7 +52,7 @@ class ConversationsController < ApplicationController
   def load_shell
     @channels = authorized_scope(Channel.all).order(:name)
     @conversations = authorized_scope(Conversation.all)
-                       .includes(conversation_participants: :account).to_a
+                       .includes(conversation_participants: { account: { avatar_attachment: :blob } }).to_a
     @last_messages = last_messages_for(@conversations)
     # Most-recently-active first (last message, else creation).
     @conversations.sort_by! { |c| -((@last_messages[c.id]&.created_at || c.created_at).to_i) }

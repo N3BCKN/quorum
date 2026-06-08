@@ -1,5 +1,6 @@
 <div id="<%= container_id %>"
-     data-controller="messages profile-card"
+     data-controller="messages conversation-channel profile-card"
+     data-conversation-channel-conversation-id-value="<%= @conversation.id %>"
      data-dm-viewer="<%= @current_account.id %>"
      class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-5">
   <div class="max-w-4xl w-full mx-auto">

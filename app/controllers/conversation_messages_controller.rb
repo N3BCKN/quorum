@@ -24,8 +24,10 @@ class ConversationMessagesController < ApplicationController
     if @message.save
       # Variants off the request path — never inline (scalability/CLAUDE.md).
       ProcessMessageImagesJob.perform_later(@message.id) if @message.images.attached?
-      # DM-1 has NO broadcast (live delivery is DM-2): the POST response itself
-      # appends the message to the list and resets the composer.
+      # Live delivery (DM-2): the broadcast appends the bubble for every subscriber
+      # (both participants, sender included), so the POST response only resets the
+      # composer — mirrors MessagesController + BroadcastRoomMessageJob.
+      BroadcastConversationMessageJob.perform_later(@message.id)
       respond_to(&:turbo_stream)
     else
       respond_to do |format|

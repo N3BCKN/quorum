@@ -18,7 +18,7 @@ class ConversationMessagePage
     # Soft-deleted messages stay as tombstones (no `kept` filter); keyset on
     # (created_at, id) is unaffected by deletions.
     scope = @conversation.messages
-                         .includes(:author).with_attached_images
+                         .includes(author: { avatar_attachment: :blob }).with_attached_images
                          .order(created_at: :desc, id: :desc)
     scope = scope.before_cursor(before_time_value, @before_id) if cursor?
 

@@ -12,8 +12,12 @@
         <%# Identity (avatar + name + status). For a 1:1, it links to the other
             person's profile; a group has no single profile to open. %>
         <% identity = capture do %>
-          <span class="grid place-items-center w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] shrink-0">
-            <%= initials_for(title) %>
+          <span class="grid place-items-center w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] shrink-0 overflow-hidden">
+            <% if other&.avatar&.attached? %>
+              <%= image_tag account_avatar_path(other, variant: "thumb"), alt: "", class: "w-9 h-9 object-cover" %>
+            <% else %>
+              <%= initials_for(title) %>
+            <% end %>
           </span>
           <div class="min-w-0">
             <h1 class="font-display font-semibold text-text text-[16px] truncate"><%= title %></h1>

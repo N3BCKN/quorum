@@ -2,8 +2,8 @@
 # `author_names` maps account_id → Account#account_name (resolved once by the page
 # service; never per-row, to avoid N+1). `current_account` seeds the viewer id on
 # the container so dm_message_controller can align each bubble. Mirrors
-# MessageListComponent but conversation-scoped and without the realtime channel
-# controller (live delivery is DM-2).
+# MessageListComponent but conversation-scoped: the container drives
+# conversation_channel_controller for live delivery (DM-2).
 class ConversationMessageListComponent < ApplicationComponent
   def initialize(conversation:, messages:, author_names:, has_more:, before_time:, before_id:, current_account:)
     @conversation = conversation

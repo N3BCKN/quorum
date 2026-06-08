@@ -14,6 +14,12 @@ class ConversationSidebarComponent < ApplicationComponent
     conversation.title_for(@current_account)
   end
 
+  # The other participant of a 1:1 (nil for a group) — drives the row avatar.
+  # Participants are eager-loaded by the controller, so this is query-free.
+  def avatar_account(conversation)
+    conversation.other_account(than: @current_account)
+  end
+
   def active?(conversation)
     conversation.id == @current_conversation&.id
   end
