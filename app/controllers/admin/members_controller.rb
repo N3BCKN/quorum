@@ -9,6 +9,8 @@ class Admin::MembersController < Admin::BaseController
     @memberships = scope.limit(MEMBERS_PER_PAGE).to_a
     @next_cursor = @memberships.last.id if @memberships.size == MEMBERS_PER_PAGE
     @members_count = @channel.memberships_count
+    # Batched technical presence for the page — one pipelined Redis call.
+    @online_ids = Presence.online_ids(@memberships.map(&:account_id))
   end
 
   # Change a member's rank. Validate the enum BEFORE assigning so bad input is a

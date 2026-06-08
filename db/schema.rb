@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_07_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_08_003818) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -75,6 +75,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_07_130000) do
     t.index ["owner_id"], name: "index_channels_on_owner_id"
     t.index ["slug"], name: "index_channels_on_slug", unique: true
     t.index ["visibility"], name: "index_channels_on_visibility"
+  end
+
+  create_table "conversation_participants", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "last_read_message_id"
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_conversation_participants_on_account_id"
+    t.index ["conversation_id", "account_id"], name: "idx_on_conversation_id_account_id_4469c60b7a", unique: true
+  end
+
+  create_table "conversations", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "kind", default: 0, null: false
+    t.string "participants_key"
+    t.datetime "updated_at", null: false
+    t.index ["participants_key"], name: "index_conversations_on_participants_key", unique: true
   end
 
   create_table "identities", force: :cascade do |t|
@@ -168,6 +186,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_07_130000) do
   add_foreign_key "bans", "accounts", column: "banned_by_id"
   add_foreign_key "bans", "channels"
   add_foreign_key "channels", "accounts", column: "owner_id"
+  add_foreign_key "conversation_participants", "accounts"
+  add_foreign_key "conversation_participants", "conversations"
   add_foreign_key "identities", "accounts"
   add_foreign_key "invitations", "accounts", column: "accepted_by_id"
   add_foreign_key "invitations", "accounts", column: "inviter_id"

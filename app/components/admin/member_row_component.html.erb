@@ -3,7 +3,7 @@
   <div class="flex items-center gap-3 min-w-0 basis-full sm:basis-0 sm:flex-1">
     <div class="relative shrink-0">
       <span class="w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] grid place-items-center"><%= initials_for(@membership.display_name) %></span>
-      <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-surface <%= presence_dot_class %>" title="<%= @membership.account.status %>"></span>
+      <%= render PresenceDotComponent.new(account: @membership.account, channel: @channel, online: @online) %>
     </div>
 
     <div class="min-w-0 flex-1">

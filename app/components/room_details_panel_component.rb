@@ -10,4 +10,10 @@ class RoomDetailsPanelComponent < ApplicationComponent
     @rooms_count = rooms_count
     @show_members = show_members
   end
+
+  # Batched technical presence for the roster — one pipelined Redis call, not one
+  # per member. Only loaded when the roster is actually shown.
+  def online_ids
+    @online_ids ||= Presence.online_ids(@members.map(&:account_id))
+  end
 end
