@@ -37,5 +37,9 @@
     <% end %>
 
     <span class="dm-time text-[11px] text-text-2 ml-1 mt-1 inline-block"><%= timestamp %></span>
+
+    <% unless @message.deleted? %>
+      <%= render ReactionBarComponent.new(message: @message, reactor_names: @reactor_names) %>
+    <% end %>
   </div>
 </div>

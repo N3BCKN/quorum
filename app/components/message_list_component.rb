@@ -3,13 +3,19 @@
 # (resolved once by the controller; never per-row, to avoid N+1). Cursor data
 # drives keyset loading of older history on scroll.
 class MessageListComponent < ApplicationComponent
-  def initialize(messages:, room:, author_names:, has_more:, before_time:, before_id:)
+  # `reactor_names` maps account_id -> per-channel display_name for reaction
+  # tooltips (resolved once by the page service; one map covers every row).
+  # `current_account` seeds data-viewer-id on the container so
+  # reaction_bar_controller can apply the per-viewer "mine" highlight.
+  def initialize(messages:, room:, author_names:, has_more:, before_time:, before_id:, current_account:, reactor_names: {})
     @messages = messages
     @room = room
     @author_names = author_names
     @has_more = has_more
     @before_time = before_time
     @before_id = before_id
+    @current_account = current_account
+    @reactor_names = reactor_names
   end
 
   def display_name_for(message)

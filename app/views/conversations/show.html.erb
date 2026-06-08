@@ -41,6 +41,7 @@
 
     <%= render ConversationMessageListComponent.new(
           conversation: @conversation, messages: @page.messages, author_names: @page.author_names,
+          reactor_names: @page.reactor_names,
           has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id,
           current_account: current_account) %>
 

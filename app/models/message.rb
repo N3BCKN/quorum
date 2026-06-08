@@ -12,6 +12,11 @@ class Message < ApplicationRecord
     attachable.variant :display, resize_to_limit: [ 1600, 1600 ]
   end
 
+  # Emoji reactions. Preloaded (with reactor accounts where needed) by the page
+  # services so the reaction bar aggregates counts in memory — never COUNT(*) per
+  # message (scalability).
+  has_many :reactions, dependent: :destroy
+
   validate :body_or_images_present
   validate :images_are_images
   validate :images_within_size

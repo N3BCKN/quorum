@@ -6,7 +6,7 @@
 class ConversationMessagePage
   PAGE_SIZE = 50
 
-  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, keyword_init: true)
+  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, :reactor_names, keyword_init: true)
 
   def initialize(conversation:, before_time: nil, before_id: nil)
     @conversation = conversation
@@ -17,8 +17,12 @@ class ConversationMessagePage
   def call
     # Soft-deleted messages stay as tombstones (no `kept` filter); keyset on
     # (created_at, id) is unaffected by deletions.
+    # Preload reactions (with their accounts) so counts/groups and the reactor
+    # tooltip resolve in memory — DM reactor names are the global account_name,
+    # available straight off the preloaded accounts (no extra query, no N+1).
     scope = @conversation.messages
-                         .includes(author: { avatar_attachment: :blob }).with_attached_images
+                         .includes(author: { avatar_attachment: :blob }, reactions: :account)
+                         .with_attached_images
                          .order(created_at: :desc, id: :desc)
     scope = scope.before_cursor(before_time_value, @before_id) if cursor?
 
@@ -32,7 +36,8 @@ class ConversationMessagePage
       has_more: has_more,
       before_time: oldest&.created_at,
       before_id: oldest&.id,
-      author_names: author_names(messages)
+      author_names: author_names(messages),
+      reactor_names: reactor_names(messages)
     )
   end
 
@@ -51,5 +56,13 @@ class ConversationMessagePage
     return {} if ids.empty?
 
     Account.where(id: ids).pluck(:id, :account_name).to_h
+  end
+
+  # account_id -> global account_name for reactors (DMs have no per-channel
+  # identity). Built from the preloaded reactions' accounts — zero extra queries.
+  def reactor_names(messages)
+    messages.flat_map(&:reactions)
+            .map { |r| [ r.account_id, r.account.account_name ] }
+            .to_h
   end
 end

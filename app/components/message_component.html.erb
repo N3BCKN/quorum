@@ -32,6 +32,8 @@
             <% end %>
           </div>
         <% end %>
+
+        <%= render ReactionBarComponent.new(message: @message, reactor_names: @reactor_names) %>
       </div>
     </div>
   <% end %>

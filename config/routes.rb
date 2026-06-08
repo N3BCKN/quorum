@@ -74,6 +74,9 @@ Rails.application.routes.draw do
   # (RoomPolicy#show?) instead of Active Storage's bearer URLs.
   resources :messages, only: [] do
     resources :images, only: :show, controller: "message_images"
+    # Toggle endpoint: POST with an :emoji adds-or-removes the caller's reaction.
+    # Message-polymorphic (works for Room and Conversation messages alike).
+    resources :reactions, only: [ :create ]
   end
 
   # Defines the root path route ("/")

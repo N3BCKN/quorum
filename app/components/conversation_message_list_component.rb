@@ -5,7 +5,7 @@
 # MessageListComponent but conversation-scoped: the container drives
 # conversation_channel_controller for live delivery (DM-2).
 class ConversationMessageListComponent < ApplicationComponent
-  def initialize(conversation:, messages:, author_names:, has_more:, before_time:, before_id:, current_account:)
+  def initialize(conversation:, messages:, author_names:, has_more:, before_time:, before_id:, current_account:, reactor_names: {})
     @conversation = conversation
     @messages = messages
     @author_names = author_names
@@ -13,6 +13,7 @@ class ConversationMessageListComponent < ApplicationComponent
     @before_time = before_time
     @before_id = before_id
     @current_account = current_account
+    @reactor_names = reactor_names
   end
 
   def display_name_for(message)

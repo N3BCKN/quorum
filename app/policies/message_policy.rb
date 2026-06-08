@@ -10,6 +10,13 @@ class MessagePolicy < ApplicationPolicy
     allowed_to?(:show?, record.messageable)
   end
 
+  # Reacting is gated by the SAME rule as reading the message — anyone who can
+  # enter the room / see the conversation may react. Delegates to the messageable
+  # policy so room access stays the single source of truth (never inline).
+  def react?
+    allowed_to?(:show?, record.messageable)
+  end
+
   # Soft delete: the author removes their own; a channel moderator/admin (or the
   # channel owner) removes anyone's.
   def destroy?

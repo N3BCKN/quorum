@@ -54,6 +54,52 @@ RSpec.describe MessagePolicy, type: :policy do
     end
   end
 
+  describe "#react? (mirrors room/conversation access)" do
+    it "allows an active member in an open room" do
+      expect(policy_for(member, message_in(open_room)).apply(:react?)).to be(true)
+    end
+
+    it "denies a non-member" do
+      expect(policy_for(outsider, message_in(open_room)).apply(:react?)).to be(false)
+    end
+
+    it "denies a member whose rank is below the room's min_role" do
+      expect(policy_for(member, message_in(mod_room)).apply(:react?)).to be(false)
+    end
+
+    it "denies a banned member even in an open room" do
+      banned = Account.create!(email: "banned2@example.com", password: "password123")
+      channel.memberships.create!(account: banned, display_name: "Banned2", role: :admin, status: :banned)
+      expect(policy_for(banned, message_in(open_room)).apply(:react?)).to be(false)
+    end
+
+    context "in a conversation (DM)" do
+      let(:participant) { Account.create!(email: "p@example.com", password: "password123") }
+      let(:stranger)    { Account.create!(email: "s@example.com", password: "password123") }
+      # Group kind avoids the direct-only participants_key; ConversationPolicy#show?
+      # only checks participation, which is what react? delegates to.
+      let(:conversation) do
+        convo = Conversation.create!(kind: :group)
+        convo.conversation_participants.create!(account: participant)
+        convo
+      end
+
+      def dm_message
+        message = conversation.messages.new(author: participant, body: "hi")
+        message.save!(validate: false)
+        message
+      end
+
+      it "allows a participant to react" do
+        expect(policy_for(participant, dm_message).apply(:react?)).to be(true)
+      end
+
+      it "denies a non-participant" do
+        expect(policy_for(stranger, dm_message).apply(:react?)).to be(false)
+      end
+    end
+  end
+
   describe "#destroy? (author or channel moderator/admin)" do
     it "lets the author delete their own message" do
       message = message_in(open_room, author: member, persisted: true)

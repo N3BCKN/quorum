@@ -6,7 +6,7 @@
 class RoomMessagePage
   PAGE_SIZE = 50
 
-  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, keyword_init: true)
+  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, :reactor_names, keyword_init: true)
 
   def initialize(room:, before_time: nil, before_id: nil)
     @room = room
@@ -19,8 +19,11 @@ class RoomMessagePage
     # so we DON'T filter with `kept` here — MessageComponent renders the tombstone
     # for any message with deleted_at set. Keyset on (created_at, id) is unaffected
     # by deletions, so pagination stays consistent.
+    # Preload :reactions so the reaction bar counts/groups in memory (no COUNT(*)
+    # per message). Reactor display names are resolved separately in one query
+    # (reactor_names) — rooms show the per-channel name, which isn't on Account.
     scope = @room.messages
-                 .includes(:author).with_attached_images
+                 .includes(:author, :reactions).with_attached_images
                  .order(created_at: :desc, id: :desc)
     scope = scope.before_cursor(before_time_value, @before_id) if cursor?
 
@@ -34,7 +37,8 @@ class RoomMessagePage
       has_more: has_more,
       before_time: oldest&.created_at,
       before_id: oldest&.id,
-      author_names: author_names(messages)
+      author_names: author_names(messages),
+      reactor_names: reactor_names(messages)
     )
   end
 
@@ -50,6 +54,16 @@ class RoomMessagePage
 
   def author_names(messages)
     ids = messages.map(&:author_id).uniq
+    return {} if ids.empty?
+
+    @room.channel.memberships.where(account_id: ids).pluck(:account_id, :display_name).to_h
+  end
+
+  # account_id -> per-channel display_name for everyone who reacted on this page,
+  # resolved in ONE query over the preloaded reactions (no N+1, no per-message
+  # COUNT). Used for the "who reacted" tooltip.
+  def reactor_names(messages)
+    ids = messages.flat_map { |m| m.reactions.map(&:account_id) }.uniq
     return {} if ids.empty?
 
     @room.channel.memberships.where(account_id: ids).pluck(:account_id, :display_name).to_h

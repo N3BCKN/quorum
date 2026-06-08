@@ -2,6 +2,7 @@
      data-controller="messages conversation-channel profile-card"
      data-conversation-channel-conversation-id-value="<%= @conversation.id %>"
      data-dm-viewer="<%= @current_account.id %>"
+     data-viewer-id="<%= @current_account.id %>"
      class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-5">
   <div class="max-w-4xl w-full mx-auto">
     <%= render "conversation_messages/cursor", conversation: @conversation, has_more: @has_more, before_time: @before_time, before_id: @before_id %>
@@ -20,7 +21,7 @@
         </div>
       <% else %>
         <% @messages.each do |message| %>
-          <%= render DmMessageComponent.new(message: message, author_name: display_name_for(message)) %>
+          <%= render DmMessageComponent.new(message: message, author_name: display_name_for(message), reactor_names: @reactor_names) %>
         <% end %>
       <% end %>
     </div>

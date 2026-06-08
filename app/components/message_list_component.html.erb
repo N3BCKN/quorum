@@ -1,6 +1,7 @@
 <div id="<%= container_id %>"
      data-controller="messages room-channel profile-card"
      data-room-channel-room-id-value="<%= @room.id %>"
+     data-viewer-id="<%= @current_account.id %>"
      class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-8">
   <%= render "messages/cursor", room: @room, has_more: @has_more, before_time: @before_time, before_id: @before_id %>
 
@@ -11,7 +12,7 @@
             subtitle: "No messages yet. The conversation will appear here.") %>
     <% else %>
       <% @messages.each do |message| %>
-        <%= render MessageComponent.new(message: message, display_name: display_name_for(message)) %>
+        <%= render MessageComponent.new(message: message, display_name: display_name_for(message), reactor_names: @reactor_names) %>
       <% end %>
     <% end %>
   </div>
