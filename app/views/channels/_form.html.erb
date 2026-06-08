@@ -1,0 +1,30 @@
+<%= form_with model: channel, url: url, method: method, class: "space-y-5" do |f| %>
+  <% if channel.errors.any? %>
+    <div class="rounded-lg bg-dnd/10 border border-dnd/30 px-4 py-3 text-[13.5px] text-dnd">
+      <%= pluralize(channel.errors.count, "error") %> prevented this workspace from being saved:
+      <ul class="list-disc list-inside mt-1">
+        <% channel.errors.full_messages.each do |msg| %><li><%= msg %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :name, "Workspace name", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+    <%= f.text_field :name, autofocus: true, placeholder: "e.g. Northbridge Capital",
+          class: "w-full h-11 px-3.5 rounded-lg bg-surface border border-border text-[14px] text-text placeholder:text-text-2 t-fast focus:border-accent outline-none" %>
+  </div>
+
+  <div>
+    <%= f.label :visibility, "Visibility", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+    <%= f.select :visibility, Channel.visibilities.keys.map { |v| [v.titleize, v] },
+          {}, class: "w-full h-11 px-3.5 rounded-lg bg-surface border border-border text-[14px] text-text t-fast focus:border-accent outline-none" %>
+    <p class="text-[12px] text-text-2 mt-1">Public workspaces are searchable; private ones join via invite link or email.</p>
+  </div>
+
+  <div class="flex items-center gap-2 pt-1">
+    <%= f.submit submit_label,
+          class: "h-9 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+    <%= link_to "Cancel", cancel_path,
+          class: "h-9 px-4 grid place-items-center rounded-lg border border-border text-[14px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press" %>
+  </div>
+<% end %>

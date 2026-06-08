@@ -1,18 +1,51 @@
-<h1>Quorum</h1>
+<% content_for :title, "Quorum" %>
 
-<p>Signed in as <strong><%= current_account.account_name || "(no account name set yet)" %></strong> (<%= current_account.email %>).</p>
+<div class="max-w-md mx-auto rise">
+  <div class="rounded-2xl border border-border bg-surface shadow-card p-6 sm:p-8 text-center">
+    <span class="inline-grid place-items-center w-14 h-14 rounded-2xl bg-accent text-white font-display font-semibold text-[18px] mx-auto">
+      <%= initials_for(current_account.account_name || current_account.email) %>
+    </span>
+    <h1 class="font-display font-semibold text-[22px] tracking-tightest text-text mt-4">
+      Welcome back<%= ", #{current_account.account_name}" if current_account.account_name.present? %>
+    </h1>
+    <p class="text-[13.5px] text-text-2 mt-1"><%= current_account.email %></p>
 
-<p><%= link_to "Browse channels", channels_path %></p>
+    <%= link_to channels_path,
+          class: "flex items-center justify-center gap-2 h-11 w-full rounded-xl bg-accent text-white text-[14.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press mt-6" do %>
+      Open your workspaces
+      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    <% end %>
+  </div>
 
-<h2>Connected accounts</h2>
-<ul>
-  <% current_account.identities.each do |identity| %>
-    <li><%= identity.provider %></li>
-  <% end %>
-</ul>
+  <div class="rounded-2xl border border-border bg-surface shadow-card p-6 sm:p-8 mt-4">
+    <h2 class="font-display font-semibold text-[15px] text-text">Connected accounts</h2>
+    <p class="text-[13.5px] text-text-2 mt-1 mb-4">Sign in faster by linking a provider.</p>
 
-<h2>Connect another provider</h2>
-<%= button_to "Connect Google", auth_path("google_oauth2"), method: :post, data: { turbo: false } %>
-<%= button_to "Connect LinkedIn", auth_path("linkedin"), method: :post, data: { turbo: false } %>
+    <% provider_labels = { "google_oauth2" => "Google", "linkedin" => "LinkedIn" } %>
+    <div class="divide-y divide-border">
+      <% OmniauthAuthenticator::SUPPORTED_PROVIDERS.each do |provider| %>
+        <% connected = current_account.identities.any? { |i| i.provider == provider } %>
+        <div class="flex items-center justify-between gap-4 py-3.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="grid place-items-center w-10 h-10 rounded-xl bg-bg border border-border text-text-2 shrink-0">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-[14px] font-medium text-text"><%= provider_labels.fetch(provider, provider.titleize) %></div>
+              <div class="text-[13px] text-text-2"><%= connected ? "Connected" : "Not connected" %></div>
+            </div>
+          </div>
+          <% unless connected %>
+            <%= button_to "Connect", auth_path(provider), method: :post, data: { turbo: false },
+                  class: "h-9 px-3.5 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
 
-<%= button_to "Sign out", session_path, method: :delete %>
+  <div class="text-center mt-5">
+    <%= button_to "Sign out", session_path, method: :delete,
+          class: "inline-flex items-center gap-2 text-[13.5px] font-semibold text-text-2 t-fast hover:text-dnd press cursor-pointer" %>
+  </div>
+</div>

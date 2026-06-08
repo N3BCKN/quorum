@@ -1,4 +1,5 @@
 class RegistrationsController < ApplicationController
+  layout "plain" # full-bleed sign-up screen, no app chrome (mirrors SessionsController)
   allow_unauthenticated_access only: [ :new, :create ]
   skip_verify_authorized # public sign-up, no record to authorize
 

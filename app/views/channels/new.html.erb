@@ -1,24 +1,14 @@
-<h1 class="text-2xl font-bold mb-6">New channel</h1>
+<% content_for :title, "Quorum — Create a workspace" %>
 
-<%= form_with model: @channel, url: channels_path, method: :post, class: "max-w-md" do |f| %>
-  <% if @channel.errors.any? %>
-    <ul class="mb-4 text-red-700">
-      <% @channel.errors.full_messages.each do |msg| %>
-        <li><%= msg %></li>
-      <% end %>
-    </ul>
-  <% end %>
-
-  <div class="mb-4">
-    <%= f.label :name, class: "block mb-1" %>
-    <%= f.text_field :name, autofocus: true, class: "w-full rounded border px-3 py-2" %>
+<div class="max-w-md mx-auto rise">
+  <div class="rounded-2xl border border-border bg-surface shadow-card p-6 sm:p-8">
+    <h1 class="font-display font-semibold text-[22px] tracking-tightest text-text mb-1">Create a workspace</h1>
+    <p class="text-[14px] text-text-2 mb-6">Start a fresh space for your team to organise channels and conversations.</p>
+    <%= render "form", channel: @channel, url: channels_path, method: :post,
+          submit_label: "Create workspace", cancel_path: channels_path %>
   </div>
-  <div class="mb-4">
-    <%= f.label :visibility, class: "block mb-1" %>
-    <%= f.select :visibility, Channel.visibilities.keys.map { |v| [v.titleize, v] },
-          {}, class: "w-full rounded border px-3 py-2" %>
-  </div>
-  <%= f.submit "Create channel", class: "rounded bg-blue-600 px-3 py-2 text-white" %>
-<% end %>
 
-<p class="mt-4"><%= link_to "Back to channels", channels_path, class: "text-blue-700" %></p>
+  <p class="text-center text-[13.5px] text-text-2 mt-5">
+    <%= link_to "Back to your workspaces", channels_path, class: "font-semibold text-accent hover:underline" %>
+  </p>
+</div>
