@@ -22,6 +22,14 @@ class Message < ApplicationRecord
   # without an N+1, and read by FanOutUnreadJob to flag the mention badge.
   has_many :mentions, dependent: :destroy
 
+  # Collective mention scope (@everyone / @here). Set by ResolveMentionScope at send
+  # time AFTER authorization. Unlike individual mentions there is NO per-person row:
+  # FanOutUnreadJob flags every MessageRecipients recipient when this isn't `none`,
+  # and the helper highlights the matching token. `none` is the default.
+  #   room    = @here     — recipients of THIS room (MessageRecipients boundary)
+  #   channel = @everyone — the whole (room-visible) channel; mod/admin/owner only
+  enum :mention_scope, { none: 0, room: 1, channel: 2 }, default: :none, prefix: true
+
   validate :body_or_images_present
   validate :images_are_images
   validate :images_within_size
@@ -36,6 +44,17 @@ class Message < ApplicationRecord
 
   def deleted?
     deleted_at.present?
+  end
+
+  # { downcased_global_account_name => account_id } for every individual mention on
+  # this message, for the highlighter to turn each @handle into a clickable hovercard
+  # trigger. Assumes `mentions: :account` is preloaded (page services / broadcast
+  # jobs do) so this never triggers an N+1.
+  def mentioned_account_map
+    mentions.each_with_object({}) do |mention, map|
+      name = mention.account.account_name
+      map[name.downcase] = mention.account_id if name.present?
+    end
   end
 
   def soft_delete!

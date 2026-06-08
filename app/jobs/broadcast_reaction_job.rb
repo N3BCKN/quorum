@@ -17,8 +17,10 @@ class BroadcastReactionJob < ApplicationJob
     return unless message
 
     messageable = message.messageable
-    # Preserve the @-highlight when re-rendering the row for a reaction change.
-    mentioned_handles = message.mentions.includes(:account).filter_map { |m| m.account.account_name }
+    # Preserve the @-highlight (and clickable hovercard) when re-rendering the row for a
+    # reaction change. Collective scope rides on the message itself (mention_scope).
+    message.mentions.includes(:account).load # preload for mentioned_account_map (no N+1)
+    mentioned_accounts = message.mentioned_account_map
 
     case messageable
     when Room
@@ -26,7 +28,7 @@ class BroadcastReactionJob < ApplicationJob
         message: message,
         display_name: author_display_name(messageable, message),
         reactor_names: room_reactor_names(messageable, message),
-        mentioned_handles: mentioned_handles
+        mentioned_accounts: mentioned_accounts
       )
       stream = "room:#{messageable.id}"
     when Conversation
@@ -34,7 +36,7 @@ class BroadcastReactionJob < ApplicationJob
         message: message,
         author_name: message.author.account_name,
         reactor_names: dm_reactor_names(message),
-        mentioned_handles: mentioned_handles
+        mentioned_accounts: mentioned_accounts
       )
       stream = "conversation:#{messageable.id}"
     else

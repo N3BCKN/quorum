@@ -16,9 +16,11 @@ class BroadcastRoomMessageJob < ApplicationJob
                        .find_by(account_id: message.author_id)&.display_name ||
                    message.author.account_name
 
-    # Highlight the same @-handles on the broadcast row as on the initial render —
-    # read from the durable Mention rows ResolveMentions persisted at send time.
-    mentioned_handles = message.mentions.includes(:account).filter_map { |m| m.account.account_name }
+    # Highlight (and make clickable) the same @-handles on the broadcast row as on the
+    # initial render — read from the durable Mention rows ResolveMentions persisted at
+    # send time. The collective scope (mention_scope) rides on the message itself.
+    message.mentions.includes(:account).load # preload for mentioned_account_map (no N+1)
+    mentioned_accounts = message.mentioned_account_map
 
     # layout: false is required here — unlike Turbo::Broadcastable (the model
     # concern), the StreamsChannel class method does NOT auto-suppress the layout
@@ -28,7 +30,7 @@ class BroadcastRoomMessageJob < ApplicationJob
       "room:#{room.id}",
       target: "#{ActionView::RecordIdentifier.dom_id(room)}_messages_list",
       renderable: MessageComponent.new(message: message, display_name: display_name,
-                                       mentioned_handles: mentioned_handles),
+                                       mentioned_accounts: mentioned_accounts),
       layout: false
     )
   end

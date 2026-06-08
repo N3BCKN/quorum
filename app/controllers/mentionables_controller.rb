@@ -21,8 +21,11 @@ class MentionablesController < ApplicationController
   def index
     authorize! @room, to: :show?
 
+    # @everyone is offered only to those RoomPolicy lets fire it (mod/admin/owner) — a
+    # UX hint; ResolveMentionScope re-checks on send regardless of what was suggested.
     suggestions = MentionableMembers.for(
-      messageable: @room, query: params[:q], except: current_account
+      messageable: @room, query: params[:q], except: current_account,
+      can_everyone: allowed_to?(:mention_everyone?, @room)
     )
 
     render MentionSuggestionComponent.with_collection(suggestions), layout: false

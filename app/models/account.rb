@@ -43,8 +43,14 @@ class Account < ApplicationRecord
   normalizes :account_name, with: ->(n) { n.strip.downcase }
 
   # account_name is chosen later (post-registration onboarding), so it is optional
-  # here but must stay unique once set.
-  validates :account_name, uniqueness: { case_sensitive: false }, allow_nil: true
+  # here but must stay unique once set. The charset is restricted to the same handle
+  # alphabet the mention pipeline assumes ([a-z0-9._-]) — this is a security invariant,
+  # not just cosmetics: MentionsHelper#highlight_mentions injects the handle into HTML
+  # relying on it containing no markup characters (no <>"&). Keep it enforced here.
+  validates :account_name,
+            uniqueness: { case_sensitive: false },
+            format: { with: /\A[a-z0-9._-]+\z/, message: "may only contain lowercase letters, numbers, dots, underscores and hyphens" },
+            allow_nil: true
   validates :email,
             presence: true,
             uniqueness: { case_sensitive: false },

@@ -14,6 +14,16 @@ class RoomPolicy < ApplicationPolicy
   def destroy? = manage?
   def reorder? = manage?
 
+  # Fire an @everyone (whole-channel) mention from this room. Restricted to those who
+  # LEAD the channel — owner, admin, or moderator — never a plain member. @here (room
+  # scope) only needs show?, so it isn't gated here. This is the single source of truth
+  # the composer autocomplete and the send path both consult; never re-check ranks inline.
+  def mention_everyone?
+    return false unless show?
+
+    owner? || current_membership&.admin? || current_membership&.moderator?
+  end
+
   # Sidebar listing: rooms of THIS channel the account is allowed to enter.
   # The channel is supplied via scope_options so the role comparison stays inside
   # the policy (never inline in the controller/view).

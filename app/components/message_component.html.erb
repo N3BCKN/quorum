@@ -20,7 +20,7 @@
         </div>
 
         <% if @message.body.present? %>
-          <p class="text-[14.5px] text-text leading-relaxed mt-0.5 whitespace-pre-wrap break-words"><%= highlight_mentions(@message.body, @mentioned_handles) %></p>
+          <p class="text-[14.5px] text-text leading-relaxed mt-0.5 whitespace-pre-wrap break-words"><%= highlight_mentions(@message.body, @mentioned_accounts, scope: @message.mention_scope) %></p>
         <% end %>
 
         <% if @message.images.attached? %>

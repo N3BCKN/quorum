@@ -1,13 +1,26 @@
 <div id="<%= composer_id %>" class="relative px-4 sm:px-6 pb-4 sm:pb-5 pt-1"
-     data-controller="composer mention"
-     data-mention-url-value="<%= channel_room_mentionables_path(@channel, @room) %>">
+     data-controller="composer mention mention-confirm"
+     data-mention-url-value="<%= channel_room_mentionables_path(@channel, @room) %>"
+     data-mention-confirm-count-value="<%= @channel.memberships_count %>"
+     data-mention-confirm-room-value="<%= @room.name %>">
 
   <div data-mention-target="menu" role="listbox"
        class="hidden absolute left-4 right-4 sm:left-6 sm:right-6 bottom-full mb-2 z-30 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface shadow-float py-1"></div>
 
+  <%# Collective-mention confirmation (UX only — server enforces the @everyone rank). %>
+  <div data-mention-confirm-target="bar"
+       class="hidden mb-2 flex items-center gap-3 px-3 py-2 rounded-lg bg-dnd/10 border border-dnd/30 text-[13px] text-text">
+    <svg class="w-4 h-4 shrink-0 text-dnd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+    <span data-mention-confirm-target="summary" class="min-w-0 flex-1"></span>
+    <button type="button" data-action="mention-confirm#cancel"
+            class="h-7 px-3 rounded-md border border-border bg-surface text-[13px] font-medium text-text-2 t-fast hover:bg-bg press">Cancel</button>
+    <button type="button" data-action="mention-confirm#confirm"
+            class="h-7 px-3 rounded-md bg-accent text-white text-[13px] font-semibold t-fast hover:bg-accent-hover press">Notify</button>
+  </div>
+
   <%= form_with model: [ @channel, @room, @message ],
         url: channel_room_messages_path(@channel, @room),
-        html: { multipart: true, data: { composer_target: "form", action: "turbo:submit-end->composer#submitEnd" } } do |f| %>
+        html: { multipart: true, data: { composer_target: "form", action: "submit->mention-confirm#check turbo:submit-end->composer#submitEnd" } } do |f| %>
 
     <% if @message.errors.any? %>
       <div class="mb-2 px-3 py-2 rounded-lg bg-dnd/10 border border-dnd/30 text-[13px] text-dnd">
@@ -19,7 +32,7 @@
       <div class="px-4 py-3">
         <%= f.text_area :body, rows: 1,
               placeholder: "Message ##{@room.name}",
-              data: { composer_target: "input", mention_target: "input",
+              data: { composer_target: "input", mention_target: "input", mention_confirm_target: "input",
                       action: "keydown->mention#keydown keydown->composer#keydown input->mention#input input->composer#resize" },
               class: "w-full resize-none bg-transparent outline-none text-[14.5px] text-text placeholder:text-text-2/70 leading-relaxed max-h-40" %>
       </div>

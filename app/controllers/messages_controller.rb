@@ -18,8 +18,12 @@ class MessagesController < ApplicationController
     authorize! @message, to: :create?
 
     if @message.save
-      # Persist @-mentions before fan-out/broadcast so both read the durable rows:
-      # the broadcast highlights them and FanOutUnreadJob flags the mention badge.
+      # Resolve the COLLECTIVE scope (@everyone / @here) first — authorization comes
+      # from RoomPolicy via allowed_to? (never an inline rank check); a member's
+      # @everyone is silently downgraded. The scope drives the @-badge fan-out below.
+      ResolveMentionScope.call(@message, can_everyone: allowed_to?(:mention_everyone?, @room))
+      # Persist individual @-mentions before fan-out/broadcast so both read the durable
+      # rows: the broadcast highlights them and FanOutUnreadJob flags the mention badge.
       ResolveMentions.call(@message)
       # Variants off the request path — never inline (scalability/CLAUDE.md).
       ProcessMessageImagesJob.perform_later(@message.id) if @message.images.attached?

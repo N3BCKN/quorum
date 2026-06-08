@@ -45,3 +45,4 @@
 # .mcp.json
 .playwright-mcp/
 dump.rdb
+/.claude/screenshots/

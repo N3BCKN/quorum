@@ -5,10 +5,10 @@
 # MessageListComponent but conversation-scoped: the container drives
 # conversation_channel_controller for live delivery (DM-2).
 class ConversationMessageListComponent < ApplicationComponent
-  # `mentioned_handles` maps message_id -> Set(account_name) for highlighting,
-  # resolved once by the page service (one map covers every row, no N+1).
+  # `mentioned_accounts` maps message_id -> { account_name.downcase => account_id } for
+  # highlighting + the clickable hovercard, resolved once by the page service (no N+1).
   def initialize(conversation:, messages:, author_names:, has_more:, before_time:, before_id:, current_account:,
-                 reactor_names: {}, mentioned_handles: {})
+                 reactor_names: {}, mentioned_accounts: {})
     @conversation = conversation
     @messages = messages
     @author_names = author_names
@@ -17,15 +17,15 @@ class ConversationMessageListComponent < ApplicationComponent
     @before_id = before_id
     @current_account = current_account
     @reactor_names = reactor_names
-    @mentioned_handles = mentioned_handles
+    @mentioned_accounts = mentioned_accounts
   end
 
   def display_name_for(message)
     @author_names[message.author_id] || message.author.account_name || "Unknown"
   end
 
-  def mentioned_handles_for(message)
-    @mentioned_handles[message.id] || []
+  def mentioned_accounts_for(message)
+    @mentioned_accounts[message.id] || {}
   end
 
   def container_id

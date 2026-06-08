@@ -5,14 +5,14 @@ class MessageComponent < ApplicationComponent
   # `reactor_names` maps account_id -> per-channel display_name for the reaction
   # tooltip; resolved once by the caller (page service / broadcast job) to avoid an
   # N+1 across the row set.
-  # `mentioned_handles` is the set of account_names this message mentions (from the
-  # durable Mention rows), resolved once by the caller so the body can highlight
-  # them without an N+1 across the row set.
-  def initialize(message:, display_name:, reactor_names: {}, mentioned_handles: [])
+  # `mentioned_accounts` maps account_name.downcase -> account_id for this message's
+  # individual mentions (from the durable Mention rows), resolved once by the caller so
+  # the body can highlight them — and make each a clickable hovercard — without an N+1.
+  def initialize(message:, display_name:, reactor_names: {}, mentioned_accounts: {})
     @message = message
     @display_name = display_name
     @reactor_names = reactor_names
-    @mentioned_handles = mentioned_handles
+    @mentioned_accounts = mentioned_accounts
   end
 
   def timestamp

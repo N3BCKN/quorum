@@ -10,7 +10,10 @@ class MentionSuggestionComponent < ApplicationComponent
   end
 
   # The per-channel display_name when we have one (rooms), else the global handle.
+  # For a collective (@everyone / @here) the label is the literal token with the @.
   def label
+    return "@#{@suggestion.account_name}" if collective?
+
     @suggestion.display_name.presence || @suggestion.account_name
   end
 
@@ -18,9 +21,15 @@ class MentionSuggestionComponent < ApplicationComponent
     @suggestion.account_name
   end
 
-  # Show the @handle as a secondary line only when it differs from the label, so a
-  # DM row (label already the handle) doesn't print it twice.
-  def show_handle?
-    label != account_name
+  def collective?
+    @suggestion.collective?
+  end
+
+  # Secondary line: the scope hint for a collective, else the @handle when it differs
+  # from the label (so a DM row, whose label is already the handle, doesn't print twice).
+  def subtitle
+    return @suggestion.subtitle if collective?
+
+    "@#{account_name}" if label != account_name
   end
 end

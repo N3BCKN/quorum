@@ -34,13 +34,18 @@ class FanOutUnreadJob < ApplicationJob
 
   def fan_out_room(message, room)
     recipients = MessageRecipients.for(message)
-    mentioned = mentioned_ids(message)
+    # A collective scope (@everyone / @here) flags EVERY recipient as mentioned — no
+    # per-person Mention row exists, the scope IS the source. `none` falls back to the
+    # durable individual mentions. Recipients stay the same MessageRecipients boundary,
+    # so a collective @ never badges a room the recipient can't read.
+    collective = !message.mention_scope_none?
+    mentioned = collective ? nil : mentioned_ids(message)
     channel = room.channel
     channel_room_ids = channel.rooms.pluck(:id)
 
     each_recipient(recipients) do |account_id|
       room_badge = Unread.bump(account_id, Unread.room_scope(room.id), message.id,
-                               mentioned: mentioned.include?(account_id))
+                               mentioned: collective || mentioned.include?(account_id))
       broadcast_badge(account_id, "unread_room_#{room.id}", room_badge)
       broadcast_badge(account_id, "unread_channel_#{channel.id}",
                       NavUnread.channel_total(account_id, channel_room_ids))

@@ -92,6 +92,31 @@ RSpec.describe RoomPolicy, type: :policy do
     end
   end
 
+  describe "#mention_everyone? (who may fire @everyone)" do
+    it "allows the owner, channel admins, and moderators" do
+      expect(policy_for(owner, open_room).apply(:mention_everyone?)).to be(true)
+      expect(policy_for(admin, open_room).apply(:mention_everyone?)).to be(true)
+      expect(policy_for(moderator, open_room).apply(:mention_everyone?)).to be(true)
+    end
+
+    it "denies a plain member" do
+      expect(policy_for(member, open_room).apply(:mention_everyone?)).to be(false)
+    end
+
+    it "denies a non-member and a banned admin" do
+      banned_admin = Account.create!(email: "bme@example.com", password: "password123")
+      channel.memberships.create!(account: banned_admin, display_name: "BA", role: :admin, status: :banned)
+
+      expect(policy_for(outsider, open_room).apply(:mention_everyone?)).to be(false)
+      expect(policy_for(banned_admin, open_room).apply(:mention_everyone?)).to be(false)
+    end
+
+    it "denies even a leader when they can't enter the (restricted) room" do
+      # show? gates it first: a moderator can't enter an admin-only room.
+      expect(policy_for(moderator, adm_room).apply(:mention_everyone?)).to be(false)
+    end
+  end
+
   describe "relation_scope (sidebar listing)" do
     before { open_room; mod_room; adm_room } # materialize
 

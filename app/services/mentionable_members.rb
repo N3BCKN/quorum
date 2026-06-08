@@ -12,15 +12,46 @@
 module MentionableMembers
   LIMIT = 8
 
-  Suggestion = Struct.new(:account_name, :display_name, keyword_init: true)
+  # `kind` distinguishes a normal member (default nil/:account) from a collective token
+  # (:collective, i.e. @everyone / @here). For collectives `subtitle` carries the scope
+  # hint shown under the label; `account_name` holds the literal token so the composer
+  # inserts `@everyone` / `@here`.
+  Suggestion = Struct.new(:account_name, :display_name, :kind, :subtitle, keyword_init: true) do
+    def collective? = kind == :collective
+  end
+
+  # The collective options, gated by what the caller may use: @here for any room
+  # member, @everyone only for those who lead the channel (can_everyone, decided by
+  # RoomPolicy — never inline). Matched as a case-insensitive prefix of the typed query.
+  COLLECTIVES = [
+    { account_name: "everyone", subtitle: "everyone — notify the whole channel", everyone: true },
+    { account_name: "here", subtitle: "here — notify this room", everyone: false }
+  ].freeze
 
   module_function
 
-  def for(messageable:, query:, except:)
+  def for(messageable:, query:, except:, can_everyone: false)
     case messageable
-    when Room then room(messageable, query, except)
-    when Conversation then conversation(messageable, query, except)
+    when Room then room(messageable, query, except) + collective(query, can_everyone)
+    when Conversation then conversation(messageable, query, except) # DMs: no collective mentions
     else []
+    end
+  end
+
+  # @everyone / @here suggestions — surfaced AFTER the member rows (ordinary list items,
+  # never pinned to the top), and ONLY when the typed query is a non-empty prefix of the
+  # keyword: bare "@" lists people only, so the easiest/default action is never a mass-ping.
+  # @everyone is withheld unless the caller is authorized — UX only; the send path re-checks
+  # the policy regardless of what the autocomplete offered.
+  def collective(query, can_everyone)
+    q = query.to_s.strip.downcase
+    return [] if q.empty? # bare "@" → people only, no collective mass-ping option
+
+    COLLECTIVES.filter_map do |opt|
+      next if opt[:everyone] && !can_everyone
+      next unless opt[:account_name].start_with?(q) # prefix of "everyone" / "here"
+
+      Suggestion.new(account_name: opt[:account_name], kind: :collective, subtitle: opt[:subtitle])
     end
   end
 

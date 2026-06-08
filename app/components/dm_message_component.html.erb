@@ -21,7 +21,7 @@
     <% else %>
       <div class="dm-bubble rounded-2xl rounded-tl-md bg-surface border border-border shadow-card px-3.5 py-2.5">
         <% if @message.body.present? %>
-          <p class="text-[14.5px] text-text leading-relaxed whitespace-pre-wrap break-words"><%= highlight_mentions(@message.body, @mentioned_handles) %></p>
+          <p class="text-[14.5px] text-text leading-relaxed whitespace-pre-wrap break-words"><%= highlight_mentions(@message.body, @mentioned_accounts) %></p>
         <% end %>
 
         <% if @message.images.attached? %>

@@ -38,6 +38,24 @@ RSpec.describe Account, type: :model do
       expect(dup).not_to be_valid
       expect(dup.errors[:account_name]).to be_present
     end
+
+    # account_name is injected into message HTML by MentionsHelper, which relies on it
+    # carrying no markup characters — the format rule is the security invariant behind that.
+    it "accepts a handle within the allowed alphabet" do
+      account = Account.new(account_name: "amelia.ward-1_x", email: "h@example.com", password: "password123")
+      expect(account).to be_valid
+    end
+
+    it "rejects an account_name containing HTML/markup characters" do
+      account = Account.new(account_name: %(x"><img src=x onerror=alert(1)>), email: "evil@example.com", password: "password123")
+      expect(account).not_to be_valid
+      expect(account.errors[:account_name]).to be_present
+    end
+
+    it "rejects whitespace and other out-of-alphabet characters" do
+      expect(Account.new(account_name: "has space", email: "s@example.com")).not_to be_valid
+      expect(Account.new(account_name: "naïve", email: "u@example.com")).not_to be_valid
+    end
   end
 
   describe "OAuth-only accounts" do

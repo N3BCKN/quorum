@@ -111,3 +111,14 @@ Skip controller/request/system specs for now unless explicitly asked.
 - Never perform `git commit`, `git add ... && commit`, `git merge`, `git push`, `git rebase`, or any operation that changes Git history/state — neither on your own, nor"incidentally," nor at the end of a slice. Commitment is ONLY the user's responsibility.
 - When finished: leave changes as uncommitted in the working tree, list changed/new files, and stop. The user will review the diff and decide what and when to commit.
 - If you think a commit is necessary, ASK and wait for explicit permission. No approval = no commit.
+
+## Screenshots — storage location (hard rule)
+
+All screenshots (visual-qa captures, browser snapshots, any image written during a
+run) go in `.claude/screenshots/`. Never write them to the project root or any
+app/source directory. Create `.claude/screenshots/` if it does not exist.
+
+When reading or comparing screenshots, read them from `.claude/screenshots/`.
+Treat that directory as scratch: do not commit its contents (it should be
+gitignored), and clean up stray screenshots from previous runs there rather than
+leaving them in the repo.

@@ -12,7 +12,7 @@
             subtitle: "No messages yet. The conversation will appear here.") %>
     <% else %>
       <% @messages.each do |message| %>
-        <%= render MessageComponent.new(message: message, display_name: display_name_for(message), reactor_names: @reactor_names, mentioned_handles: mentioned_handles_for(message)) %>
+        <%= render MessageComponent.new(message: message, display_name: display_name_for(message), reactor_names: @reactor_names, mentioned_accounts: mentioned_accounts_for(message)) %>
       <% end %>
     <% end %>
   </div>

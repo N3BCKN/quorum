@@ -2,7 +2,7 @@
     above the previously-loaded messages, then refresh the cursor. %>
 <%= turbo_stream.after "#{dom_id(@room)}_messages_cursor" do %>
   <% @page.messages.each do |message| %>
-    <%= render MessageComponent.new(message: message, display_name: @page.author_names[message.author_id] || message.author.account_name, reactor_names: @page.reactor_names, mentioned_handles: @page.mentioned_handles[message.id] || []) %>
+    <%= render MessageComponent.new(message: message, display_name: @page.author_names[message.author_id] || message.author.account_name, reactor_names: @page.reactor_names, mentioned_accounts: @page.mentioned_accounts[message.id] || {}) %>
   <% end %>
 <% end %>
 

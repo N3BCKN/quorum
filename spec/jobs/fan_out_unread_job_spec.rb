@@ -52,6 +52,31 @@ RSpec.describe FanOutUnreadJob, type: :job do
 
       expect(unread(recipient, Unread.room_scope(room.id))[:count]).to eq(1)
     end
+
+    describe "collective mentions (mention_scope, no per-person rows)" do
+      it "flags every recipient as mentioned from the scope alone" do
+        # No Mention row for the recipient — the channel scope is the only source.
+        message = room.messages.create!(author: author, body: "@everyone ship it",
+                                        mention_scope: :channel)
+        described_class.perform_now(message.id)
+
+        badge = unread(recipient, Unread.room_scope(room.id))
+        expect(badge[:count]).to eq(1)
+        expect(badge[:mentions]).to eq(1)
+        expect(message.mentions).to be_empty # never materialized per person
+      end
+
+      it "limits @here to room readers — a member below min_role isn't badged" do
+        restricted = channel.rooms.create!(name: "Mods", min_role: :moderator)
+        # recipient is a plain member; only the author (admin) can read this room.
+        message = restricted.messages.create!(author: author, body: "@here heads up",
+                                              mention_scope: :room)
+        described_class.perform_now(message.id)
+
+        # Not a recipient of a room they can't enter → no badge at all (no leak).
+        expect(unread(recipient, Unread.room_scope(restricted.id))[:count]).to eq(0)
+      end
+    end
   end
 
   describe "direct message" do

@@ -7,7 +7,7 @@ class ConversationMessagePage
   PAGE_SIZE = 50
 
   Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, :reactor_names,
-                      :mentioned_handles, keyword_init: true)
+                      :mentioned_accounts, keyword_init: true)
 
   def initialize(conversation:, before_time: nil, before_id: nil)
     @conversation = conversation
@@ -40,7 +40,7 @@ class ConversationMessagePage
       before_id: oldest&.id,
       author_names: author_names(messages),
       reactor_names: reactor_names(messages),
-      mentioned_handles: mentioned_handles(messages)
+      mentioned_accounts: mentioned_accounts(messages)
     )
   end
 
@@ -69,12 +69,12 @@ class ConversationMessagePage
             .to_h
   end
 
-  # message_id -> Set(account_name) for highlighting, from the preloaded mentions
-  # (no N+1). Built straight off the preloaded accounts.
-  def mentioned_handles(messages)
+  # message_id -> { account_name.downcase => account_id } for highlighting + the
+  # clickable hovercard, from the preloaded mentions (no N+1).
+  def mentioned_accounts(messages)
     messages.each_with_object({}) do |message, map|
-      handles = message.mentions.filter_map { |mention| mention.account.account_name }
-      map[message.id] = handles.to_set if handles.any?
+      account_map = message.mentioned_account_map
+      map[message.id] = account_map if account_map.any?
     end
   end
 end
