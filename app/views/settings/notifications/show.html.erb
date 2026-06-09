@@ -7,10 +7,10 @@
   <%= form_with model: @account, url: settings_notifications_path, method: :patch do |f| %>
     <div class="divide-y divide-border">
       <%= render ToggleComponent.new(form: f, scope: "notification_preferences", key: "direct_messages",
-            title: "Direct messages", description: "Always notify me of new DMs",
+            title: "Direct messages", description: "Email me about new DMs when I'm offline",
             checked: @account.notification_pref?(:direct_messages)) %>
       <%= render ToggleComponent.new(form: f, scope: "notification_preferences", key: "mentions",
-            title: "Mentions & keywords", description: "Notify when someone @mentions me",
+            title: "Mentions & keywords", description: "Email me when someone @mentions me and I'm offline",
             checked: @account.notification_pref?(:mentions)) %>
       <%= render ToggleComponent.new(form: f, scope: "notification_preferences", key: "channel_activity",
             title: "Channel activity", description: "All new messages in channels I follow",

@@ -1,0 +1,21 @@
+<h1><%= @author_name %> mentioned you in #<%= @room.name %></h1>
+
+<p>
+  <strong><%= @author_name %></strong> mentioned you in
+  <strong>#<%= @room.name %></strong> (<%= @channel.name %>) on Quorum.
+</p>
+
+<% if @preview %>
+  <blockquote style="border-left: 3px solid #ccc; margin: 0; padding-left: 12px; color: #444;">
+    <%= @preview %>
+  </blockquote>
+<% end %>
+
+<p>
+  <%= link_to "Open in Quorum", @url %>
+</p>
+
+<p style="color: #888; font-size: 12px;">
+  You're receiving this because mention emails are on. Manage this in your
+  notification settings.
+</p>

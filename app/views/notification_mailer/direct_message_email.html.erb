@@ -1,0 +1,20 @@
+<h1>New message from <%= @author_name %></h1>
+
+<p>
+  <strong><%= @author_name %></strong> sent you a direct message on Quorum.
+</p>
+
+<% if @preview %>
+  <blockquote style="border-left: 3px solid #ccc; margin: 0; padding-left: 12px; color: #444;">
+    <%= @preview %>
+  </blockquote>
+<% end %>
+
+<p>
+  <%= link_to "Open in Quorum", @url %>
+</p>
+
+<p style="color: #888; font-size: 12px;">
+  You're receiving this because direct-message emails are on. Manage this in your
+  notification settings.
+</p>
