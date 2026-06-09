@@ -12,7 +12,10 @@ class MessageImagesController < ApplicationController
     authorize! messageable, to: :show?
 
     attachment = ActiveStorage::Attachment.find_by!(id: params[:id], record: message, name: "images")
-    target = params[:variant] == "display" ? attachment.variant(:display) : attachment
+    # GIF-y serwujemy zawsze jako oryginał — nie generujemy wariantu na żądanie,
+    # nawet gdy URL wymusza ?variant=display (animacja + brak przetwarzania klatek).
+    wants_variant = params[:variant] == "display" && !Message.serve_original?(attachment.blob.content_type)
+    target = wants_variant ? attachment.variant(:display) : attachment
 
     redirect_to url_for(target), allow_other_host: true
   end

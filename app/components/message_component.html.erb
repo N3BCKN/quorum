@@ -31,7 +31,11 @@
           <div class="mt-2 flex flex-wrap gap-2">
             <% @message.images.each do |image| %>
               <a href="<%= message_image_path(@message, image.id) %>" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden border border-border shadow-card t-fast hover:border-accent/40">
-                <%= image_tag message_image_path(@message, image.id, variant: "display"), class: "max-w-[260px] max-h-[260px] object-cover", alt: image.filename.to_s, loading: "lazy" %>
+                <% if Message.serve_original?(image.blob.content_type) %>
+                  <%= image_tag message_image_path(@message, image.id), class: "max-w-[260px] max-h-[260px] object-cover", alt: image.filename.to_s, loading: "lazy" %>
+                <% else %>
+                  <%= image_tag message_image_path(@message, image.id, variant: "display"), class: "max-w-[260px] max-h-[260px] object-cover", alt: image.filename.to_s, loading: "lazy" %>
+                <% end %>
               </a>
             <% end %>
           </div>

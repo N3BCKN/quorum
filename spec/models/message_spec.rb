@@ -88,6 +88,21 @@ RSpec.describe Message, type: :model do
     end
   end
 
+  describe ".serve_original?" do
+    # GIF jest serwowany jako oryginał (animacja, brak przetwarzania klatek);
+    # statyczne typy idą przez wariant :display. Render, job i kontroler opierają
+    # decyzję na tym predykacie.
+    it "is true for image/gif" do
+      expect(Message.serve_original?("image/gif")).to be(true)
+    end
+
+    it "is false for the resized (variant) image types" do
+      %w[image/png image/jpeg image/webp].each do |type|
+        expect(Message.serve_original?(type)).to be(false), "expected #{type} to use the variant"
+      end
+    end
+  end
+
   describe "soft delete" do
     it "sets deleted_at and drops out of the kept scope" do
       message = new_message(body: "x")

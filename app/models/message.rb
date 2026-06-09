@@ -2,6 +2,16 @@ class Message < ApplicationRecord
   ALLOWED_IMAGE_TYPES = %w[image/png image/jpeg image/gif image/webp].freeze
   MAX_IMAGE_BYTES = 10.megabytes
 
+  # Typy serwowane jako oryginał, nigdy jako wariant: generowanie wariantu albo
+  # spłaszcza animację (libvips, pojedyncza klatka), albo przetwarza wszystkie
+  # klatki (koszt CPU/pamięci — flagowany przy slice 4). Rozmiar i tak ograniczony
+  # przez MAX_IMAGE_BYTES, więc oryginał jest bezpieczny do podania inline.
+  SERVE_ORIGINAL_TYPES = %w[image/gif].freeze
+
+  def self.serve_original?(content_type)
+    content_type.to_s.in?(SERVE_ORIGINAL_TYPES)
+  end
+
   # Polymorphic: Room now, Conversation (DM) later with no migration.
   belongs_to :messageable, polymorphic: true
   belongs_to :author, class_name: "Account"

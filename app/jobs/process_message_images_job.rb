@@ -9,6 +9,8 @@ class ProcessMessageImagesJob < ApplicationJob
     return if message.nil?
 
     message.images.each do |image|
+      next if Message.serve_original?(image.blob.content_type)
+
       image.variant(:display).processed
     end
   end
