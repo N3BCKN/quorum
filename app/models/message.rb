@@ -56,6 +56,10 @@ class Message < ApplicationRecord
     deleted_at.present?
   end
 
+  def edited?
+    edited_at.present?
+  end
+
   # { downcased_global_account_name => account_id } for every individual mention on
   # this message, for the highlighter to turn each @handle into a clickable hovercard
   # trigger. Assumes `mentions: :account` is preloaded (page services / broadcast

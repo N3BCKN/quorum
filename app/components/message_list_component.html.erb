@@ -2,6 +2,7 @@
      data-controller="messages room-channel profile-card"
      data-room-channel-room-id-value="<%= @room.id %>"
      data-viewer-id="<%= @current_account.id %>"
+     data-viewer-can-moderate="<%= @viewer_can_moderate %>"
      class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-8">
   <%= render "messages/cursor", room: @room, has_more: @has_more, before_time: @before_time, before_id: @before_id %>
 

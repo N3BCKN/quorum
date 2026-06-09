@@ -1,4 +1,9 @@
-<div id="<%= dom_id(@message) %>" class="group relative -mx-2 px-2 py-1.5 rounded-lg t-fast hover:bg-surface">
+<div id="<%= dom_id(@message) %>"
+     data-controller="message-actions"
+     data-message-actions-author-id-value="<%= @message.author_id %>"
+     data-message-actions-url-value="<%= message_path %>"
+     data-message-actions-room-value="true"
+     class="group relative -mx-2 px-2 py-1.5 rounded-lg t-fast hover:bg-surface">
   <% if @message.deleted? %>
     <div class="flex gap-3 items-center text-text-2 italic">
       <span class="grid place-items-center w-10 h-10 rounded-lg bg-bg border border-border shrink-0 mt-0.5">
@@ -7,6 +12,21 @@
       <p class="text-[14px]">This message was deleted</p>
     </div>
   <% else %>
+    <%# Hover toolbar — both controls render server-side; message_actions_controller
+        reveals only the ones the viewer is permitted to use. The real gate is the
+        policy on PATCH/DELETE; hiding here is cosmetic. %>
+    <div data-message-actions-target="toolbar"
+         class="absolute -top-3 right-2 z-10 hidden items-center gap-0.5 rounded-lg bg-surface border border-border shadow-card p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100 t-fast">
+      <button type="button" data-message-actions-target="edit" data-action="message-actions#edit" title="Edit"
+              class="hidden place-items-center w-7 h-7 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press">
+        <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+      </button>
+      <button type="button" data-message-actions-target="delete" data-action="message-actions#destroy" title="Delete"
+              class="hidden place-items-center w-7 h-7 rounded-md text-text-2 t-fast hover:bg-bg hover:text-dnd press">
+        <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m2 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
+      </button>
+    </div>
+
     <div class="flex gap-3">
       <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author_id) %>"
               class="grid place-items-center w-10 h-10 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[14px] shrink-0 mt-0.5 overflow-hidden t-fast hover:opacity-80 press">
@@ -21,11 +41,30 @@
           <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author_id) %>"
                   class="font-display font-semibold text-[14px] text-text text-left t-fast hover:underline"><%= @display_name %></button>
           <span class="text-[12px] text-text-2"><%= timestamp %></span>
+          <% if @message.edited? %>
+            <span data-message-actions-target="editedMarker" class="text-[12px] text-text-2">(edited)</span>
+          <% end %>
         </div>
 
-        <% if @message.body.present? %>
-          <p class="text-[14.5px] text-text leading-relaxed mt-0.5 whitespace-pre-wrap break-words"><%= highlight_mentions(@message.body, @mentioned_accounts, scope: @message.mention_scope) %></p>
-        <% end %>
+        <%# Display body — hidden by the controller while the inline editor is open. %>
+        <div data-message-actions-target="display">
+          <% if @message.body.present? %>
+            <p class="text-[14.5px] text-text leading-relaxed mt-0.5 whitespace-pre-wrap break-words"><%= highlight_mentions(@message.body, @mentioned_accounts, scope: @message.mention_scope) %></p>
+          <% end %>
+        </div>
+
+        <%# Inline editor — same field styling as the composer; submitted via fetch. %>
+        <div data-message-actions-target="form" class="hidden mt-1">
+          <textarea data-message-actions-target="input"
+                    data-action="keydown->message-actions#keydown"
+                    rows="1"
+                    class="w-full resize-none rounded-xl bg-surface border border-border px-3 py-2 text-[14.5px] text-text leading-relaxed focus:outline-none focus:border-accent t-fast"><%= @message.body %></textarea>
+          <div class="flex items-center gap-2 mt-1">
+            <button type="button" data-action="message-actions#save" class="rounded-lg bg-accent text-white text-[12.5px] font-semibold px-3 py-1.5 t-fast hover:bg-accent-hover press">Save</button>
+            <button type="button" data-action="message-actions#cancel" class="rounded-lg text-text-2 text-[12.5px] font-medium px-2 py-1.5 t-fast hover:text-text press">Cancel</button>
+            <span data-message-actions-target="error" class="hidden text-[12px] text-dnd"></span>
+          </div>
+        </div>
 
         <% if @message.images.attached? %>
           <div class="mt-2 flex flex-wrap gap-2">

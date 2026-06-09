@@ -1,4 +1,0 @@
-<%# Soft delete: replace the row in place with its tombstone (display_name unused). %>
-<%= turbo_stream.replace dom_id(@message) do %>
-  <%= render MessageComponent.new(message: @message, display_name: "") %>
-<% end %>

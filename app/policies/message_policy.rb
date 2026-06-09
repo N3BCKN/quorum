@@ -17,33 +17,30 @@ class MessagePolicy < ApplicationPolicy
     allowed_to?(:show?, record.messageable)
   end
 
-  # Soft delete: the author removes their own; a channel moderator/admin (or the
-  # channel owner) removes anyone's.
+  # Edit: ONLY the author edits their own message, and never one already deleted.
+  # Editing someone else's words is dangerous, so even a channel moderator/admin
+  # cannot edit — they may delete (destroy?), not rewrite.
+  def update?
+    return false unless allowed_to?(:show?, record.messageable)
+    return false if record.deleted?
+
+    author?
+  end
+
+  # Soft delete: the author removes their own; in a ROOM a channel
+  # moderator/admin/owner removes anyone's. DMs have no roles, so author-only.
+  # Moderation is delegated to RoomPolicy#moderate? — single source of truth, and
+  # it keeps us off Conversation#channel (which doesn't exist).
   def destroy?
     return false unless allowed_to?(:show?, record.messageable)
+    return true if author?
 
-    author? || channel_moderator_or_admin?
+    record.messageable.is_a?(Room) && allowed_to?(:moderate?, record.messageable)
   end
 
   private
 
-  def channel
-    record.messageable.channel
-  end
-
   def author?
     account.present? && record.author_id == account.id
-  end
-
-  def current_membership
-    return @current_membership if defined?(@current_membership)
-
-    @current_membership = account && channel.memberships.status_active.find_by(account_id: account.id)
-  end
-
-  def channel_moderator_or_admin?
-    return true if account.present? && channel.owner_id == account.id
-
-    current_membership&.moderator? || current_membership&.admin?
   end
 end

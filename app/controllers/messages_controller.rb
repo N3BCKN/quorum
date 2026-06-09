@@ -40,15 +40,43 @@ class MessagesController < ApplicationController
     end
   end
 
+  # Edit own message (author-only — MessagePolicy#update?). Body only; images are
+  # left untouched. Recompute mentions on the new body so the re-rendered row
+  # highlights correctly, but do NOT re-run FanOutUnreadJob — an edit must not mint
+  # new unread/notifications. UI updates for everyone (author included) via the
+  # broadcast replace, so the response itself carries no markup.
+  def update
+    @message = @room.messages.find(params[:id])
+    authorize! @message, to: :update?
+
+    if @message.update(edit_params.merge(edited_at: Time.current))
+      @message.mentions.delete_all # drop stale individual mentions before re-resolving
+      ResolveMentionScope.call(@message, can_everyone: allowed_to?(:mention_everyone?, @room))
+      ResolveMentions.call(@message)
+      BroadcastMessageUpdateJob.perform_later(@message.id)
+      head :no_content
+    else
+      render plain: @message.errors.full_messages.to_sentence, status: :unprocessable_entity
+    end
+  end
+
+  # Soft delete (author or channel moderator/admin/owner — MessagePolicy#destroy?).
+  # The row stays in the DB (audit); the tombstone reaches every subscriber via the
+  # broadcast replace, mirroring create.
   def destroy
     @message = @room.messages.find(params[:id])
     authorize! @message
     @message.soft_delete!
+    BroadcastMessageUpdateJob.perform_later(@message.id)
 
-    respond_to(&:turbo_stream)
+    head :no_content
   end
 
   private
+
+  def edit_params
+    params.require(:message).permit(:body)
+  end
 
   def set_channel
     @channel = Channel.find(params[:channel_id])

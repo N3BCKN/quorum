@@ -43,7 +43,7 @@ Rails.application.routes.draw do
     resources :invitations, only: [ :index, :create, :destroy ]
     resources :rooms, only: [ :show, :new, :create, :edit, :update, :destroy ] do
       collection { patch :reorder }
-      resources :messages, only: [ :index, :create, :destroy ]
+      resources :messages, only: [ :index, :create, :update, :destroy ]
       # @-autocomplete suggestions for this room (RoomPolicy#show? gated).
       resources :mentionables, only: [ :index ]
     end
@@ -64,7 +64,7 @@ Rails.application.routes.draw do
   # is handled by its own controller — the room MessagesController is
   # channel/room-coupled and must not be reused here.
   resources :conversations, only: [ :index, :show, :create ] do
-    resources :messages, only: [ :index, :create ], controller: "conversation_messages"
+    resources :messages, only: [ :index, :create, :update, :destroy ], controller: "conversation_messages"
     # @-autocomplete suggestions for this conversation (ConversationPolicy#show? gated).
     resources :mentionables, only: [ :index ], controller: "conversation_mentionables"
   end

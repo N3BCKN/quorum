@@ -30,7 +30,7 @@
         <%= render MessageListComponent.new(
               messages: @page.messages, room: @room, author_names: @page.author_names,
               reactor_names: @page.reactor_names, mentioned_accounts: @page.mentioned_accounts,
-              current_account: current_account,
+              current_account: current_account, viewer_can_moderate: allowed_to?(:moderate?, @room),
               has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id) %>
 
         <%= render MessageComposerComponent.new(channel: @channel, room: @room) %>

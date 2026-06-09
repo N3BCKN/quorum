@@ -24,6 +24,16 @@ class RoomPolicy < ApplicationPolicy
     owner? || current_membership&.admin? || current_membership&.moderator?
   end
 
+  # Moderate messages in this room: soft-delete anyone's message. Channel
+  # leadership only — owner, admin, or moderator (a plain member moderates
+  # nothing). Single source of truth for both MessagePolicy#destroy? enforcement
+  # and the page-load flag that reveals the Delete control; never inline a rank check.
+  def moderate?
+    return false unless show?
+
+    owner? || current_membership&.admin? || current_membership&.moderator?
+  end
+
   # Sidebar listing: rooms of THIS channel the account is allowed to enter.
   # The channel is supplied via scope_options so the role comparison stays inside
   # the policy (never inline in the controller/view).

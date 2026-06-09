@@ -126,5 +126,57 @@ RSpec.describe MessagePolicy, type: :policy do
       message = message_in(open_room, author: member, persisted: true)
       expect(policy_for(outsider, message).apply(:destroy?)).to be(false)
     end
+
+    context "in a conversation (DM — author-only, no roles)" do
+      let(:participant)       { Account.create!(email: "dp1@example.com", password: "password123") }
+      let(:other_participant) { Account.create!(email: "dp2@example.com", password: "password123") }
+      let(:conversation) do
+        convo = Conversation.create!(kind: :group)
+        convo.conversation_participants.create!(account: participant)
+        convo.conversation_participants.create!(account: other_participant)
+        convo
+      end
+
+      def dm_message(author: participant)
+        message = conversation.messages.new(author: author, body: "hi")
+        message.save!(validate: false)
+        message
+      end
+
+      it "lets the author delete their own DM" do
+        expect(policy_for(participant, dm_message).apply(:destroy?)).to be(true)
+      end
+
+      it "denies the other participant deleting someone else's DM (and never raises on Conversation)" do
+        message = dm_message(author: participant)
+        expect { policy_for(other_participant, message).apply(:destroy?) }.not_to raise_error
+        expect(policy_for(other_participant, message).apply(:destroy?)).to be(false)
+      end
+    end
+  end
+
+  describe "#update? (author-only — never a moderator/admin)" do
+    it "lets the author edit their own message" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(member, message).apply(:update?)).to be(true)
+    end
+
+    it "denies another member editing someone else's message" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(other_member, message).apply(:update?)).to be(false)
+    end
+
+    it "denies a moderator/admin/owner editing someone else's words" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(moderator, message).apply(:update?)).to be(false)
+      expect(policy_for(admin, message).apply(:update?)).to be(false)
+      expect(policy_for(owner, message).apply(:update?)).to be(false)
+    end
+
+    it "denies editing an already-deleted message even for the author" do
+      message = message_in(open_room, author: member, persisted: true)
+      message.update_column(:deleted_at, Time.current)
+      expect(policy_for(member, message).apply(:update?)).to be(false)
+    end
   end
 end

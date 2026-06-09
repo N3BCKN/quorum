@@ -10,8 +10,12 @@ class MessageListComponent < ApplicationComponent
   # `mentioned_accounts` maps message_id -> { account_name.downcase => account_id } for
   # highlighting + the clickable hovercard, resolved once by the page service (one map
   # covers every row, no N+1).
+  # `viewer_can_moderate` seeds data-viewer-can-moderate on the container so
+  # message_actions_controller can reveal the Delete control on others' messages
+  # for a channel moderator/admin/owner (RoomPolicy#moderate?, resolved once by the
+  # caller). Cosmetic only — MessagePolicy still gates the DELETE server-side.
   def initialize(messages:, room:, author_names:, has_more:, before_time:, before_id:, current_account:,
-                 reactor_names: {}, mentioned_accounts: {})
+                 reactor_names: {}, mentioned_accounts: {}, viewer_can_moderate: false)
     @messages = messages
     @room = room
     @author_names = author_names
@@ -21,6 +25,7 @@ class MessageListComponent < ApplicationComponent
     @current_account = current_account
     @reactor_names = reactor_names
     @mentioned_accounts = mentioned_accounts
+    @viewer_can_moderate = viewer_can_moderate
   end
 
   def display_name_for(message)

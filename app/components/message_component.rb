@@ -18,4 +18,11 @@ class MessageComponent < ApplicationComponent
   def timestamp
     @message.created_at.strftime("%l:%M %p").strip
   end
+
+  # PATCH/DELETE endpoint for this row's edit/delete actions. Derived from the
+  # room (messageable) so the row stays a pure render with no extra params.
+  def message_path
+    room = @message.messageable
+    helpers.channel_room_message_path(room.channel, room, @message)
+  end
 end

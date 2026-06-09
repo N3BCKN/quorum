@@ -20,4 +20,10 @@ class DmMessageComponent < ApplicationComponent
   def timestamp
     @message.created_at.strftime("%l:%M %p").strip
   end
+
+  # PATCH/DELETE endpoint for this row's edit/delete actions. Derived from the
+  # conversation (messageable) so the row stays a pure render with no extra params.
+  def message_path
+    helpers.conversation_message_path(@message.messageable, @message)
+  end
 end

@@ -41,6 +41,36 @@ class ConversationMessagesController < ApplicationController
     end
   end
 
+  # Edit own DM (author-only — MessagePolicy#update?). Body only; images untouched.
+  # Recompute individual mentions on the new body (no collective scope in DMs, so no
+  # ResolveMentionScope) and do NOT re-run FanOutUnreadJob. UI updates for both
+  # participants via the broadcast replace.
+  def update
+    @message = @conversation.messages.find(params[:id])
+    authorize! @message, to: :update?
+
+    if @message.update(edit_params.merge(edited_at: Time.current))
+      @message.mentions.delete_all # drop stale individual mentions before re-resolving
+      ResolveMentions.call(@message)
+      BroadcastMessageUpdateJob.perform_later(@message.id)
+      head :no_content
+    else
+      render plain: @message.errors.full_messages.to_sentence, status: :unprocessable_entity
+    end
+  end
+
+  # Soft delete (author-only in DMs — MessagePolicy#destroy? has no role path for a
+  # Conversation). The row stays for audit; the tombstone reaches both participants
+  # via the broadcast replace.
+  def destroy
+    @message = @conversation.messages.find(params[:id])
+    authorize! @message, to: :destroy?
+    @message.soft_delete!
+    BroadcastMessageUpdateJob.perform_later(@message.id)
+
+    head :no_content
+  end
+
   private
 
   def set_conversation
@@ -49,5 +79,9 @@ class ConversationMessagesController < ApplicationController
 
   def message_params
     params.require(:message).permit(:body, images: [])
+  end
+
+  def edit_params
+    params.require(:message).permit(:body)
   end
 end
