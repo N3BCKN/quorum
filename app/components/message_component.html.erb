@@ -80,6 +80,10 @@
           </div>
         <% end %>
 
+        <% if @message.voice_note.attached? %>
+          <%= render VoiceNotePlayerComponent.new(message: @message) %>
+        <% end %>
+
         <%= render ReactionBarComponent.new(message: @message, reactor_names: @reactor_names) %>
       </div>
     </div>

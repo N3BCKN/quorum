@@ -24,7 +24,7 @@ class ConversationMessagePage
     scope = @conversation.messages
                          .includes(author: { avatar_attachment: :blob }, reactions: :account,
                                    mentions: :account)
-                         .with_attached_images
+                         .with_attached_images.with_attached_voice_note
                          .order(created_at: :desc, id: :desc)
     scope = scope.before_cursor(before_time_value, @before_id) if cursor?
 

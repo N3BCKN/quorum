@@ -1,0 +1,31 @@
+<%# Hidden field the recorded blob is injected into (DataTransfer) before submit. %>
+<%= @form.file_field :voice_note, accept: "audio/*", class: "hidden",
+      data: { voice_recorder_target: "input" } %>
+
+<div data-voice-recorder-target="error" class="hidden px-4 pb-2 text-[12px] text-dnd"></div>
+
+<div data-voice-recorder-target="panel" class="hidden px-4 pb-2">
+  <div class="flex items-center gap-3 rounded-xl bg-bg border border-border px-3 py-2 min-h-12">
+    <%# Recording state — timer + stop/cancel. %>
+    <div data-voice-recorder-target="controls" class="hidden flex items-center gap-3 flex-1 min-w-0">
+      <span class="flex items-center gap-2 text-[13px] text-text-2">
+        <span class="w-2 h-2 rounded-full bg-dnd animate-pulse"></span>
+        Recording… <span data-voice-recorder-target="timer" class="tabular-nums">0:00</span>
+      </span>
+      <div class="flex-1"></div>
+      <button type="button" data-action="voice-recorder#cancel"
+              class="h-8 px-3 rounded-md border border-border bg-surface text-[13px] font-medium text-text-2 t-fast hover:bg-bg press">Cancel</button>
+      <button type="button" data-action="voice-recorder#stop"
+              class="h-8 px-3 rounded-md bg-accent text-white text-[13px] font-semibold t-fast hover:bg-accent-hover press">Stop</button>
+    </div>
+
+    <%# Preview state — playback + send/discard. %>
+    <div data-voice-recorder-target="previewControls" class="hidden flex items-center gap-3 flex-1 min-w-0">
+      <audio data-voice-recorder-target="preview" controls class="flex-1 h-9 min-w-0"></audio>
+      <button type="button" data-action="voice-recorder#cancel"
+              class="h-8 px-3 rounded-md border border-border bg-surface text-[13px] font-medium text-text-2 t-fast hover:bg-bg press">Discard</button>
+      <button type="button" data-action="voice-recorder#send"
+              class="h-8 px-3 rounded-md bg-accent text-white text-[13px] font-semibold t-fast hover:bg-accent-hover press">Send</button>
+    </div>
+  </div>
+</div>

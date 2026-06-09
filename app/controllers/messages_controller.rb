@@ -15,6 +15,9 @@ class MessagesController < ApplicationController
 
   def create
     @message = @room.messages.new(message_params.merge(author: current_account))
+    # Persist :pending so the row broadcasts with a "processing" player until the
+    # transcode finishes (mirrors lazy image variants).
+    @message.voice_note_status = :pending if @message.voice_note.attached?
     authorize! @message, to: :create?
 
     if @message.save
@@ -27,6 +30,9 @@ class MessagesController < ApplicationController
       ResolveMentions.call(@message)
       # Variants off the request path — never inline (scalability/CLAUDE.md).
       ProcessMessageImagesJob.perform_later(@message.id) if @message.images.attached?
+      # Voice-note transcode is heavy → `default` queue, NOT `realtime`: it must not
+      # block delivery. The message is already broadcast with a "processing" player.
+      TranscodeVoiceNoteJob.perform_later(@message.id) if @message.voice_note.attached?
       # Live delivery: the message is appended for every subscriber (sender
       # included) via the broadcast, so the POST response only resets the composer.
       BroadcastRoomMessageJob.perform_later(@message.id)
@@ -87,6 +93,6 @@ class MessagesController < ApplicationController
   end
 
   def message_params
-    params.require(:message).permit(:body, images: [])
+    params.require(:message).permit(:body, :voice_note, images: [])
   end
 end

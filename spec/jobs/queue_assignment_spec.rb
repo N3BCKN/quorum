@@ -12,6 +12,10 @@ RSpec.describe "Job queue assignment", type: :job do
     expect(ProcessMessageImagesJob.new.queue_name).to eq("default")
   end
 
+  it "routes voice-note transcoding to the default queue (heavy work, not realtime)" do
+    expect(TranscodeVoiceNoteJob.new.queue_name).to eq("default")
+  end
+
   it "routes realtime eviction (connection drop) to the realtime queue" do
     expect(DisconnectAccountConnectionsJob.new.queue_name).to eq("realtime")
   end

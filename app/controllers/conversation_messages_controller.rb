@@ -18,6 +18,9 @@ class ConversationMessagesController < ApplicationController
 
   def create
     @message = @conversation.messages.new(message_params.merge(author: current_account))
+    # Persist :pending so the bubble broadcasts with a "processing" player until the
+    # transcode finishes (mirrors lazy image variants).
+    @message.voice_note_status = :pending if @message.voice_note.attached?
     # MessagePolicy#create? delegates to ConversationPolicy#show? — participant-only.
     authorize! @message, to: :create?
 
@@ -27,6 +30,9 @@ class ConversationMessagesController < ApplicationController
       ResolveMentions.call(@message)
       # Variants off the request path — never inline (scalability/CLAUDE.md).
       ProcessMessageImagesJob.perform_later(@message.id) if @message.images.attached?
+      # Voice-note transcode is heavy → `default` queue, NOT `realtime`: it must not
+      # block delivery. The message is already broadcast with a "processing" player.
+      TranscodeVoiceNoteJob.perform_later(@message.id) if @message.voice_note.attached?
       # Live delivery (DM-2): the broadcast appends the bubble for every subscriber
       # (both participants, sender included), so the POST response only resets the
       # composer — mirrors MessagesController + BroadcastRoomMessageJob.
@@ -78,7 +84,7 @@ class ConversationMessagesController < ApplicationController
   end
 
   def message_params
-    params.require(:message).permit(:body, images: [])
+    params.require(:message).permit(:body, :voice_note, images: [])
   end
 
   def edit_params

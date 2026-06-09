@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_09_144431) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_09_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -163,9 +163,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_09_144431) do
     t.bigint "messageable_id", null: false
     t.string "messageable_type", null: false
     t.datetime "updated_at", null: false
+    t.integer "voice_note_duration_ms"
+    t.integer "voice_note_status"
     t.index ["author_id"], name: "index_messages_on_author_id"
     t.index ["deleted_at"], name: "index_messages_on_deleted_at"
     t.index ["messageable_type", "messageable_id", "created_at", "id"], name: "index_messages_on_messageable_and_cursor"
+    t.check_constraint "voice_note_status = ANY (ARRAY[0, 1, 2])", name: "messages_voice_note_status_range"
   end
 
   create_table "reactions", force: :cascade do |t|

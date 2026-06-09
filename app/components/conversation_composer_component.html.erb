@@ -1,5 +1,6 @@
 <div id="<%= composer_id %>" class="px-4 sm:px-6 pb-4 sm:pb-5 pt-1"
-     data-controller="composer mention"
+     data-controller="composer mention voice-recorder"
+     data-voice-recorder-max-seconds-value="120"
      data-mention-url-value="<%= conversation_mentionables_path(@conversation) %>">
   <div class="relative max-w-4xl w-full mx-auto">
     <div data-mention-target="menu" role="listbox"
@@ -7,7 +8,7 @@
 
     <%= form_with model: @message,
           url: conversation_messages_path(@conversation),
-          html: { multipart: true, data: { composer_target: "form", action: "turbo:submit-end->composer#submitEnd" } } do |f| %>
+          html: { multipart: true, data: { composer_target: "form", voice_recorder_target: "form", action: "turbo:submit-end->composer#submitEnd" } } do |f| %>
 
       <% if @message.errors.any? %>
         <div class="mb-2 px-3 py-2 rounded-lg bg-dnd/10 border border-dnd/30 text-[13px] text-dnd">
@@ -26,6 +27,8 @@
 
         <div data-composer-target="preview" class="hidden px-4 pb-2 text-[12px] text-text-2"></div>
 
+        <%= render VoiceRecorderPanelComponent.new(form: f) %>
+
         <div class="flex items-center justify-between px-3 h-12 border-t border-border bg-surface-2">
           <div class="flex items-center gap-0.5">
             <label class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-accent press cursor-pointer" title="Attach images">
@@ -35,6 +38,11 @@
                     class: "hidden",
                     data: { composer_target: "files", action: "change->composer#filesChosen" } %>
             </label>
+
+            <button type="button" data-action="voice-recorder#start" title="Record voice message" aria-label="Record voice message"
+                    class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-accent press">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" stroke-linecap="round"/></svg>
+            </button>
 
             <%# Emoji picker — inserts emoji into the message body at the caret.
                 Separate from the R-1 reaction bar (different Stimulus controller). %>

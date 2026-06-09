@@ -2,6 +2,24 @@ class Message < ApplicationRecord
   ALLOWED_IMAGE_TYPES = %w[image/png image/jpeg image/gif image/webp].freeze
   MAX_IMAGE_BYTES = 10.megabytes
 
+  # Media-container families MediaRecorder emits across browsers (Chrome/Firefox →
+  # webm/opus, Safari → mp4/aac, plus ogg/mp3). Marcel keys off the container magic,
+  # so the SAME audio track surfaces under several MIME spellings — a webm container
+  # reads as video/webm or application/x-matroska, ogg as application/ogg, an mp4
+  # audio file as video/mp4. We therefore allow the whole container family; this is a
+  # first-line filter that rejects non-media payloads (images, SVG, PDF, scripts).
+  # The AUTHORITATIVE "is this really audio" check is ffprobe in TranscodeVoiceNoteJob
+  # (no audio stream → :failed), which also strips any video track (-vn). Validation
+  # is on the ACTUAL bytes (magic), never the client-declared content_type/filename.
+  ALLOWED_VOICE_UPLOAD_TYPES = %w[
+    audio/webm video/webm audio/x-matroska video/x-matroska application/x-matroska
+    audio/ogg video/ogg application/ogg
+    audio/mp4 video/mp4 audio/mpeg audio/aac audio/x-m4a
+  ].freeze
+  # Hard size bound at save time (opus ~2 min ≈ <1 MB, but raw containers vary —
+  # never trust the client). Duration is bounded separately by the transcode job.
+  MAX_VOICE_UPLOAD_BYTES = 10.megabytes
+
   # Typy serwowane jako oryginał, nigdy jako wariant: generowanie wariantu albo
   # spłaszcza animację (libvips, pojedyncza klatka), albo przetwarza wszystkie
   # klatki (koszt CPU/pamięci — flagowany przy slice 4). Rozmiar i tak ograniczony
@@ -22,6 +40,13 @@ class Message < ApplicationRecord
     attachable.variant :display, resize_to_limit: [ 1600, 1600 ]
   end
 
+  # A single voice note per message. The raw browser recording is transcoded to a
+  # normalized MP3 by TranscodeVoiceNoteJob (off the request path) and re-attached
+  # in place — we always serve the normalized file. No Active Storage variant: audio
+  # isn't resized. Served through MessageVoiceNotesController (authorizing), not a
+  # bearer URL, exactly like images.
+  has_one_attached :voice_note
+
   # Emoji reactions. Preloaded (with reactor accounts where needed) by the page
   # services so the reaction bar aggregates counts in memory — never COUNT(*) per
   # message (scalability).
@@ -40,9 +65,16 @@ class Message < ApplicationRecord
   #   channel = @everyone — the whole (room-visible) channel; mod/admin/owner only
   enum :mention_scope, { none: 0, room: 1, channel: 2 }, default: :none, prefix: true
 
-  validate :body_or_images_present
+  # Voice-note lifecycle (NULL = no voice note). Set to :pending at send time, then
+  # flipped by TranscodeVoiceNoteJob: :ready (playable MP3 + duration) or :failed
+  # (no audio stream / over the length cap / transcode error). Drives the player UI.
+  enum :voice_note_status, { pending: 0, ready: 1, failed: 2 }, prefix: :voice_note
+
+  validate :body_or_attachment_present
   validate :images_are_images
   validate :images_within_size
+  validate :voice_note_is_audio
+  validate :voice_note_within_size
 
   # Soft delete: keep the row (audit trail) and show a tombstone, never purge.
   scope :kept, -> { where(deleted_at: nil) }
@@ -77,10 +109,10 @@ class Message < ApplicationRecord
 
   private
 
-  def body_or_images_present
-    return if body.present? || images.attached?
+  def body_or_attachment_present
+    return if body.present? || images.attached? || voice_note.attached?
 
-    errors.add(:base, "Message must have text or at least one image")
+    errors.add(:base, "Message must have text, an image, or a voice note")
   end
 
   def images_are_images
@@ -99,11 +131,43 @@ class Message < ApplicationRecord
     attachables = change ? Array(change.attachables) : []
 
     images.each_with_index.map do |image, i|
-      magic_image_type(attachables[i]) || image.blob&.content_type.to_s
+      magic_type(attachables[i]) || image.blob&.content_type.to_s
     end
   end
 
-  def magic_image_type(attachable)
+  def images_within_size
+    images.each do |image|
+      next if image.blob.byte_size <= MAX_IMAGE_BYTES
+
+      errors.add(:images, "must each be 10 MB or smaller")
+      break
+    end
+  end
+
+  # Same magic-byte discipline as images: validate the pending voice note against
+  # its ACTUAL bytes, not the client-declared content_type. Anything that isn't an
+  # allowed audio/video container (e.g. an SVG/exe sent as audio/webm) is rejected.
+  def voice_note_is_audio
+    return unless voice_note.attached?
+
+    change = attachment_changes["voice_note"]
+    detected = magic_type(change&.attachable) || voice_note.blob&.content_type.to_s
+    return if detected.in?(ALLOWED_VOICE_UPLOAD_TYPES)
+
+    errors.add(:voice_note, "must be an audio recording")
+  end
+
+  def voice_note_within_size
+    return unless voice_note.attached?
+    return if voice_note.blob.byte_size <= MAX_VOICE_UPLOAD_BYTES
+
+    errors.add(:voice_note, "must be 10 MB or smaller")
+  end
+
+  # MIME type from an attachable's ACTUAL bytes (magic numbers), shared by the image
+  # and voice-note validations. Returns nil for an already-stored blob (no pending
+  # change) so callers fall back to the Active-Storage-identified type (magic-first).
+  def magic_type(attachable)
     case attachable
     when ActionDispatch::Http::UploadedFile, Rack::Test::UploadedFile
       io = attachable.open
@@ -115,14 +179,5 @@ class Message < ApplicationRecord
     end
   rescue StandardError
     nil
-  end
-
-  def images_within_size
-    images.each do |image|
-      next if image.blob.byte_size <= MAX_IMAGE_BYTES
-
-      errors.add(:images, "must each be 10 MB or smaller")
-      break
-    end
   end
 end

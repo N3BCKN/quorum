@@ -62,6 +62,10 @@
             <% end %>
           </div>
         <% end %>
+
+        <% if @message.voice_note.attached? %>
+          <%= render VoiceNotePlayerComponent.new(message: @message) %>
+        <% end %>
       </div>
 
       <%# Inline editor — submitted via fetch; UI updates from the broadcast replace. %>

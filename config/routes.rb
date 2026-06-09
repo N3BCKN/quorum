@@ -78,6 +78,9 @@ Rails.application.routes.draw do
   # (RoomPolicy#show?) instead of Active Storage's bearer URLs.
   resources :messages, only: [] do
     resources :images, only: :show, controller: "message_images"
+    # Voice note bytes served through the same authorizing controller (messageable
+    # #show?) instead of Active Storage's bearer URLs.
+    resource :voice_note, only: :show, controller: "message_voice_notes"
     # Toggle endpoint: POST with an :emoji adds-or-removes the caller's reaction.
     # Message-polymorphic (works for Room and Conversation messages alike).
     resources :reactions, only: [ :create ]
