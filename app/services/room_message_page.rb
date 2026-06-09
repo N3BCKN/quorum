@@ -24,7 +24,7 @@ class RoomMessagePage
     # per message). Reactor display names are resolved separately in one query
     # (reactor_names) — rooms show the per-channel name, which isn't on Account.
     scope = @room.messages
-                 .includes(:author, :reactions, mentions: :account).with_attached_images
+                 .includes(:reactions, author: { avatar_attachment: :blob }, mentions: :account).with_attached_images
                  .order(created_at: :desc, id: :desc)
     scope = scope.before_cursor(before_time_value, @before_id) if cursor?
 
