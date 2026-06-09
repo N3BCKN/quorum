@@ -8,6 +8,13 @@ class AccountAvatarsController < ApplicationController
     authorize! account, to: :avatar?
     raise ActiveRecord::RecordNotFound unless account.avatar.attached?
 
+    # `attached?` only checks the DB attachment row; the blob FILE can still be
+    # missing (e.g. storage was cleared — it's gitignored in dev). Don't redirect to
+    # a representation URL that would then 500 inside Active Storage — 404 cleanly so
+    # the <img> fallback (avatar_fallback_controller) can swap in the initials.
+    blob = account.avatar.blob
+    raise ActiveRecord::RecordNotFound unless blob.service.exist?(blob.key)
+
     target = params[:variant] == "thumb" ? account.avatar.variant(:thumb) : account.avatar
     redirect_to url_for(target), allow_other_host: true
   end

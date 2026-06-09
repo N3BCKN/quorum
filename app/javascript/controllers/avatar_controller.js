@@ -14,4 +14,16 @@ export default class extends Controller {
     this.imageTarget.classList.remove("hidden")
     if (this.hasFallbackTarget) this.fallbackTarget.classList.add("hidden")
   }
+
+  // The saved avatar failed to load (e.g. its blob file is missing). Hide the
+  // broken image and reveal the initials fallback so the user never sees a broken
+  // image. Also covers a cached 404 that errored before this controller connected.
+  imageTargetConnected(img) {
+    if (img.getAttribute("src") && img.complete && img.naturalWidth === 0) this.broken()
+  }
+
+  broken() {
+    this.imageTarget.classList.add("hidden")
+    if (this.hasFallbackTarget) this.fallbackTarget.classList.remove("hidden")
+  }
 }

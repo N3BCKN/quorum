@@ -84,6 +84,33 @@ class Message < ApplicationRecord
     where("(messages.created_at, messages.id) < (?, ?)", time, id)
   }
 
+  # The set of messages an Account is allowed to READ — the access boundary for
+  # search, reproducing MessageRecipients/RoomPolicy#show? in one SQL round-trip
+  # (subqueries, not a Ruby id list). This is a SECURITY primitive: search must
+  # never surface a message — or its existence — outside this scope.
+  #   Room messages: an ACTIVE (non-banned) membership in the room's channel whose
+  #     rank clears the room's min_role gate (nil min_role = open to all members).
+  #   Conversation messages: the account is a participant of the conversation.
+  # NOTE: unlike MessageRecipients (a fan-out boundary that excludes the author),
+  # search INCLUDES the searcher's own messages — visibility, not notification.
+  # status/role/min_role are integer enum columns with identical mappings
+  # (member:0, moderator:1, admin:2; active:0), so the raw integer compares match
+  # the Ruby `Membership.roles[..] >= Room.min_roles[..]` semantics exactly.
+  scope :searchable_by, ->(account) {
+    where(<<~SQL.squish, account_id: account.id)
+      (messages.messageable_type = 'Room' AND messages.messageable_id IN (
+        SELECT rooms.id FROM rooms
+        JOIN memberships ON memberships.channel_id = rooms.channel_id
+        WHERE memberships.account_id = :account_id
+          AND memberships.status = 0
+          AND (rooms.min_role IS NULL OR memberships.role >= rooms.min_role)))
+      OR
+      (messages.messageable_type = 'Conversation' AND messages.messageable_id IN (
+        SELECT conversation_participants.conversation_id FROM conversation_participants
+        WHERE conversation_participants.account_id = :account_id))
+    SQL
+  }
+
   def deleted?
     deleted_at.present?
   end

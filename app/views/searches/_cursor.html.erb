@@ -1,0 +1,15 @@
+<%# Keyset-pagination sentinel. The search Stimulus controller observes it and
+    fetches the next (older) page when it scrolls into view; the load-more
+    turbo_stream replaces it with a fresh cursor or empties it when exhausted. %>
+<div id="search_cursor">
+  <% if result.has_more %>
+    <div data-search-target="sentinel"
+         data-url="<%= search_path %>"
+         data-query="<%= result.query %>"
+         data-before-time="<%= result.before_time.iso8601(6) %>"
+         data-before-id="<%= result.before_id %>"
+         class="py-4 text-center text-[12px] text-text-2">
+      <span class="opacity-60">Loading more results…</span>
+    </div>
+  <% end %>
+</div>

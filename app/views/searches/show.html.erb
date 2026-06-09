@@ -1,0 +1,31 @@
+<% content_for :title, "Quorum — Search" %>
+
+<%= render SearchShellComponent.new(channels: @channels, current_account: current_account, unread: @unread) do %>
+  <main class="flex-1 min-w-0 flex flex-col bg-bg" data-controller="search">
+    <header class="shrink-0 flex flex-col gap-3 px-5 py-3 bg-surface border-b border-border z-10">
+      <div class="flex items-center gap-3">
+        <button type="button" data-action="click->drawer#open" class="lg:hidden grid place-items-center w-9 h-9 -ml-1.5 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press shrink-0" title="Menu" aria-label="Open menu">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+        </button>
+        <h1 class="font-display font-semibold text-text text-[17px]">Search messages</h1>
+      </div>
+
+      <%# Live-as-you-type: debounced requestSubmit navigates the results frame. The
+          form sits OUTSIDE the frame so the input keeps focus/value across updates. %>
+      <%= form_with url: search_path, method: :get, data: { turbo_frame: "search_results", search_target: "form", action: "input->search#input" } do |f| %>
+        <div class="flex items-center gap-2 h-10 px-3 rounded-lg bg-bg border border-border t-fast focus-within:border-accent focus-within:bg-surface">
+          <svg class="w-4 h-4 text-text-2 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+          <%= f.search_field :q, value: @result.query, autofocus: true, autocomplete: "off",
+                placeholder: "Search messages in your channels and DMs…", "aria-label": "Search messages",
+                class: "bg-transparent text-[14px] text-text placeholder:text-text-2 w-full outline-none" %>
+        </div>
+      <% end %>
+    </header>
+
+    <div class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-5">
+      <%= turbo_frame_tag "search_results" do %>
+        <%= render "searches/results", result: @result %>
+      <% end %>
+    </div>
+  </main>
+<% end %>

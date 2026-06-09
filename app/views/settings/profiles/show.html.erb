@@ -17,11 +17,14 @@
   <%= form_with model: @account, url: settings_profile_path, method: :patch, html: { multipart: true } do |f| %>
     <div class="flex items-center gap-5 mb-6">
       <div class="relative w-20 h-20 shrink-0">
+        <%# Initials sit underneath; the photo overlays them and, on load error
+            (missing blob), reveals the initials via avatar#broken — same graceful
+            fallback as AvatarComponent, but kept on this page's preview controller. %>
+        <div data-avatar-target="fallback" class="w-20 h-20 rounded-2xl bg-accent text-white font-display font-semibold grid place-items-center text-2xl absolute inset-0 <%= "hidden" if @account.avatar.attached? %>"><%= initials %></div>
         <% if @account.avatar.attached? %>
-          <%= image_tag account_avatar_path(@account, variant: "thumb"), class: "w-20 h-20 rounded-2xl object-cover", alt: "", data: { avatar_target: "image" } %>
+          <%= image_tag account_avatar_path(@account, variant: "thumb"), class: "w-20 h-20 rounded-2xl object-cover absolute inset-0", alt: "", data: { avatar_target: "image", action: "error->avatar#broken" } %>
         <% else %>
-          <div data-avatar-target="fallback" class="w-20 h-20 rounded-2xl bg-accent text-white font-display font-semibold grid place-items-center text-2xl"><%= initials %></div>
-          <img data-avatar-target="image" class="hidden w-20 h-20 rounded-2xl object-cover absolute inset-0" alt="" />
+          <img data-avatar-target="image" class="hidden w-20 h-20 rounded-2xl object-cover absolute inset-0" alt="" data-action="error->avatar#broken" />
         <% end %>
       </div>
       <div class="flex items-center gap-2">

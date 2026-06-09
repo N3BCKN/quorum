@@ -1,0 +1,8 @@
+<span class="<%= @classes %> relative grid place-items-center overflow-hidden">
+  <%= initials_for(@name) %>
+  <% if avatar? %>
+    <%# Overlays the initials; removes itself on load error so the initials show. %>
+    <%= image_tag avatar_src, alt: "", class: "absolute inset-0 h-full w-full object-cover",
+          data: { controller: "avatar-fallback", avatar_fallback_target: "image", action: "error->avatar-fallback#hide" } %>
+  <% end %>
+</span>

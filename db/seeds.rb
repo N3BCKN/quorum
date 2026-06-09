@@ -74,5 +74,18 @@ if Rails.env.local?
     end
   end
 
+  # Self-heal orphaned avatars: an attachment row whose blob FILE is missing from
+  # storage (storage/ is gitignored, so a fresh checkout / cleared storage leaves
+  # the DB pointing at files that don't exist). `avatar.attached?` then returns true
+  # and every surface renders a broken <img>. Purge those so the UI falls back to
+  # initials. Idempotent — does nothing once storage and the DB agree.
+  Account.where.associated(:avatar_attachment).find_each do |account|
+    blob = account.avatar.blob
+    next if blob && blob.service.exist?(blob.key)
+
+    account.avatar.purge
+    puts "Purged orphaned avatar for #{account.email} (blob file missing from storage)."
+  end
+
   puts "Seeded #{Channel.count} channel(s), #{Room.count} room(s), #{Message.count} message(s). Sign in: admin@quorum.test / password123"
 end

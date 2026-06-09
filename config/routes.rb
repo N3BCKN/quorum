@@ -86,6 +86,10 @@ Rails.application.routes.draw do
     resources :reactions, only: [ :create ]
   end
 
+  # Full-text message search across the rooms/DMs the account can read. Top-level
+  # (spans channels + DMs); access is enforced by Message.searchable_by, not a route.
+  resource :search, only: [ :show ]
+
   # Defines the root path route ("/")
   root "home#show"
 end

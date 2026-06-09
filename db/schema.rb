@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_09_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_09_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -156,6 +156,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_09_150000) do
   create_table "messages", force: :cascade do |t|
     t.bigint "author_id", null: false
     t.text "body"
+    t.virtual "body_tsv", type: :tsvector, as: "to_tsvector('simple'::regconfig, COALESCE(body, ''::text))", stored: true
     t.datetime "created_at", null: false
     t.datetime "deleted_at"
     t.datetime "edited_at"
@@ -166,6 +167,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_09_150000) do
     t.integer "voice_note_duration_ms"
     t.integer "voice_note_status"
     t.index ["author_id"], name: "index_messages_on_author_id"
+    t.index ["body_tsv"], name: "index_messages_on_body_tsv", where: "(deleted_at IS NULL)", using: :gin
     t.index ["deleted_at"], name: "index_messages_on_deleted_at"
     t.index ["messageable_type", "messageable_id", "created_at", "id"], name: "index_messages_on_messageable_and_cursor"
     t.check_constraint "voice_note_status = ANY (ARRAY[0, 1, 2])", name: "messages_voice_note_status_range"

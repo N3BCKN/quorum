@@ -1,0 +1,23 @@
+<%# data-turbo-frame="_top": the row lives inside the "search_results" frame, so
+    a plain click would navigate the frame (and Turbo would discard the room page
+    for lacking that frame). Break out to a full-page visit to the message. %>
+<%= link_to message_path, data: { turbo_frame: "_top" }, class: "group flex gap-3 px-3 py-3 rounded-xl border border-transparent t-fast hover:bg-surface hover:border-border" do %>
+  <%= render AvatarComponent.new(name: author_name, account: @message.author,
+        classes: "w-10 h-10 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[14px] shrink-0") %>
+
+  <div class="min-w-0 flex-1">
+    <% if context_label %>
+      <div class="flex items-center gap-1.5 text-[12px] text-text-2 truncate mb-0.5">
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg>
+        <span class="truncate"><%= context_label %></span>
+      </div>
+    <% end %>
+
+    <div class="flex items-baseline gap-2">
+      <span class="font-display font-semibold text-[14px] text-text truncate"><%= author_name %></span>
+      <span class="text-[12px] text-text-2 shrink-0"><%= timestamp %></span>
+    </div>
+
+    <p class="text-[14px] text-text leading-relaxed mt-0.5 break-words [&_mark]:font-medium"><%= highlighted_snippet %></p>
+  </div>
+<% end %>

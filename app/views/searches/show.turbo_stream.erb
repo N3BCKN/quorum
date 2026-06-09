@@ -1,0 +1,11 @@
+<%# Keyset "load more": append the next (older) batch to the list and refresh the
+    cursor sentinel. Only fires when a previous page reported has_more. %>
+<%= turbo_stream.append "search_results_list" do %>
+  <% @result.messages.each do |message| %>
+    <%= render SearchResultComponent.new(message: message, author_name: @result.author_names[message.id], context: @result.contexts[message.id]) %>
+  <% end %>
+<% end %>
+
+<%= turbo_stream.replace "search_cursor" do %>
+  <%= render "searches/cursor", result: @result %>
+<% end %>

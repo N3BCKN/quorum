@@ -27,12 +27,8 @@
           <div class="px-6 sm:px-8 pb-6">
             <div class="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12">
               <div class="relative shrink-0 self-start">
-                <% if @account.avatar.attached? %>
-                  <%= image_tag account_avatar_path(@account, variant: "thumb"), alt: "",
-                        class: "w-28 h-28 rounded-2xl ring-4 ring-surface object-cover" %>
-                <% else %>
-                  <span class="w-28 h-28 rounded-2xl ring-4 ring-surface bg-accent-tint text-accent font-display font-semibold text-4xl grid place-items-center"><%= initials_for(@account.account_name) %></span>
-                <% end %>
+                <%= render AvatarComponent.new(name: @account.account_name, account: @account,
+                      classes: "w-28 h-28 rounded-2xl ring-4 ring-surface bg-accent-tint text-accent font-display font-semibold text-4xl") %>
                 <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full <%= dm_status_color(@account.status) %> ring-4 ring-surface" title="<%= @account.status.to_s.capitalize %>"></span>
               </div>
               <div class="flex-1 min-w-0 sm:pb-1">

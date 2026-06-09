@@ -1,0 +1,28 @@
+<%# Frame contents for a search render: the result rows, the keyset cursor sentinel,
+    and the empty/prompt states. Replaced wholesale on each (debounced) query; the
+    cursor is re-rendered by the load-more turbo_stream. %>
+<div class="max-w-3xl mx-auto">
+  <% if result.query.blank? %>
+    <div class="min-h-[60vh] grid place-items-center">
+      <%= render EmptyStateComponent.new(
+            title: "Search your messages",
+            subtitle: "Find messages across the rooms and direct messages you have access to.",
+            glyph: "⌕") %>
+    </div>
+  <% elsif result.messages.empty? %>
+    <div class="min-h-[60vh] grid place-items-center">
+      <%= render EmptyStateComponent.new(
+            title: "No results",
+            subtitle: "No messages match “#{result.query}”.",
+            glyph: "⌕") %>
+    </div>
+  <% else %>
+    <div id="search_results_list" class="flex flex-col gap-1">
+      <% result.messages.each do |message| %>
+        <%= render SearchResultComponent.new(message: message, author_name: result.author_names[message.id], context: result.contexts[message.id]) %>
+      <% end %>
+    </div>
+
+    <%= render "searches/cursor", result: result %>
+  <% end %>
+</div>

@@ -14,12 +14,9 @@
     </span>
   <% else %>
     <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author_id) %>"
-            class="grid place-items-center w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] shrink-0 overflow-hidden t-fast hover:opacity-80 press">
-      <% if @message.author.avatar.attached? %>
-        <%= image_tag account_avatar_path(@message.author, variant: "thumb"), alt: "", class: "w-9 h-9 object-cover" %>
-      <% else %>
-        <%= initials_for(@author_name) %>
-      <% end %>
+            class="shrink-0 rounded-lg t-fast hover:opacity-80 press">
+      <%= render AvatarComponent.new(name: @author_name, account: @message.author,
+            classes: "w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px]") %>
     </button>
   <% end %>
 

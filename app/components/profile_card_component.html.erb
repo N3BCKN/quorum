@@ -2,12 +2,8 @@
   <div class="cover h-16"></div>
   <div class="px-4 pb-4 -mt-7">
     <div class="relative w-14 h-14 mb-2">
-      <% if @account.avatar.attached? %>
-        <%= image_tag account_avatar_path(@account, variant: "thumb"), alt: "",
-              class: "w-14 h-14 rounded-2xl object-cover ring-4 ring-surface" %>
-      <% else %>
-        <span class="w-14 h-14 rounded-2xl bg-accent-tint text-accent font-display font-semibold text-[18px] grid place-items-center ring-4 ring-surface"><%= initials_for(@account.account_name) %></span>
-      <% end %>
+      <%= render AvatarComponent.new(name: @account.account_name, account: @account,
+            classes: "w-14 h-14 rounded-2xl bg-accent-tint text-accent font-display font-semibold text-[18px] ring-4 ring-surface") %>
       <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full <%= helpers.dm_status_color(@account.status) %> ring-4 ring-surface" title="<%= status_label %>"></span>
     </div>
 
