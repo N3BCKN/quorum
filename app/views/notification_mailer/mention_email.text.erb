@@ -1,0 +1,10 @@
+<%= @author_name %> mentioned you in #<%= @room.name %>
+
+<%= @author_name %> mentioned you in #<%= @room.name %> (<%= @channel.name %>) on Quorum.
+<% if @preview %>
+  "<%= @preview %>"
+<% end %>
+Open in Quorum:
+<%= @url %>
+
+You're receiving this because mention emails are on. Manage this in your notification settings.

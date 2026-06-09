@@ -38,6 +38,9 @@ class MessagesController < ApplicationController
       BroadcastRoomMessageJob.perform_later(@message.id)
       # Increment unread counters at recipients (never the author) + push badges.
       FanOutUnreadJob.perform_later(@message.id)
+      # Email the OFFLINE mentioned recipients (badge only reaches the connected).
+      # 60s grace: re-checks presence at delivery, so a brief reload isn't emailed.
+      NotifyOfflineRecipientsJob.set(wait: 60.seconds).perform_later(@message.id)
       respond_to(&:turbo_stream)
     else
       respond_to do |format|

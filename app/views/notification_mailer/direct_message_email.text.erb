@@ -1,0 +1,10 @@
+New message from <%= @author_name %>
+
+<%= @author_name %> sent you a direct message on Quorum.
+<% if @preview %>
+  "<%= @preview %>"
+<% end %>
+Open in Quorum:
+<%= @url %>
+
+You're receiving this because direct-message emails are on. Manage this in your notification settings.

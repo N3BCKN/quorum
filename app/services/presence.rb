@@ -61,6 +61,19 @@ module Presence
     false
   end
 
+  # Confirmed-offline check for the gate that decides whether to email a recipient
+  # who isn't connected. Fails CLOSED, the opposite of online? (which fails OPEN
+  # because "render as offline" is the safe default for a member list): returns true
+  # ONLY when Redis confirms there is no live connection. On a Redis error we don't
+  # actually know, so we return false (not-confirmed-offline) and the caller skips
+  # the email rather than risk notifying a user who is in fact connected.
+  def offline?(account_id)
+    !with { |redis| redis.exists?(key(account_id)) }
+  rescue Redis::BaseConnectionError => e
+    Rails.logger.warn("Presence.offline? degraded (treating as not-offline): #{e.class}: #{e.message}")
+    false
+  end
+
   # Batched presence for list rendering — one pipelined round-trip, never N
   # EXISTS calls (scalability rule). Capped so the pipeline size can't be
   # amplified by a caller passing an unbounded id list. Returns the Set of online
