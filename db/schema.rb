@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_08_214755) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_09_144431) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -195,12 +195,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_08_214755) do
     t.integer "min_role"
     t.string "name", null: false
     t.integer "position", default: 0, null: false
+    t.integer "post_policy", default: 0, null: false
     t.string "slug", null: false
     t.datetime "updated_at", null: false
     t.index ["channel_id", "position"], name: "index_rooms_on_channel_id_and_position"
     t.index ["channel_id", "slug"], name: "index_rooms_on_channel_id_and_slug", unique: true
     t.index ["channel_id"], name: "index_rooms_on_channel_id"
     t.check_constraint "min_role IS NULL OR (min_role = ANY (ARRAY[0, 1, 2]))", name: "rooms_min_role_range"
+    t.check_constraint "post_policy = ANY (ARRAY[0, 1, 2])", name: "rooms_post_policy_range"
   end
 
   create_table "sessions", force: :cascade do |t|

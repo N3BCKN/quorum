@@ -85,8 +85,9 @@ class RoomsController < ApplicationController
   end
 
   def room_params
-    permitted = params.require(:room).permit(:name, :min_role)
+    permitted = params.require(:room).permit(:name, :min_role, :post_policy)
     permitted[:min_role] = nil if permitted[:min_role].blank? # blank = open room
+    permitted.delete(:post_policy) if permitted[:post_policy].blank? # blank → keep DB default/current (NOT NULL)
     permitted
   end
 end

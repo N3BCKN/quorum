@@ -7,6 +7,12 @@ class Room < ApplicationRecord
   # level. nil = open to every active member (no rank gate).
   enum :min_role, { member: 0, moderator: 1, admin: 2 }, prefix: true
 
+  # Orthogonal to min_role: gates who can POST (not who can enter). Unlike
+  # min_role these integers are NOT role levels — they're their own semantic.
+  # everyone (default) = any room member; restricted = channel leadership only
+  # (announcement room); locked = no one (closed). prefix: true → post_policy_*?.
+  enum :post_policy, { everyone: 0, restricted: 1, locked: 2 }, default: :everyone, prefix: true
+
   before_validation :generate_slug, on: :create
   before_create :assign_position, unless: -> { position.present? && position.positive? }
 

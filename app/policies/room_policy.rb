@@ -21,7 +21,30 @@ class RoomPolicy < ApplicationPolicy
   def mention_everyone?
     return false unless show?
 
-    owner? || current_membership&.admin? || current_membership&.moderator?
+    leads_channel?
+  end
+
+  # Post a NEW message. everyone → any room member; restricted → channel
+  # leadership only (announcement room); locked → no one (closed). show? is a
+  # prerequisite. Single source of truth for MessagePolicy#create? and the
+  # composer's visibility — never re-check post_policy/ranks inline.
+  def post?
+    return false unless show?
+
+    case record.post_policy
+    when "everyone"   then true
+    when "restricted" then leads_channel?
+    when "locked"     then false
+    else false
+    end
+  end
+
+  # Engage with EXISTING messages (react / edit-own / delete-own). Frozen only
+  # when the room is locked (read-only, closed discussion); everyone & restricted
+  # leave engagement untouched. Single source of truth for the MessagePolicy
+  # react?/update?/destroy? gates — never inline the locked check.
+  def engage?
+    show? && !record.post_policy_locked?
   end
 
   # Moderate messages in this room: soft-delete anyone's message. Channel
@@ -31,7 +54,7 @@ class RoomPolicy < ApplicationPolicy
   def moderate?
     return false unless show?
 
-    owner? || current_membership&.admin? || current_membership&.moderator?
+    leads_channel?
   end
 
   # Sidebar listing: rooms of THIS channel the account is allowed to enter.
@@ -68,6 +91,12 @@ class RoomPolicy < ApplicationPolicy
 
   def channel_admin?
     current_membership&.admin?
+  end
+
+  # Channel leadership: owner, admin, or moderator (never a plain member).
+  # Shared by moderate?, mention_everyone?, and post? (restricted).
+  def leads_channel?
+    owner? || current_membership&.admin? || current_membership&.moderator?
   end
 
   def manage?

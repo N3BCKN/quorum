@@ -10,6 +10,20 @@
         </span>
       <% end %>
 
+      <%# Posting mode — separate axis from min_role; shown when not "everyone". %>
+      <% unless @room.post_policy_everyone? %>
+        <span class="hidden sm:flex items-center gap-1 text-[12px] px-2 py-0.5 rounded-full bg-bg border <%= @room.post_policy_locked? ? "border-dnd/30 text-dnd" : "border-away/30 text-away" %>"
+              title="<%= @room.post_policy_locked? ? "Closed — no one can post" : "Read-only — only moderators and admins can post" %>">
+          <% if @room.post_policy_locked? %>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+            Locked
+          <% else %>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l14-6v14L3 13z"/><path d="M3 11v2"/><path d="M9 13v4a2 2 0 003.5 1.3"/></svg>
+            Read-only
+          <% end %>
+        </span>
+      <% end %>
+
       <% topbar.with_actions do %>
         <% if allowed_to?(:update?, @room) %>
           <%= link_to edit_channel_room_path(@channel, @room), class: "grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press", title: "Edit room" do %>
@@ -33,7 +47,14 @@
               current_account: current_account, viewer_can_moderate: allowed_to?(:moderate?, @room),
               has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id) %>
 
-        <%= render MessageComposerComponent.new(channel: @channel, room: @room) %>
+        <% if allowed_to?(:post?, @room) %>
+          <%= render MessageComposerComponent.new(channel: @channel, room: @room) %>
+        <% else %>
+          <%# UX layer on top of server-side enforcement (MessagePolicy#create?), not a substitute. %>
+          <div class="px-4 py-3 border-t border-border bg-surface text-[13px] text-text-2 text-center">
+            <%= @room.post_policy_locked? ? "This room is closed." : "Only moderators and admins can post here." %>
+          </div>
+        <% end %>
       </div>
 
       <%= render RoomDetailsPanelComponent.new(channel: @channel, members: @members, members_count: @members_count, rooms_count: @rooms.size) %>

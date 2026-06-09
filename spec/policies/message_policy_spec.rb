@@ -11,6 +11,9 @@ RSpec.describe MessagePolicy, type: :policy do
 
   let(:open_room) { channel.rooms.create!(name: "Open") }                  # min_role nil
   let(:mod_room)  { channel.rooms.create!(name: "Mods", min_role: :moderator) }
+  # post_policy is orthogonal to min_role: these rooms stay open to enter.
+  let(:restricted_room) { channel.rooms.create!(name: "Ann", post_policy: :restricted) }
+  let(:locked_room)     { channel.rooms.create!(name: "Closed", post_policy: :locked) }
 
   before do
     channel.memberships.create!(account: owner, display_name: "Owner", role: :admin)
@@ -51,6 +54,75 @@ RSpec.describe MessagePolicy, type: :policy do
       banned = Account.create!(email: "banned@example.com", password: "password123")
       channel.memberships.create!(account: banned, display_name: "Banned", role: :admin, status: :banned)
       expect(policy_for(banned, message_in(open_room)).apply(:create?)).to be(false)
+    end
+
+    context "in a restricted (announcement) room" do
+      it "denies a plain member posting" do
+        expect(policy_for(member, message_in(restricted_room)).apply(:create?)).to be(false)
+      end
+
+      it "allows channel leadership (moderator/admin/owner) to post" do
+        expect(policy_for(moderator, message_in(restricted_room)).apply(:create?)).to be(true)
+        expect(policy_for(admin, message_in(restricted_room)).apply(:create?)).to be(true)
+        expect(policy_for(owner, message_in(restricted_room)).apply(:create?)).to be(true)
+      end
+    end
+
+    context "in a locked (closed) room" do
+      it "denies everyone — member, moderator, admin, and owner" do
+        [ member, moderator, admin, owner ].each do |account|
+          expect(policy_for(account, message_in(locked_room)).apply(:create?)).to be(false)
+        end
+      end
+    end
+
+    context "in a conversation (DM — post_policy does not apply)" do
+      let(:participant) { Account.create!(email: "cp@example.com", password: "password123") }
+      let(:stranger)    { Account.create!(email: "cs@example.com", password: "password123") }
+      let(:conversation) do
+        convo = Conversation.create!(kind: :group)
+        convo.conversation_participants.create!(account: participant)
+        convo
+      end
+
+      def dm_message
+        message = conversation.messages.new(author: participant, body: "hi")
+        message.save!(validate: false)
+        message
+      end
+
+      it "allows a participant and denies a non-participant" do
+        expect(policy_for(participant, dm_message).apply(:create?)).to be(true)
+        expect(policy_for(stranger, dm_message).apply(:create?)).to be(false)
+      end
+    end
+  end
+
+  describe "post_policy effect on engagement (react / update / destroy)" do
+    it "react?: a member may react in restricted but NOT in locked" do
+      expect(policy_for(member, message_in(restricted_room)).apply(:react?)).to be(true)
+      expect(policy_for(member, message_in(locked_room)).apply(:react?)).to be(false)
+    end
+
+    it "update?: an author may edit own in restricted but NOT in locked" do
+      restricted_msg = message_in(restricted_room, author: member, persisted: true)
+      locked_msg     = message_in(locked_room, author: member, persisted: true)
+      expect(policy_for(member, restricted_msg).apply(:update?)).to be(true)
+      expect(policy_for(member, locked_msg).apply(:update?)).to be(false)
+    end
+
+    it "destroy?: in locked, an author CANNOT self-delete but leadership still moderates" do
+      locked_msg = message_in(locked_room, author: member, persisted: true)
+      expect(policy_for(member, locked_msg).apply(:destroy?)).to be(false)
+      expect(policy_for(moderator, locked_msg).apply(:destroy?)).to be(true)
+      expect(policy_for(admin, locked_msg).apply(:destroy?)).to be(true)
+      expect(policy_for(owner, locked_msg).apply(:destroy?)).to be(true)
+    end
+
+    it "destroy?: in restricted, author + leadership delete as usual" do
+      restricted_msg = message_in(restricted_room, author: member, persisted: true)
+      expect(policy_for(member, restricted_msg).apply(:destroy?)).to be(true)
+      expect(policy_for(moderator, restricted_msg).apply(:destroy?)).to be(true)
     end
   end
 

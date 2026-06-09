@@ -22,6 +22,18 @@
     <p class="text-[12px] text-text-2 mt-1">Restrict who can enter this room. "Open" lets every channel member in.</p>
   </div>
 
+  <div>
+    <%= f.label :post_policy, "Who can post", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+    <%= f.select :post_policy,
+          options_for_select([
+            ["Everyone with access", "everyone"],
+            ["Only moderators and admins", "restricted"],
+            ["No one — room closed", "locked"]
+          ], room.post_policy),
+          {}, class: "w-full h-10 px-3 rounded-lg bg-surface border border-border text-[14px] text-text t-fast focus:border-accent outline-none" %>
+    <p class="text-[12px] text-text-2 mt-1">Controls who can post new messages. Reading the room is unaffected.</p>
+  </div>
+
   <div class="flex items-center gap-2 pt-1">
     <%= f.submit submit_label,
           class: "h-9 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
