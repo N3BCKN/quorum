@@ -48,6 +48,29 @@
                   class: "hidden",
                   data: { composer_target: "files", action: "change->composer#filesChosen" } %>
           </label>
+
+          <%# Emoji picker — inserts emoji into the message body at the caret.
+              Separate from the R-1 reaction bar (different Stimulus controller). %>
+          <div class="relative" data-controller="composer-emoji">
+            <button type="button" title="Emoji" aria-label="Insert emoji"
+                    data-action="composer-emoji#toggle"
+                    class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-accent press">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 007 0" stroke-linecap="round"/><path d="M9 9.5h.01M15 9.5h.01" stroke-linecap="round"/></svg>
+            </button>
+
+            <div data-composer-emoji-target="panel" role="dialog" aria-label="Emoji picker"
+                 class="hidden absolute bottom-full left-0 mb-2 z-30 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-surface shadow-float overflow-hidden">
+              <div class="px-2 pt-2">
+                <input type="text" placeholder="Search emoji"
+                       data-composer-emoji-target="search"
+                       data-action="input->composer-emoji#search"
+                       class="w-full h-9 px-3 rounded-lg border border-border bg-surface-2 text-[13px] text-text placeholder:text-text-2/70 outline-none t-fast focus:border-accent">
+              </div>
+              <div data-composer-emoji-target="tabs"
+                   class="flex items-center gap-0.5 px-2 py-1.5 border-b border-border overflow-x-auto"></div>
+              <div data-composer-emoji-target="grid" class="p-2 max-h-64 overflow-y-auto"></div>
+            </div>
+          </div>
         </div>
         <button type="submit" class="flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press disabled:opacity-40">
           Send
