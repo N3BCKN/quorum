@@ -48,6 +48,16 @@
   --rail-bg: #14181c;
   --rail-glow-1: rgba(46, 139, 111, 0.1);
   --rail-glow-2: rgba(46, 139, 111, 0.05);
+  /* Channel/conversation sidebar column next to the rail (.rail-surface) — kept
+     one step lighter than the rail so the two read as one coherent dark chrome. */
+  --rail-bg-2: #1c2228;
+
+  /* Full-screen shell-less page backgrounds (.app-canvas): workspace picker,
+     sign in, sign up. A dark brand surface that follows the theme within the
+     dark family (the rail's sibling on chrome-less pages). */
+  --canvas-bg: #14181c;
+  --canvas-glow-1: rgba(46, 139, 111, 0.1);
+  --canvas-glow-2: rgba(46, 139, 111, 0.05);
 
   /* Profile cover / banner (.cover) */
   --cover-bg: #14181c;
@@ -91,6 +101,10 @@
   --rail-bg: #1c2024;
   --rail-glow-1: rgba(46, 139, 111, 0.12);
   --rail-glow-2: rgba(46, 139, 111, 0.06);
+  --rail-bg-2: #242a30;
+  --canvas-bg: #1c2024;
+  --canvas-glow-1: rgba(46, 139, 111, 0.12);
+  --canvas-glow-2: rgba(46, 139, 111, 0.06);
   --cover-bg: #1c2024;
   --cover-grad-from: #232830;
   --cover-grad-to: #1c2024;
@@ -114,6 +128,10 @@
   --rail-bg: #05080b;
   --rail-glow-1: rgba(46, 139, 111, 0.14);
   --rail-glow-2: rgba(46, 139, 111, 0.07);
+  --rail-bg-2: #11161b;
+  --canvas-bg: #05080b;
+  --canvas-glow-1: rgba(46, 139, 111, 0.14);
+  --canvas-glow-2: rgba(46, 139, 111, 0.07);
   --cover-bg: #05080b;
   --cover-grad-from: #14181c;
   --cover-grad-to: #05080b;
@@ -134,12 +152,29 @@ h1, h2, h3, h4, .font-display {
   letter-spacing: -0.03em;
 }
 
-/* Layered atmosphere for dark surfaces */
+/* Layered atmosphere for the dark nav rail */
 .ink-atmos {
   background-color: var(--rail-bg);
   background-image:
     radial-gradient(120% 80% at 0% 0%, var(--rail-glow-1), transparent 55%),
     radial-gradient(90% 60% at 100% 100%, var(--rail-glow-2), transparent 60%);
+}
+
+/* Same atmosphere, but for full-screen chrome-less pages (workspace picker,
+   sign in/up). Split from .ink-atmos so the rail and these pages can be themed
+   independently — they happen to share the dark family today. */
+.app-canvas {
+  background-color: var(--canvas-bg);
+  background-image:
+    radial-gradient(120% 80% at 0% 0%, var(--canvas-glow-1), transparent 55%),
+    radial-gradient(90% 60% at 100% 100%, var(--canvas-glow-2), transparent 60%);
+}
+
+/* The sidebar column sitting beside the rail. Tokenized so it tracks the rail
+   across themes (previously a flat bg-ink-2 that ignored the theme, which left
+   a dark rail next to a lighter sidebar in the High contrast theme). */
+.rail-surface {
+  background-color: var(--rail-bg-2);
 }
 
 /* Subtle grain overlay */
