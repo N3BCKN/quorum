@@ -36,6 +36,95 @@
   --shadow-auth: 0 24px 80px -24px rgba(0, 0, 0, 0.55);
 }
 
+/* ── Theme-able surfaces beyond the @theme tokens ────────────────────────────
+   These large surfaces (the dark rail, the profile cover, scrollbars, code
+   blocks, the DM bubble) carried hard-coded colors, so a theme that only
+   swapped @theme tokens left them unchanged and the result looked half-applied.
+   They now read from the variables below; the defaults here REPRODUCE the
+   current look exactly, and each [data-theme] block overrides them so a theme
+   reaches every surface. (`default` has no block — it uses these defaults.) */
+:root {
+  /* Left nav rail (.ink-atmos) */
+  --rail-bg: #14181c;
+  --rail-glow-1: rgba(46, 139, 111, 0.1);
+  --rail-glow-2: rgba(46, 139, 111, 0.05);
+
+  /* Profile cover / banner (.cover) */
+  --cover-bg: #14181c;
+  --cover-glow-1: rgba(46, 139, 111, 0.4);
+  --cover-glow-2: rgba(54, 163, 131, 0.25);
+  --cover-grad-from: #1c2228;
+  --cover-grad-to: #14181c;
+
+  /* Custom scrollbars (.scroll-light / .scroll-dark) */
+  --scrollbar-thumb: #d6dbdf;
+  --scrollbar-thumb-hover: #c2c9ce;
+  --scrollbar-thumb-dark: #2e3740;
+  --scrollbar-thumb-dark-hover: #3a444e;
+
+  /* Viewer's own DM bubble text (background is --color-accent, unchanged) */
+  --dm-own-text: #ffffff;
+
+  /* Fenced code block container (Rouge). The syntax token palette below stays
+     GitHub-light — fine on the light code surfaces these themes use; only the
+     block background/foreground are themed. The block border follows
+     --color-border automatically. */
+  --code-bg: #f6f8fa;
+  --code-fg: #24292f;
+}
+
+/* ── Color themes (per-device, set via `data-theme` on <html>) ───────────────
+   `default` = the @theme tokens + :root defaults above (no block, untouched).
+   Dim and High contrast are LIGHT variations: accent stays emerald, and each
+   one re-tunes the @theme tokens AND the surface variables above so the rail,
+   cover, scrollbars and code blocks stay coherent with the content. The
+   attribute is rendered server-side from the `theme` cookie (no FOUC). */
+[data-theme="dim"] {
+  --color-bg: #edeeec;
+  --color-surface: #f8f8f6;
+  --color-surface-2: #f2f3f0;
+  --color-border: #dcded9;
+  --color-text: #1b2026;
+  --color-text-2: #5b6068;
+
+  /* Softer, slightly lifted graphite — lower overall contrast, easier on eyes */
+  --rail-bg: #1c2024;
+  --rail-glow-1: rgba(46, 139, 111, 0.12);
+  --rail-glow-2: rgba(46, 139, 111, 0.06);
+  --cover-bg: #1c2024;
+  --cover-grad-from: #232830;
+  --cover-grad-to: #1c2024;
+  --scrollbar-thumb: #cdd0cb;
+  --scrollbar-thumb-hover: #bcc0ba;
+  --scrollbar-thumb-dark: #353b40;
+  --scrollbar-thumb-dark-hover: #424950;
+  --code-bg: #eef0ec;
+  --code-fg: #24292f;
+}
+
+[data-theme="contrast"] {
+  --color-bg: #eef0f2;
+  --color-surface: #ffffff;
+  --color-surface-2: #ffffff;
+  --color-border: #8b949c;
+  --color-text: #05080b;
+  --color-text-2: #2f3740;
+
+  /* Near-black rail/cover and darker scrollbars for maximum separation */
+  --rail-bg: #05080b;
+  --rail-glow-1: rgba(46, 139, 111, 0.14);
+  --rail-glow-2: rgba(46, 139, 111, 0.07);
+  --cover-bg: #05080b;
+  --cover-grad-from: #14181c;
+  --cover-grad-to: #05080b;
+  --scrollbar-thumb: #8b949c;
+  --scrollbar-thumb-hover: #6f7882;
+  --scrollbar-thumb-dark: #4a545c;
+  --scrollbar-thumb-dark-hover: #5a646c;
+  --code-bg: #f3f4f6;
+  --code-fg: #1b1f24;
+}
+
 /* ── Template atmosphere & motion (ported from index.html <style>) ── */
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
@@ -47,10 +136,10 @@ h1, h2, h3, h4, .font-display {
 
 /* Layered atmosphere for dark surfaces */
 .ink-atmos {
-  background-color: #14181c;
+  background-color: var(--rail-bg);
   background-image:
-    radial-gradient(120% 80% at 0% 0%, rgba(46, 139, 111, 0.1), transparent 55%),
-    radial-gradient(90% 60% at 100% 100%, rgba(46, 139, 111, 0.05), transparent 60%);
+    radial-gradient(120% 80% at 0% 0%, var(--rail-glow-1), transparent 55%),
+    radial-gradient(90% 60% at 100% 100%, var(--rail-glow-2), transparent 60%);
 }
 
 /* Subtle grain overlay */
@@ -65,30 +154,30 @@ h1, h2, h3, h4, .font-display {
 
 /* Profile cover gradient (ported from template profile.html <style>) */
 .cover {
-  background-color: #14181c;
+  background-color: var(--cover-bg);
   background-image:
-    radial-gradient(80% 120% at 20% 0%, rgba(46, 139, 111, 0.4), transparent 55%),
-    radial-gradient(70% 120% at 100% 0%, rgba(54, 163, 131, 0.25), transparent 60%),
-    linear-gradient(180deg, #1c2228, #14181c);
+    radial-gradient(80% 120% at 20% 0%, var(--cover-glow-1), transparent 55%),
+    radial-gradient(70% 120% at 100% 0%, var(--cover-glow-2), transparent 60%),
+    linear-gradient(180deg, var(--cover-grad-from), var(--cover-grad-to));
 }
 
 /* Custom scrollbars */
 .scroll-light::-webkit-scrollbar { width: 10px; }
 .scroll-light::-webkit-scrollbar-thumb {
-  background: #d6dbdf;
+  background: var(--scrollbar-thumb);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: content-box;
 }
-.scroll-light::-webkit-scrollbar-thumb:hover { background: #c2c9ce; background-clip: content-box; border: 3px solid transparent; }
+.scroll-light::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); background-clip: content-box; border: 3px solid transparent; }
 .scroll-dark::-webkit-scrollbar { width: 10px; }
 .scroll-dark::-webkit-scrollbar-thumb {
-  background: #2e3740;
+  background: var(--scrollbar-thumb-dark);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: content-box;
 }
-.scroll-dark::-webkit-scrollbar-thumb:hover { background: #3a444e; background-clip: content-box; border: 3px solid transparent; }
+.scroll-dark::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-dark-hover); background-clip: content-box; border: 3px solid transparent; }
 
 /* Transitions — transform/opacity/colors only, never `all` */
 .t-fast {
@@ -133,7 +222,7 @@ h1, h2, h3, h4, .font-display {
 .dm-own .dm-time { margin-left: 0; margin-right: 0.25rem; }
 .dm-own .dm-bubble {
   background-color: var(--color-accent);
-  color: #fff;
+  color: var(--dm-own-text);
   border-color: transparent;
   border-top-left-radius: 1rem;
   border-top-right-radius: 0.375rem;
@@ -233,8 +322,8 @@ h1, h2, h3, h4, .font-display {
    .highlight` — generated from Rouge::Themes::Github. Class-based (no inline
    styles), so it survives the sanitize allowlist and any CSP. ── */
 .message-prose .highlight, .message-prose .highlight .w {
-  color: #24292f;
-  background-color: #f6f8fa;
+  color: var(--code-fg);
+  background-color: var(--code-bg);
 }
 .message-prose .highlight .k, .message-prose .highlight .kd, .message-prose .highlight .kn, .message-prose .highlight .kp, .message-prose .highlight .kr, .message-prose .highlight .kt, .message-prose .highlight .kv {
   color: #cf222e;

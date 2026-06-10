@@ -26,6 +26,7 @@ Rails.application.routes.draw do
     resource :banner,        only: [ :destroy ]          # remove profile banner
     resource :password,      only: [ :show, :update ]    # set/change password
     resource :notifications, only: [ :show, :update ]    # notification toggles
+    resource :appearance,    only: [ :show, :update ]    # per-device color theme (cookie-only)
     resources :identities,   only: [ :index, :destroy ]  # connected OAuth accounts
     resources :blocked_users, only: [ :index ]           # view/unblock your block list
     # Active sessions: list own devices, revoke one, or revoke all but the current.

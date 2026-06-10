@@ -6,6 +6,7 @@ class Settings::SidebarComponent < ApplicationComponent
     { key: :password,      group: "Account",     label: "Password & security", path: :settings_password_path },
     { key: :sessions,      group: "Account",     label: "Active sessions",    path: :settings_sessions_path },
     { key: :notifications, group: "Preferences", label: "Notifications",      path: :settings_notifications_path },
+    { key: :appearance,    group: "Preferences", label: "Appearance & theme", path: :settings_appearance_path },
     { key: :identities,    group: "Preferences", label: "Connected accounts", path: :settings_identities_path },
     { key: :blocked_users, group: "Preferences", label: "Blocked users",      path: :settings_blocked_users_path }
   ].freeze

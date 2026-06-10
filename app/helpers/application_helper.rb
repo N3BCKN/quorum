@@ -1,4 +1,16 @@
 module ApplicationHelper
+  # Per-device color theme, read server-side from the `theme` cookie so the
+  # `data-theme` attribute is present on the very first paint (no FOUC). The
+  # theme_controller writes this cookie client-side on selection. Sanitised
+  # against a whitelist: the value is interpolated into an HTML attribute, and
+  # an unknown/missing cookie falls back to the untouched default look.
+  THEMES = %w[default dim contrast].freeze
+
+  def current_theme
+    theme = cookies[:theme]
+    THEMES.include?(theme) ? theme : "default"
+  end
+
   # Initials for avatar/icon tiles, e.g. "Northbridge Capital" → "NC".
   # Defined here so both plain ERB views and ViewComponents (which delegate via
   # ApplicationComponent#initials_for) share one implementation.

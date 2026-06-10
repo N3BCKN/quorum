@@ -1,0 +1,23 @@
+<div class="grid grid-cols-3 gap-3">
+  <% themes.each do |theme| %>
+    <label class="cursor-pointer">
+      <input type="radio" name="theme" value="<%= theme[:key] %>" class="sr-only"
+             <%= "checked" if active?(theme[:key]) %>
+             data-action="change->theme#select" data-theme-theme-param="<%= theme[:key] %>" />
+      <div data-theme-target="card" data-theme-name="<%= theme[:key] %>" class="<%= card_classes(theme[:key]) %>">
+        <% case theme[:key] %>
+        <% when "default" %>
+          <div class="h-16 flex"><div class="w-1/3 bg-ink"></div><div class="flex-1 bg-white"></div></div>
+        <% when "dim" %>
+          <div class="h-16 flex"><div class="w-1/3 bg-[#1c2024]"></div><div class="flex-1 bg-[#edeeec] p-2"><div class="h-full rounded-[3px] bg-[#f8f8f6] border border-[#dcded9]"></div></div></div>
+        <% when "contrast" %>
+          <div class="h-16 flex"><div class="w-1/3 bg-[#05080b]"></div><div class="flex-1 bg-[#eef0f2] p-2"><div class="h-full rounded-[3px] bg-white border border-[#8b949c]"></div></div></div>
+        <% end %>
+        <div class="px-3 py-2 text-[13px] flex items-center justify-between gap-2">
+          <span data-role="label" class="<%= label_classes(theme[:key]) %>"><%= theme[:label] %></span>
+          <svg data-role="check" class="w-4 h-4 shrink-0 text-accent <%= "hidden" unless active?(theme[:key]) %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+        </div>
+      </div>
+    </label>
+  <% end %>
+</div>

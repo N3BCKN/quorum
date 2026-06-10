@@ -1,0 +1,26 @@
+<% content_for :settings_title, "Appearance" %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <h3 class="font-display font-semibold text-[15px] text-text">Appearance</h3>
+  <p class="text-[13.5px] text-text-2 mt-0.5 mb-5">Customize how Quorum looks on this device.</p>
+
+  <%# Clicking a card previews the theme live (theme_controller); the change is
+      only persisted when this form is submitted. turbo:false forces a full
+      reload so the server re-renders <html data-theme> from the saved cookie. %>
+  <%= form_with url: settings_appearance_path, method: :patch,
+        data: { controller: "theme", theme_saved_value: current_theme,
+                action: "submit->theme#markSaving", turbo: false } do %>
+    <%= render Settings::ThemePickerComponent.new(active: current_theme) %>
+
+    <p data-theme-target="hint" class="hidden text-[12.5px] text-text-2 mt-3">
+      Preview only — click <strong class="font-semibold text-text">Save changes</strong> to keep this theme on this device.
+    </p>
+
+    <div class="mt-5 flex items-center gap-3">
+      <button type="submit" class="h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer">
+        Save changes
+      </button>
+      <span class="text-[12.5px] text-text-2">This preference is saved on this device only.</span>
+    </div>
+  <% end %>
+</section>
