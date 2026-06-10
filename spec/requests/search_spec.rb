@@ -31,8 +31,37 @@ RSpec.describe "Search", type: :request do
     sign_in(me)
     get search_path, params: { q: "needle" }
 
-    expect(response.body).to include("message_#{visible.id}")
-    expect(response.body).not_to include("message_#{hidden.id}")
+    # Result rows deep-link to the message via ?message_id=<id> (jump-to-message).
+    expect(response.body).to include("message_id=#{visible.id}")
+    expect(response.body).not_to include("message_id=#{hidden.id}")
+  end
+
+  it "narrows to the scoped room and excludes hits from another accessible room" do
+    mine = Channel.create!(name: "Mine", owner: me)
+    mine.memberships.create!(account: me, display_name: "Me Here", role: :member)
+    here  = mine.rooms.create!(name: "here")
+    there = mine.rooms.create!(name: "there")
+    in_scope     = here.messages.create!(author: me, body: "needle alpha")
+    out_of_scope = there.messages.create!(author: me, body: "needle beta")
+
+    sign_in(me)
+    get search_path, params: { q: "needle", scope: "room", room_id: here.id }
+
+    expect(response.body).to include("message_id=#{in_scope.id}")
+    expect(response.body).not_to include("message_id=#{out_of_scope.id}")
+  end
+
+  it "does not leak content when scoped to a room the account can't access" do
+    theirs = Channel.create!(name: "Theirs", owner: other)
+    theirs.memberships.create!(account: other, display_name: "Other", role: :member)
+    room = theirs.rooms.create!(name: "secret")
+    hidden = room.messages.create!(author: other, body: "needle gamma")
+
+    sign_in(me)
+    get search_path, params: { q: "needle", scope: "room", room_id: room.id }
+
+    expect(response.body).not_to include("message_id=#{hidden.id}")
+    expect(response.body).not_to include("secret")
   end
 
   it "rate-limits past the per-minute cap" do

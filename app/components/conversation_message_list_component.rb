@@ -7,8 +7,11 @@
 class ConversationMessageListComponent < ApplicationComponent
   # `mentioned_accounts` maps message_id -> { account_name.downcase => account_id } for
   # highlighting + the clickable hovercard, resolved once by the page service (no N+1).
+  # `anchor_dom_id` / `has_newer`: set when deep-linking to a message in history
+  # (search result). The container exposes the anchor to the messages Stimulus
+  # controller (scroll + flash); `has_newer` drives the "Jump to latest" pill.
   def initialize(conversation:, messages:, author_names:, has_more:, before_time:, before_id:, current_account:,
-                 reactor_names: {}, mentioned_accounts: {})
+                 reactor_names: {}, mentioned_accounts: {}, anchor_dom_id: nil, has_newer: false)
     @conversation = conversation
     @messages = messages
     @author_names = author_names
@@ -18,6 +21,8 @@ class ConversationMessageListComponent < ApplicationComponent
     @current_account = current_account
     @reactor_names = reactor_names
     @mentioned_accounts = mentioned_accounts
+    @anchor_dom_id = anchor_dom_id
+    @has_newer = has_newer
   end
 
   def display_name_for(message)

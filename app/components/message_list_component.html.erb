@@ -3,6 +3,7 @@
      data-room-channel-room-id-value="<%= @room.id %>"
      data-viewer-id="<%= @current_account.id %>"
      data-viewer-can-moderate="<%= @viewer_can_moderate %>"
+     data-anchor-id="<%= @anchor_dom_id %>"
      class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-8">
   <%= render "messages/cursor", room: @room, has_more: @has_more, before_time: @before_time, before_id: @before_id %>
 
@@ -17,4 +18,15 @@
       <% end %>
     <% end %>
   </div>
+
+  <% if @has_newer %>
+    <%# Deep-linked into history: the present is further down. Floating return-to-latest. %>
+    <div class="sticky bottom-3 flex justify-center pointer-events-none z-10">
+      <%= link_to channel_room_path(@room.channel, @room),
+            class: "pointer-events-auto inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-surface border border-border shadow-card text-[12.5px] font-medium text-text-2 t-fast hover:text-text hover:border-accent press" do %>
+        Jump to latest
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+      <% end %>
+    </div>
+  <% end %>
 </div>

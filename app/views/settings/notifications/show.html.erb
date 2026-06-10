@@ -1,8 +1,12 @@
 <% content_for :settings_title, "Notifications" %>
 
 <section class="rounded-2xl bg-surface border border-border shadow-card p-6">
-  <h3 class="font-display font-semibold text-[15px] text-text">Notifications</h3>
-  <p class="text-[13.5px] text-text-2 mt-0.5 mb-2">Choose what you'd like to be notified about.</p>
+  <h3 class="font-display font-semibold text-[15px] text-text">Email notifications</h3>
+  <p class="text-[13.5px] text-text-2 mt-0.5 mb-2">
+    These control <strong class="font-semibold text-text">email</strong> only — when we send you a message
+    summary by email while you're offline. In-app notifications (the unread badge) are always on and aren't
+    affected by these settings.
+  </p>
 
   <%= form_with model: @account, url: settings_notifications_path, method: :patch do |f| %>
     <div class="divide-y divide-border">
@@ -12,12 +16,6 @@
       <%= render ToggleComponent.new(form: f, scope: "notification_preferences", key: "mentions",
             title: "Mentions & keywords", description: "Email me when someone @mentions me and I'm offline",
             checked: @account.notification_pref?(:mentions)) %>
-      <%= render ToggleComponent.new(form: f, scope: "notification_preferences", key: "channel_activity",
-            title: "Channel activity", description: "All new messages in channels I follow",
-            checked: @account.notification_pref?(:channel_activity)) %>
-      <%= render ToggleComponent.new(form: f, scope: "notification_preferences", key: "email_digest",
-            title: "Email digest", description: "A daily summary delivered each morning",
-            checked: @account.notification_pref?(:email_digest)) %>
     </div>
 
     <div class="pt-5">

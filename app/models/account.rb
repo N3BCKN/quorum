@@ -4,14 +4,15 @@ class Account < ApplicationRecord
   AVATAR_ALLOWED_TYPES = %w[image/png image/jpeg image/gif image/webp].freeze
   AVATAR_MAX_BYTES = 5.megabytes
 
-  # User-set notification toggles persisted in the notification_preferences jsonb.
-  # Defaults: most channels on, channel-activity firehose off.
-  NOTIFICATION_KEYS = %w[direct_messages mentions channel_activity email_digest].freeze
+  # User-set EMAIL notification toggles persisted in the notification_preferences
+  # jsonb. Only the keys with a real delivery path are exposed: NotifyOfflineRecipientsJob
+  # reads :direct_messages and :mentions. (The in-app unread badge is independent and
+  # always on — it reads no preference.) Keys without a backend are intentionally NOT
+  # listed here, so they can never be saved as a working preference.
+  NOTIFICATION_KEYS = %w[direct_messages mentions].freeze
   NOTIFICATION_DEFAULTS = {
     "direct_messages" => true,
-    "mentions" => true,
-    "channel_activity" => false,
-    "email_digest" => true
+    "mentions" => true
   }.freeze
 
   # validations: false — OAuth-only accounts legitimately have no password.

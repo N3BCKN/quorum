@@ -6,6 +6,9 @@
     <div data-search-target="sentinel"
          data-url="<%= search_path %>"
          data-query="<%= result.query %>"
+         data-scope="<%= params[:scope] %>"
+         data-room-id="<%= params[:room_id] %>"
+         data-conversation-id="<%= params[:conversation_id] %>"
          data-before-time="<%= result.before_time.iso8601(6) %>"
          data-before-id="<%= result.before_id %>"
          class="py-4 text-center text-[12px] text-text-2">

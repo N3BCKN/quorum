@@ -30,6 +30,39 @@ RSpec.describe RoomMessagePage, type: :service do
     expect(page.before_id).to eq(page.messages.first.id)
   end
 
+  describe "around_id (deep link into history)" do
+    it "loads the window ending at the target (target is newest in the page) with older context" do
+      messages = Array.new(10) { |i| room.messages.create!(author: author, body: "msg #{i}") }
+      target = messages[3]
+
+      page = described_class.new(room: room, around_id: target.id).call
+
+      expect(page.messages.last).to eq(target)                 # target sits at the bottom
+      expect(page.messages).to include(messages[2], messages[1]) # older context loaded
+      expect(page.messages).not_to include(messages[4], messages[9]) # newer NOT in window
+      expect(page.anchor_dom_id).to eq("message_#{target.id}")
+    end
+
+    it "reports has_newer when newer messages exist past the anchor, false at the newest" do
+      messages = Array.new(5) { |i| room.messages.create!(author: author, body: "msg #{i}") }
+
+      expect(described_class.new(room: room, around_id: messages[1].id).call.has_newer).to be(true)
+      expect(described_class.new(room: room, around_id: messages.last.id).call.has_newer).to be(false)
+    end
+
+    it "falls back to the newest window when the id is unknown or not in this room" do
+      other_room = channel.rooms.create!(name: "Other")
+      foreign = other_room.messages.create!(author: author, body: "elsewhere")
+      mine = room.messages.create!(author: author, body: "here")
+
+      page = described_class.new(room: room, around_id: foreign.id).call
+
+      expect(page.anchor_dom_id).to be_nil
+      expect(page.has_newer).to be(false)
+      expect(page.messages).to eq([ mine ])
+    end
+  end
+
   it "resolves author names from Membership#display_name, not Account#account_name" do
     author.update!(account_name: "globalhandle")
     message = room.messages.create!(author: author, body: "hi")

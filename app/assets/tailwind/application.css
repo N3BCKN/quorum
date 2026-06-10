@@ -108,6 +108,17 @@ h1, h2, h3, h4, .font-display {
 }
 .rise { animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
+/* Deep-link flash: briefly highlight the message a search result jumped to.
+   Added/removed at runtime by messages_controller (2s, matches the animation). */
+@keyframes message-flash {
+  0% { background-color: var(--color-accent-tint); }
+  100% { background-color: transparent; }
+}
+.message-flash {
+  animation: message-flash 2s ease-out;
+  border-radius: 0.75rem;
+}
+
 /* Dragging state for room reorder */
 .room-dragging { opacity: 0.4; }
 

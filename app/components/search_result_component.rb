@@ -21,16 +21,17 @@ class SearchResultComponent < ApplicationComponent
     @message.created_at.strftime("%b %-d, %Y · %l:%M %p").squeeze(" ")
   end
 
-  # Deep link to the message: the room/conversation it lives in, anchored to the
-  # message row's dom_id. The anchor resolves when the target is in the newest-50
-  # window; otherwise it lands at the room/conversation.
+  # Deep link to the message: the room/conversation it lives in, with `message_id`
+  # so the page loads the window ENDING at this message (RoomMessagePage/
+  # ConversationMessagePage `around_id`) and the timeline scrolls to + flashes it —
+  # wherever it sits in history, not just within the newest-50 window.
   def message_path
     target = @context&.target
     case target
     when Room
-      helpers.channel_room_path(target.channel, target, anchor: dom_id(@message))
+      helpers.channel_room_path(target.channel, target, message_id: @message.id)
     when Conversation
-      helpers.conversation_path(target, anchor: dom_id(@message))
+      helpers.conversation_path(target, message_id: @message.id)
     end
   end
 

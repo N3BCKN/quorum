@@ -1,0 +1,61 @@
+<%# Shared search surface — used both by the standalone /search page and by the
+    in-context search modal. Holds the live-as-you-type form (which navigates the
+    "search_results" Turbo Frame), an optional scope toggle ("This room/conversation"
+    vs "Everywhere"), and the results frame itself.
+
+    Locals:
+      result:      MessageSearch::Result (may be the blank/empty result)
+      scope_type:  nil | "room" | "conversation" — the active scope kind; when
+                   present a scope toggle is shown (its value also IS the location
+                   the search was opened from, so the hidden id below is correct)
+      scope_record: the active Room/Conversation (or nil for a global search) %>
+<% scoped     = scope_record.present? %>
+<% this_label = scope_type == "conversation" ? "This conversation" : "This room" %>
+<% summary =
+     case scope_record
+     when Room
+       "Searching in ##{scope_record.channel.name} › #{scope_record.name}"
+     when Conversation
+       "Searching in #{scope_record.title_for(current_account)}"
+     else
+       "Searching everywhere you can access"
+     end %>
+
+<div class="flex flex-col min-h-0" data-controller="search">
+  <%# Live-as-you-type: debounced requestSubmit navigates the results frame. The
+      form sits OUTSIDE the frame so the input + scope toggle keep their state. %>
+  <%= form_with url: search_path, method: :get,
+        data: { turbo_frame: "search_results", search_target: "form", action: "input->search#input" } do |f| %>
+    <% if scoped %>
+      <%= hidden_field_tag (scope_type == "conversation" ? :conversation_id : :room_id), scope_record.id %>
+    <% end %>
+
+    <div class="flex items-center gap-2 h-10 px-3 rounded-lg bg-bg border border-border t-fast focus-within:border-accent focus-within:bg-surface">
+      <svg class="w-4 h-4 text-text-2 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+      <%= f.search_field :q, value: result.query, autofocus: true, autocomplete: "off",
+            placeholder: "Search messages…", "aria-label": "Search messages",
+            class: "bg-transparent text-[14px] text-text placeholder:text-text-2 w-full outline-none" %>
+    </div>
+
+    <% if scoped %>
+      <%# Scope toggle — segmented control. Re-submits on change so flipping scope
+          re-runs the query immediately. Default = the room/DM you opened from. %>
+      <div class="flex items-center gap-1 mt-2.5 p-0.5 rounded-lg bg-bg border border-border w-fit" role="radiogroup" aria-label="Search scope">
+        <label class="relative cursor-pointer">
+          <%= radio_button_tag :scope, scope_type, true, class: "peer sr-only", data: { action: "change->search#input" } %>
+          <span class="grid place-items-center h-7 px-3 rounded-md text-[12.5px] font-medium text-text-2 t-fast peer-checked:bg-surface peer-checked:text-text peer-checked:shadow-card"><%= this_label %></span>
+        </label>
+        <label class="relative cursor-pointer">
+          <%= radio_button_tag :scope, "everywhere", false, class: "peer sr-only", data: { action: "change->search#input" } %>
+          <span class="grid place-items-center h-7 px-3 rounded-md text-[12.5px] font-medium text-text-2 t-fast peer-checked:bg-surface peer-checked:text-text peer-checked:shadow-card">Everywhere</span>
+        </label>
+      </div>
+    <% end %>
+  <% end %>
+
+  <div class="flex-1 min-h-0 overflow-y-auto scroll-light pt-4">
+    <%= turbo_frame_tag "search_results" do %>
+      <%= render "searches/results", result: result, scope_summary: summary %>
+    <% end %>
+  </div>
+</div>

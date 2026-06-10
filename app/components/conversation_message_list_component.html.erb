@@ -3,6 +3,7 @@
      data-conversation-channel-conversation-id-value="<%= @conversation.id %>"
      data-dm-viewer="<%= @current_account.id %>"
      data-viewer-id="<%= @current_account.id %>"
+     data-anchor-id="<%= @anchor_dom_id %>"
      class="flex-1 overflow-y-auto scroll-light px-4 sm:px-6 py-5">
   <div class="max-w-4xl w-full mx-auto">
     <%= render "conversation_messages/cursor", conversation: @conversation, has_more: @has_more, before_time: @before_time, before_id: @before_id %>
@@ -26,4 +27,15 @@
       <% end %>
     </div>
   </div>
+
+  <% if @has_newer %>
+    <%# Deep-linked into DM history: the present is further down. Return-to-latest. %>
+    <div class="sticky bottom-3 flex justify-center pointer-events-none z-10">
+      <%= link_to conversation_path(@conversation),
+            class: "pointer-events-auto inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-surface border border-border shadow-card text-[12.5px] font-medium text-text-2 t-fast hover:text-text hover:border-accent press" do %>
+        Jump to latest
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+      <% end %>
+    </div>
+  <% end %>
 </div>

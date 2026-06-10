@@ -14,8 +14,12 @@ class MessageListComponent < ApplicationComponent
   # message_actions_controller can reveal the Delete control on others' messages
   # for a channel moderator/admin/owner (RoomPolicy#moderate?, resolved once by the
   # caller). Cosmetic only — MessagePolicy still gates the DELETE server-side.
+  # `anchor_dom_id` / `has_newer`: set when deep-linking to a message in history.
+  # The container exposes the anchor to the messages Stimulus controller (scroll +
+  # flash), and `has_newer` drives the "Jump to latest" pill back to the present.
   def initialize(messages:, room:, author_names:, has_more:, before_time:, before_id:, current_account:,
-                 reactor_names: {}, mentioned_accounts: {}, viewer_can_moderate: false)
+                 reactor_names: {}, mentioned_accounts: {}, viewer_can_moderate: false,
+                 anchor_dom_id: nil, has_newer: false)
     @messages = messages
     @room = room
     @author_names = author_names
@@ -26,6 +30,8 @@ class MessageListComponent < ApplicationComponent
     @reactor_names = reactor_names
     @mentioned_accounts = mentioned_accounts
     @viewer_can_moderate = viewer_can_moderate
+    @anchor_dom_id = anchor_dom_id
+    @has_newer = has_newer
   end
 
   def display_name_for(message)

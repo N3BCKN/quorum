@@ -84,6 +84,13 @@ class Message < ApplicationRecord
     where("(messages.created_at, messages.id) < (?, ?)", time, id)
   }
 
+  # Symmetric forward keyset — used to detect that newer messages exist past an
+  # anchor (the "Jump to latest" affordance when deep-linking into history); not a
+  # forward-pagination path. Hits the same (..., created_at, id) composite index.
+  scope :after_cursor, ->(time, id) {
+    where("(messages.created_at, messages.id) > (?, ?)", time, id)
+  }
+
   # The set of messages an Account is allowed to READ — the access boundary for
   # search, reproducing MessageRecipients/RoomPolicy#show? in one SQL round-trip
   # (subqueries, not a Ruby id list). This is a SECURITY primitive: search must

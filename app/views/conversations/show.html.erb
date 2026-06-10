@@ -32,13 +32,17 @@
           <div class="flex items-center gap-3 min-w-0"><%= identity %></div>
         <% end %>
       </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <%= render "searches/modal", scope_type: "conversation", scope_record: @conversation %>
+      </div>
     </header>
 
     <%= render ConversationMessageListComponent.new(
           conversation: @conversation, messages: @page.messages, author_names: @page.author_names,
           reactor_names: @page.reactor_names, mentioned_accounts: @page.mentioned_accounts,
           has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id,
-          current_account: current_account) %>
+          current_account: current_account, anchor_dom_id: @page.anchor_dom_id, has_newer: @page.has_newer) %>
 
     <%= render ConversationComposerComponent.new(conversation: @conversation, placeholder: "Message #{title}") %>
   </main>

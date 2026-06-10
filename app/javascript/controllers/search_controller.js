@@ -49,6 +49,10 @@ export default class extends Controller {
     url.searchParams.set("q", el.dataset.query)
     url.searchParams.set("before_time", el.dataset.beforeTime)
     url.searchParams.set("before_id", el.dataset.beforeId)
+    // Keep the next page inside the active scope (this room/conversation vs everywhere).
+    if (el.dataset.scope) url.searchParams.set("scope", el.dataset.scope)
+    if (el.dataset.roomId) url.searchParams.set("room_id", el.dataset.roomId)
+    if (el.dataset.conversationId) url.searchParams.set("conversation_id", el.dataset.conversationId)
 
     try {
       const response = await fetch(url, {

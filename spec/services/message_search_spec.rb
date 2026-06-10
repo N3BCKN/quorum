@@ -81,6 +81,32 @@ RSpec.describe MessageSearch, type: :service do
     end
   end
 
+  describe "scope (this room / conversation)" do
+    it "returns only hits from the scoped room, not other accessible rooms" do
+      channel.memberships.create!(account: me, display_name: "Me Here", role: :member)
+      here  = channel.rooms.create!(name: "here")
+      there = channel.rooms.create!(name: "there")
+      in_scope     = here.messages.create!(author: me, body: "alpha bravo")
+      out_of_scope = there.messages.create!(author: me, body: "alpha charlie")
+
+      results = described_class.new(account: me, query: "alpha", scope: here).call.messages
+
+      expect(results).to include(in_scope)
+      expect(results).not_to include(out_of_scope)
+    end
+
+    it "still respects the access boundary when scoped to an inaccessible room" do
+      # `me` is NOT a member of this channel; even an explicit room scope can't widen.
+      channel.memberships.create!(account: other, display_name: "Other", role: :member)
+      forbidden = channel.rooms.create!(name: "secret")
+      forbidden.messages.create!(author: other, body: "alpha bravo")
+
+      results = described_class.new(account: me, query: "alpha", scope: forbidden).call.messages
+
+      expect(results).to be_empty
+    end
+  end
+
   describe "filtering" do
     it "excludes soft-deleted messages even when accessible and matching" do
       channel.memberships.create!(account: me, display_name: "Me Here", role: :member)

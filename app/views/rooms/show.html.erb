@@ -3,6 +3,10 @@
 <%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account, current_room: @room, unread: @unread) do %>
   <main class="flex-1 min-w-0 flex flex-col bg-bg">
     <%= render ShellTopbarComponent.new(title: @room.name) do |topbar| %>
+      <% topbar.with_search do %>
+        <%= render "searches/modal", scope_type: "room", scope_record: @room %>
+      <% end %>
+
       <% if @room.min_role.present? %>
         <span class="hidden sm:flex items-center gap-1 text-[12px] text-text-2 px-2 py-0.5 rounded-full bg-bg border border-border capitalize" title="Restricted to <%= @room.min_role %> and above">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
@@ -45,7 +49,8 @@
               messages: @page.messages, room: @room, author_names: @page.author_names,
               reactor_names: @page.reactor_names, mentioned_accounts: @page.mentioned_accounts,
               current_account: current_account, viewer_can_moderate: allowed_to?(:moderate?, @room),
-              has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id) %>
+              has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id,
+              anchor_dom_id: @page.anchor_dom_id, has_newer: @page.has_newer) %>
 
         <% if allowed_to?(:post?, @room) %>
           <%= render MessageComposerComponent.new(channel: @channel, room: @room) %>

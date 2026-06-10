@@ -1,0 +1,33 @@
+<%# In-context search: a magnifying-glass trigger plus a native <dialog> that
+    overlays the current room/DM (so you never leave the view). The dialog reuses
+    the shared search panel, pre-scoped to where it was opened from.
+
+    Locals:
+      scope_type:   "room" | "conversation" — the location you're searching from
+      scope_record: the Room/Conversation that location resolves to %>
+<div data-controller="search-modal">
+  <button type="button" data-action="search-modal#open"
+          class="flex items-center gap-2 h-9 px-2.5 md:px-3 md:w-[220px] rounded-lg bg-bg border border-border text-text-2 t-fast hover:border-accent hover:text-text press"
+          title="Search messages" aria-label="Search messages">
+    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+    <span class="hidden md:inline text-[13px] truncate">Search messages…</span>
+  </button>
+
+  <dialog data-search-modal-target="dialog" data-action="click->search-modal#backdrop"
+          class="m-auto w-[92vw] max-w-2xl bg-transparent backdrop:bg-ink/50 backdrop:backdrop-blur-sm">
+    <div class="rounded-2xl bg-surface border border-border shadow-card overflow-hidden flex flex-col max-h-[80vh]">
+      <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-1">
+        <h2 class="font-display font-semibold text-[15px] text-text">Search messages</h2>
+        <button type="button" data-action="search-modal#close"
+                class="grid place-items-center w-8 h-8 -mr-1.5 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press" title="Close" aria-label="Close search">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="px-5 pb-5 pt-2 flex-1 min-h-0 flex flex-col">
+        <%= render "searches/panel",
+              result: MessageSearch.new(account: current_account, query: "", scope: scope_record).call,
+              scope_type: scope_type, scope_record: scope_record %>
+      </div>
+    </div>
+  </dialog>
+</div>

@@ -28,9 +28,13 @@ class MessageSearch
   Result = Struct.new(:messages, :has_more, :before_time, :before_id,
                       :author_names, :contexts, :query, keyword_init: true)
 
-  def initialize(account:, query:, before_time: nil, before_id: nil)
+  # `scope` optionally narrows results to a single Room or Conversation (the
+  # "this room/conversation" search). It is applied ON TOP of searchable_by, so it
+  # can only ever shrink the result set — never widen it past the access boundary.
+  def initialize(account:, query:, scope: nil, before_time: nil, before_id: nil)
     @account = account
     @query = query.to_s.strip
+    @scope = scope
     @before_time = before_time
     @before_id = before_id
   end
@@ -80,8 +84,19 @@ class MessageSearch
                    .where("messages.body_tsv @@ websearch_to_tsquery('simple', :q)", q: @query)
                    .select("messages.*", headline_select)
                    .order(created_at: :desc, id: :desc)
+    scope = scope_filter(scope)
     scope = scope.before_cursor(before_time_value, @before_id) if cursor?
     scope
+  end
+
+  # Optional "this room / this conversation" narrowing, layered AFTER searchable_by
+  # — purely additive, never widens past the access boundary.
+  def scope_filter(rel)
+    case @scope
+    when Room         then rel.where(messageable_type: "Room", messageable_id: @scope.id)
+    when Conversation then rel.where(messageable_type: "Conversation", messageable_id: @scope.id)
+    else rel
+    end
   end
 
   def headline_select

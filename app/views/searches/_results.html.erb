@@ -1,7 +1,16 @@
-<%# Frame contents for a search render: the result rows, the keyset cursor sentinel,
-    and the empty/prompt states. Replaced wholesale on each (debounced) query; the
-    cursor is re-rendered by the load-more turbo_stream. %>
+<%# Frame contents for a search render: an active-scope summary, the result rows,
+    the keyset cursor sentinel, and the empty/prompt states. Replaced wholesale on
+    each (debounced) query; the cursor is re-rendered by the load-more turbo_stream.
+    scope_summary: human label of what is being searched (which room/DM, or global). %>
+<% scope_summary = local_assigns.fetch(:scope_summary, nil) %>
 <div class="max-w-3xl mx-auto">
+  <% if scope_summary.present? %>
+    <div class="flex items-center gap-1.5 mb-3 text-[12px] text-text-2">
+      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+      <span class="truncate"><%= scope_summary %></span>
+    </div>
+  <% end %>
+
   <% if result.query.blank? %>
     <div class="min-h-[60vh] grid place-items-center">
       <%= render EmptyStateComponent.new(

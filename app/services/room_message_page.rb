@@ -6,13 +6,18 @@
 class RoomMessagePage
   PAGE_SIZE = 50
 
-  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, :reactor_names,
-                      :mentioned_accounts, keyword_init: true)
+  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :anchor_dom_id, :has_newer,
+                      :author_names, :reactor_names, :mentioned_accounts, keyword_init: true)
 
-  def initialize(room:, before_time: nil, before_id: nil)
+  # `around_id` (optional): load the window ENDING at that message (the target is
+  # the newest row in the page, older context below it) so a deep link lands ON it.
+  # Older history still loads on scroll-up; `has_newer` flags that newer messages
+  # exist past the anchor (drives the "Jump to latest" affordance).
+  def initialize(room:, before_time: nil, before_id: nil, around_id: nil)
     @room = room
     @before_time = before_time
     @before_id = before_id
+    @around_id = around_id
   end
 
   def call
@@ -20,16 +25,8 @@ class RoomMessagePage
     # so we DON'T filter with `kept` here — MessageComponent renders the tombstone
     # for any message with deleted_at set. Keyset on (created_at, id) is unaffected
     # by deletions, so pagination stays consistent.
-    # Preload :reactions so the reaction bar counts/groups in memory (no COUNT(*)
-    # per message). Reactor display names are resolved separately in one query
-    # (reactor_names) — rooms show the per-channel name, which isn't on Account.
-    scope = @room.messages
-                 .includes(:reactions, author: { avatar_attachment: :blob }, mentions: :account)
-                 .with_attached_images.with_attached_voice_note
-                 .order(created_at: :desc, id: :desc)
-    scope = scope.before_cursor(before_time_value, @before_id) if cursor?
-
-    rows = scope.limit(PAGE_SIZE + 1).to_a
+    target = @room.messages.find_by(id: @around_id) if @around_id.present?
+    rows = page_rows(target)
     has_more = rows.size > PAGE_SIZE
     messages = rows.first(PAGE_SIZE).reverse # ascending for display
     oldest = messages.first
@@ -39,6 +36,8 @@ class RoomMessagePage
       has_more: has_more,
       before_time: oldest&.created_at,
       before_id: oldest&.id,
+      anchor_dom_id: (target && "message_#{target.id}"),
+      has_newer: (target ? @room.messages.after_cursor(target.created_at, target.id).exists? : false),
       author_names: author_names(messages),
       reactor_names: reactor_names(messages),
       mentioned_accounts: mentioned_accounts(messages)
@@ -46,6 +45,27 @@ class RoomMessagePage
   end
 
   private
+
+  # Newest-first window of PAGE_SIZE+1 rows. Three modes: anchored (<= target, so the
+  # target is the newest in the page), older-page (keyset cursor), or first paint.
+  # Preload :reactions so the reaction bar counts/groups in memory (no COUNT(*) per
+  # message). Reactor display names are resolved separately in one query — rooms show
+  # the per-channel name, which isn't on Account.
+  def page_rows(target)
+    scope = @room.messages
+                 .includes(:reactions, author: { avatar_attachment: :blob }, mentions: :account)
+                 .with_attached_images.with_attached_voice_note
+                 .order(created_at: :desc, id: :desc)
+    scope =
+      if target
+        scope.where("(messages.created_at, messages.id) <= (?, ?)", target.created_at, target.id)
+      elsif cursor?
+        scope.before_cursor(before_time_value, @before_id)
+      else
+        scope
+      end
+    scope.limit(PAGE_SIZE + 1).to_a
+  end
 
   def cursor?
     @before_time.present? && @before_id.present?

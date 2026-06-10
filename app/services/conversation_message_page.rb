@@ -6,29 +6,24 @@
 class ConversationMessagePage
   PAGE_SIZE = 50
 
-  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :author_names, :reactor_names,
-                      :mentioned_accounts, keyword_init: true)
+  Result = Struct.new(:messages, :has_more, :before_time, :before_id, :anchor_dom_id, :has_newer,
+                      :author_names, :reactor_names, :mentioned_accounts, keyword_init: true)
 
-  def initialize(conversation:, before_time: nil, before_id: nil)
+  # `around_id` (optional): load the window ENDING at that message (target is the
+  # newest row, older context below) so a deep link lands ON it. Mirrors
+  # RoomMessagePage — see its comments.
+  def initialize(conversation:, before_time: nil, before_id: nil, around_id: nil)
     @conversation = conversation
     @before_time = before_time
     @before_id = before_id
+    @around_id = around_id
   end
 
   def call
     # Soft-deleted messages stay as tombstones (no `kept` filter); keyset on
     # (created_at, id) is unaffected by deletions.
-    # Preload reactions (with their accounts) so counts/groups and the reactor
-    # tooltip resolve in memory — DM reactor names are the global account_name,
-    # available straight off the preloaded accounts (no extra query, no N+1).
-    scope = @conversation.messages
-                         .includes(author: { avatar_attachment: :blob }, reactions: :account,
-                                   mentions: :account)
-                         .with_attached_images.with_attached_voice_note
-                         .order(created_at: :desc, id: :desc)
-    scope = scope.before_cursor(before_time_value, @before_id) if cursor?
-
-    rows = scope.limit(PAGE_SIZE + 1).to_a
+    target = @conversation.messages.find_by(id: @around_id) if @around_id.present?
+    rows = page_rows(target)
     has_more = rows.size > PAGE_SIZE
     messages = rows.first(PAGE_SIZE).reverse # ascending for display
     oldest = messages.first
@@ -38,6 +33,8 @@ class ConversationMessagePage
       has_more: has_more,
       before_time: oldest&.created_at,
       before_id: oldest&.id,
+      anchor_dom_id: (target && "message_#{target.id}"),
+      has_newer: (target ? @conversation.messages.after_cursor(target.created_at, target.id).exists? : false),
       author_names: author_names(messages),
       reactor_names: reactor_names(messages),
       mentioned_accounts: mentioned_accounts(messages)
@@ -45,6 +42,27 @@ class ConversationMessagePage
   end
 
   private
+
+  # Newest-first window of PAGE_SIZE+1 rows: anchored (<= target), older-page (cursor),
+  # or first paint. Preload reactions (with accounts) so counts/groups and the reactor
+  # tooltip resolve in memory — DM reactor names are the global account_name, available
+  # off the preloaded accounts (no extra query, no N+1).
+  def page_rows(target)
+    scope = @conversation.messages
+                         .includes(author: { avatar_attachment: :blob }, reactions: :account,
+                                   mentions: :account)
+                         .with_attached_images.with_attached_voice_note
+                         .order(created_at: :desc, id: :desc)
+    scope =
+      if target
+        scope.where("(messages.created_at, messages.id) <= (?, ?)", target.created_at, target.id)
+      elsif cursor?
+        scope.before_cursor(before_time_value, @before_id)
+      else
+        scope
+      end
+    scope.limit(PAGE_SIZE + 1).to_a
+  end
 
   def cursor?
     @before_time.present? && @before_id.present?
