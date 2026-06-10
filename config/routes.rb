@@ -142,4 +142,11 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   root "home#show"
+
+  # Custom error pages, dispatched by `config.exceptions_app = routes`. `via: :all`
+  # so any verb that errors lands here. Unmatched routes (RoutingError → 404) reach
+  # errors#not_found via "/404".
+  match "/404", to: "errors#not_found",             via: :all
+  match "/422", to: "errors#unprocessable_entity",  via: :all
+  match "/500", to: "errors#internal_server_error", via: :all
 end

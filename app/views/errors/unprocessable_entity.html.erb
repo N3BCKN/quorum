@@ -1,0 +1,12 @@
+<% content_for :title, "Quorum — Request not processed" %>
+
+<%
+  primary = "text-[13px] font-semibold text-white px-3 h-8 rounded-lg bg-accent shadow-card t-fast hover:bg-accent-hover press grid place-items-center"
+%>
+
+<%= render EmptyStateComponent.new(
+      title: "That request couldn’t be processed",
+      subtitle: "The change couldn’t be applied. Please go back and try again.",
+      glyph: "!") do %>
+  <%= link_to "Back to home", "/", class: primary %>
+<% end %>

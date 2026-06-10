@@ -1,0 +1,14 @@
+<% content_for :title, "Quorum — Something went wrong" %>
+
+<%
+  primary   = "text-[13px] font-semibold text-white px-3 h-8 rounded-lg bg-accent shadow-card t-fast hover:bg-accent-hover press grid place-items-center"
+  secondary = "h-8 px-3 grid place-items-center rounded-lg border border-border text-[13px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press"
+%>
+
+<%= render EmptyStateComponent.new(
+      title: "Something went wrong on our end",
+      subtitle: "We hit an unexpected error. Try again in a moment.",
+      glyph: "!") do %>
+  <%= link_to "Reload", request.original_url, class: primary %>
+  <%= link_to "Back to home", "/", class: secondary %>
+<% end %>

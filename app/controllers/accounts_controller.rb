@@ -3,6 +3,13 @@ class AccountsController < ApplicationController
 
   before_action :set_account
 
+  # A profile is gated by AccountPolicy#show? (shared active channel), so it is
+  # effectively private: a missing account AND a denied view both resolve to the
+  # same neutral "User not found" 404 — viewing by handle never reveals whether
+  # an account exists.
+  rescue_from ActiveRecord::RecordNotFound, with: :account_not_found
+  rescue_from ActionPolicy::Unauthorized,  with: :account_unauthorized
+
   # Read-only profile page. Operates on the GLOBAL identity (account_name); the
   # per-channel display_name appears only in the optional "In this channel"
   # section below. Visibility is gated by AccountPolicy#show? (shared channel).
@@ -35,6 +42,26 @@ class AccountsController < ApplicationController
   end
 
   private
+
+  def account_not_found(_error)
+    account_error
+  end
+
+  def account_unauthorized(error)
+    # show + card are the read paths; both neutralise to 404. (No write actions
+    # exist here today, but guard anyway so a future one keeps the default deny.)
+    return deny_authorization(error) unless action_name.in?(%w[show card])
+
+    account_error
+  end
+
+  def account_error
+    # The card is an XHR popover fragment — a bare 404 is enough; the opener
+    # handles the empty response without a full-page render.
+    return head :not_found if action_name == "card"
+
+    render_resource_not_found(context: :user)
+  end
 
   def set_account
     @account = Account.find(params[:id])

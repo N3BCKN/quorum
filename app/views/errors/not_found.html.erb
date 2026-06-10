@@ -1,0 +1,43 @@
+<% content_for :title, "Quorum — Not found" %>
+
+<%# Shared main column: a mobile drawer toggle + the centered contextual card. %>
+<% main = capture do %>
+  <main class="flex-1 min-w-0 flex flex-col bg-bg">
+    <header class="lg:hidden h-[60px] shrink-0 flex items-center px-4 border-b border-border">
+      <button type="button" data-action="click->drawer#open" title="Menu" aria-label="Open menu"
+              class="grid place-items-center w-9 h-9 -ml-1.5 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+    </header>
+    <div class="flex-1 min-h-0 grid place-items-center px-6">
+      <%= render "errors/card" %>
+    </div>
+  </main>
+<% end %>
+
+<% if current_account && @error_channel %>
+  <%# Room not found, but its channel is accessible — keep that channel's full
+      shell (rail + room sidebar) so the user stays in context. %>
+  <%= render AppShellComponent.new(channels: @channels, current_channel: @error_channel,
+        rooms: @error_rooms, current_account: current_account) do %>
+    <%= main %>
+  <% end %>
+<% elsif current_account %>
+  <%# No channel context (channel / user / generic 404). Reuse the rail only —
+      RoomSidebarComponent requires a channel, so it is omitted. Outer wrapper
+      mirrors AppShellComponent (drawer + off-canvas nav on mobile). %>
+  <div class="flex h-screen w-screen overflow-hidden" data-controller="drawer" data-action="keydown.esc@window->drawer#close">
+    <div data-drawer-target="backdrop" data-action="click->drawer#close"
+         class="hidden fixed inset-0 bg-ink/60 backdrop-blur-sm z-40"></div>
+    <div data-drawer-target="nav"
+         class="flex shrink-0 max-w-[88vw] lg:max-w-none fixed lg:static inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+      <%= render ChannelRailComponent.new(channels: @channels, current_channel: nil, current_account: current_account) %>
+    </div>
+    <%= main %>
+  </div>
+<% else %>
+  <%# Not signed in (rare — auth normally redirects first). Plain centered card. %>
+  <main class="min-h-screen grid place-items-center px-6">
+    <%= render "errors/card" %>
+  </main>
+<% end %>

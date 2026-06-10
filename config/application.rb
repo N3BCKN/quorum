@@ -52,5 +52,10 @@ module Quorum
     # Same for Action Cable channels (RoomChannel authorizes via :account); without
     # this, the default `:user => current_user` context crashes `subscribed`.
     config.action_policy.channel_authorize_current_user = false
+
+    # Route 404/422/500 through the app (ErrorsController) instead of the static
+    # public/*.html pages, so error pages match the design system. The static
+    # pages remain as a last-resort fallback if ErrorsController itself fails.
+    config.exceptions_app = routes
   end
 end

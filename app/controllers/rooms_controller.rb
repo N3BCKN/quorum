@@ -4,6 +4,12 @@ class RoomsController < ApplicationController
   before_action :set_channel
   before_action :set_room, only: [ :show, :edit, :update, :destroy ]
 
+  # Missing room OR denied view → the same neutral 404. set_channel runs before
+  # set_room, so a present @channel means the channel resolved and it's the room
+  # that is missing; a nil @channel means the channel itself is missing.
+  rescue_from ActiveRecord::RecordNotFound, with: :room_record_not_found
+  rescue_from ActionPolicy::Unauthorized,  with: :room_unauthorized
+
   def show
     authorize! @room
     load_sidebar
@@ -67,6 +73,22 @@ class RoomsController < ApplicationController
   end
 
   private
+
+  def room_record_not_found(_error)
+    if @channel
+      render_resource_not_found(context: :room, channel: accessible_channel(@channel))
+    else
+      render_resource_not_found(context: :channel)
+    end
+  end
+
+  def room_unauthorized(error)
+    # Only viewing a room is neutralised; create/update/destroy/reorder keep the
+    # default deny.
+    return deny_authorization(error) unless action_name == "show"
+
+    render_resource_not_found(context: :room, channel: accessible_channel(@channel))
+  end
 
   def set_channel
     @channel = Channel.find(params[:channel_id])

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<%# Self-sufficient layout for the 500/422 pages. When these render, app state may
+    be broken — so this layout reads NO session, flash, theme cookie, or database,
+    and pulls in only static assets. Keep it dependency-free. %>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "Quorum" %></title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= stylesheet_link_tag :app %>
+  </head>
+
+  <body class="bg-bg text-text font-sans antialiased min-h-screen grid place-items-center px-6">
+    <%= yield %>
+  </body>
+</html>

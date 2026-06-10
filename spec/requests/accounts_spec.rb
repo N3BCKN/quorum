@@ -46,10 +46,15 @@ RSpec.describe "Accounts", type: :request do
       expect(response.body).to include("ChannelNickname")  # display_name, only here
     end
 
-    it "denies viewing an account with no shared active channel (no data leak)" do
+    it "denies viewing an account with no shared active channel — neutral 404, no data leak" do
       get account_path(other)
 
-      expect(response).to redirect_to(root_path)
+      # Same neutral "User not found" page as a non-existent account: viewing by
+      # handle must never reveal whether the account exists (anti-enumeration).
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to include("User not found")
+      expect(response.body).not_to include("otherperson")
+      expect(response.body).not_to include("not authorized")
     end
   end
 
@@ -73,10 +78,11 @@ RSpec.describe "Accounts", type: :request do
       expect(response.body).to include(account_path(other, channel_id: channel.id))
     end
 
-    it "is gated by the same policy as the full page" do
+    it "is gated by the same policy as the full page — bare 404 for the fragment" do
       get card_account_path(other)
 
-      expect(response).to redirect_to(root_path)
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).not_to include("otherperson")
     end
 
     it "shows the custom_status under the name only when it is filled" do

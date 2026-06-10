@@ -1,0 +1,31 @@
+<%# Contextual error card — an EmptyStateComponent whose copy/glyph/actions are
+    chosen by @error_context (:channel | :room | :user | :generic). Messages for
+    private resources stay neutral so they never reveal whether the resource
+    exists. Used by every error surface (in-shell, plain, and the 500/422 pages
+    render their own copy directly). %>
+<%
+  primary   = "text-[13px] font-semibold text-white px-3 h-8 rounded-lg bg-accent shadow-card t-fast hover:bg-accent-hover press grid place-items-center"
+  secondary = "h-8 px-3 grid place-items-center rounded-lg border border-border text-[13px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press"
+
+  title, subtitle, glyph =
+    case @error_context
+    when :channel
+      [ "Channel not found", "This channel doesn’t exist, or you don’t have access to it.", "#" ]
+    when :room
+      [ "Room not found", "This room doesn’t exist, or you don’t have access to it.", "#" ]
+    when :user
+      [ "User not found", "No user with that handle.", "@" ]
+    else
+      [ "Page not found", "The page you were looking for doesn’t exist or has moved.", "?" ]
+    end
+%>
+
+<%= render EmptyStateComponent.new(title: title, subtitle: subtitle, glyph: glyph) do %>
+  <% if @error_context == :room && @error_channel %>
+    <%= link_to "Back to ##{@error_channel.name}", channel_path(@error_channel), class: primary %>
+  <% elsif @error_context.in?(%i[channel room]) %>
+    <%= link_to "Browse channels", channels_path, class: primary %>
+  <% end %>
+
+  <%= link_to "Back to home", root_path, class: @error_context.in?(%i[channel room]) ? secondary : primary %>
+<% end %>

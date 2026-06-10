@@ -15,6 +15,12 @@ class ChannelsController < ApplicationController
   # a channel (a persistent, outward-facing space). SOFT policy — see Authentication.
   before_action :require_confirmed_email, only: [ :create ]
 
+  # A missing channel OR a denied view both resolve to the same neutral 404 so the
+  # response never reveals whether a private channel exists (anti-enumeration).
+  # set_channel runs only for :show, so any RecordNotFound here is a missing channel.
+  rescue_from ActiveRecord::RecordNotFound, with: :channel_not_found
+  rescue_from ActionPolicy::Unauthorized,  with: :channel_unauthorized
+
   # index authorizes via scope, not authorize! — opt out of the authorize! check
   # but require that the scope was applied.
   skip_verify_authorized only: :index
@@ -72,6 +78,17 @@ class ChannelsController < ApplicationController
   end
 
   private
+
+  def channel_not_found(_error)
+    render_resource_not_found(context: :channel)
+  end
+
+  def channel_unauthorized(error)
+    # Only viewing a channel is neutralised; create/new keep the default deny.
+    return deny_authorization(error) unless action_name == "show"
+
+    render_resource_not_found(context: :channel)
+  end
 
   def set_channel
     @channel = Channel.find(params[:id])
