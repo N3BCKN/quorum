@@ -27,6 +27,10 @@ Rails.application.routes.draw do
     resource :notifications, only: [ :show, :update ]    # notification toggles
     resources :identities,   only: [ :index, :destroy ]  # connected OAuth accounts
     resources :blocked_users, only: [ :index ]           # view/unblock your block list
+    # Active sessions: list own devices, revoke one, or revoke all but the current.
+    resources :sessions, only: [ :index, :destroy ] do
+      delete :others, on: :collection                    # sign out all OTHER sessions
+    end
   end
 
   # Blocking another account. create/destroy operate only on current_account's own

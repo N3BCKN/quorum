@@ -1,0 +1,21 @@
+<% content_for :settings_title, "Active sessions" %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <div class="flex items-start justify-between gap-4 mb-5">
+    <div class="min-w-0">
+      <h3 class="font-display font-semibold text-[15px] text-text">Active sessions</h3>
+      <p class="text-[13.5px] text-text-2 mt-0.5">Devices currently signed in to your account.</p>
+    </div>
+    <% if @sessions.many? %>
+      <%= button_to "Sign out all others", others_settings_sessions_path, method: :delete,
+            form: { data: { turbo_confirm: "Sign out of all other sessions?" } },
+            class: "shrink-0 whitespace-nowrap h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" %>
+    <% end %>
+  </div>
+
+  <div class="divide-y divide-border">
+    <% @sessions.each do |session| %>
+      <%= render Settings::SessionRowComponent.new(session: session, current: session.id == @current_session_id) %>
+    <% end %>
+  </div>
+</section>

@@ -4,6 +4,7 @@ class AccountPolicy < ApplicationPolicy
   def update_password? = own_record?
   def update_notifications? = own_record?
   def manage_identities? = own_record?
+  def manage_sessions? = own_record?
 
   # Blocking acts on the viewer's OWN list (the controller only ever touches
   # current_account.blocks_made — self-only is structural). You may block/unblock
