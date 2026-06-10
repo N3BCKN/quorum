@@ -56,7 +56,11 @@
     <%= render ArchivedBannerComponent.new(channel: @channel) %>
 
     <div class="flex-1 min-h-0 flex">
-      <div class="flex-1 min-w-0 flex flex-col">
+      <div class="flex-1 min-w-0 flex flex-col"
+           data-controller="typing"
+           data-typing-context-value="room"
+           data-typing-id-value="<%= @room.id %>"
+           data-typing-viewer-id-value="<%= current_account.id %>">
         <%= render MessageListComponent.new(
               messages: @page.messages, room: @room, author_names: @page.author_names,
               reactor_names: @page.reactor_names, mentioned_accounts: @page.mentioned_accounts,
@@ -66,6 +70,7 @@
               anchor_dom_id: @page.anchor_dom_id, has_newer: @page.has_newer) %>
 
         <% if allowed_to?(:post?, @room) %>
+          <%= render TypingIndicatorComponent.new %>
           <%= render MessageComposerComponent.new(channel: @channel, room: @room) %>
         <% else %>
           <%# UX layer on top of server-side enforcement (MessagePolicy#create?), not a substitute. %>

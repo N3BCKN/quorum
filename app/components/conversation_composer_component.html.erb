@@ -8,7 +8,7 @@
 
     <%= form_with model: @message,
           url: conversation_messages_path(@conversation),
-          html: { multipart: true, data: { composer_target: "form", voice_recorder_target: "form", action: "turbo:submit-end->composer#submitEnd" } } do |f| %>
+          html: { multipart: true, data: { composer_target: "form", voice_recorder_target: "form", action: "turbo:submit-end->composer#submitEnd turbo:submit-end->typing#sent" } } do |f| %>
 
       <% if @message.errors.any? %>
         <div class="mb-2 px-3 py-2 rounded-lg bg-dnd/10 border border-dnd/30 text-[13px] text-dnd">
@@ -22,7 +22,7 @@
           <%= f.text_area :body, rows: 1,
                 placeholder: @placeholder,
                 data: { composer_target: "input", mention_target: "input", markdown_target: "input",
-                        action: "keydown->mention#keydown keydown->composer#keydown keydown->markdown#keydown input->mention#input input->composer#resize" },
+                        action: "keydown->mention#keydown keydown->composer#keydown keydown->markdown#keydown input->mention#input input->composer#resize input->typing#keystroke" },
                 class: "w-full resize-none bg-transparent outline-none text-[14.5px] text-text placeholder:text-text-2/70 leading-relaxed max-h-40" %>
         </div>
 
