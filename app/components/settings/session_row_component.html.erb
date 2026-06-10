@@ -1,0 +1,25 @@
+<div class="flex items-center justify-between gap-4 py-4">
+  <div class="flex items-center gap-3 min-w-0">
+    <span class="grid place-items-center w-10 h-10 rounded-xl bg-bg border border-border text-text-2 shrink-0">
+      <% if device_kind == :mobile %>
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+      <% else %>
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <% end %>
+    </span>
+    <div class="min-w-0">
+      <div class="text-[14px] font-medium text-text truncate"><%= device_label %></div>
+      <div class="text-[13px] text-text-2 truncate" title="<%= full_timestamp %>">
+        <%= ip_label %> · <%= signed_in_ago %>
+      </div>
+    </div>
+  </div>
+
+  <% if @current %>
+    <span class="shrink-0 inline-flex items-center h-7 px-2.5 rounded-full bg-accent-tint text-accent text-[12px] font-semibold">This device</span>
+  <% else %>
+    <%= button_to "Sign out", helpers.settings_session_path(@session), method: :delete,
+          form: { data: { turbo_confirm: "Sign out this session?" } },
+          class: "shrink-0 whitespace-nowrap h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" %>
+  <% end %>
+</div>

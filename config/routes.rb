@@ -26,6 +26,10 @@ Rails.application.routes.draw do
     resource :password,      only: [ :show, :update ]    # set/change password
     resource :notifications, only: [ :show, :update ]    # notification toggles
     resources :identities,   only: [ :index, :destroy ]  # connected OAuth accounts
+    # Active sessions: list own devices, revoke one, or revoke all but the current.
+    resources :sessions, only: [ :index, :destroy ] do
+      delete :others, on: :collection                    # sign out all OTHER sessions
+    end
   end
 
   # Avatar bytes are served through an authorizing controller (AccountPolicy#avatar?)

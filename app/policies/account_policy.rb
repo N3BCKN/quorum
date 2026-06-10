@@ -4,6 +4,7 @@ class AccountPolicy < ApplicationPolicy
   def update_password? = own_record?
   def update_notifications? = own_record?
   def manage_identities? = own_record?
+  def manage_sessions? = own_record?
 
   # A profile (full page + popover card fragment) is viewable by the account
   # itself or by anyone who shares an active Channel — the same rule as #avatar?.
