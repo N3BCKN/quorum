@@ -21,6 +21,9 @@ class BroadcastReactionJob < ApplicationJob
     # reaction change. Collective scope rides on the message itself (mention_scope).
     message.mentions.includes(:account).load # preload for mentioned_account_map (no N+1)
     mentioned_accounts = message.mentioned_account_map
+    # Shared pin state must survive this re-render (it's viewer-agnostic too), else a
+    # reaction would visually unpin the row until reload. One cheap lookup.
+    pinned = message.pinned?
 
     case messageable
     when Room
@@ -28,7 +31,8 @@ class BroadcastReactionJob < ApplicationJob
         message: message,
         display_name: author_display_name(messageable, message),
         reactor_names: room_reactor_names(messageable, message),
-        mentioned_accounts: mentioned_accounts
+        mentioned_accounts: mentioned_accounts,
+        pinned: pinned
       )
       stream = "room:#{messageable.id}"
     when Conversation
@@ -36,7 +40,8 @@ class BroadcastReactionJob < ApplicationJob
         message: message,
         author_name: message.author.account_name,
         reactor_names: dm_reactor_names(message),
-        mentioned_accounts: mentioned_accounts
+        mentioned_accounts: mentioned_accounts,
+        pinned: pinned
       )
       stream = "conversation:#{messageable.id}"
     else

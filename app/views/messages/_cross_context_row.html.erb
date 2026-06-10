@@ -1,0 +1,20 @@
+<%# One message row rendered with the correct component for its messageable —
+    used by the Pinned panel and the global Saved view, where rows can come from a
+    Room (MessageComponent) or a Conversation (DmMessageComponent). The caller
+    resolves `display_name` (per-channel in rooms, global account_name in DMs) so
+    the row stays a pure render. `pinned`/`saved` drive the shared pin indicator and
+    the private saved-store seed; `dom_id_prefix` namespaces the row id so a row shown
+    here doesn't collide with the same message in a live timeline underneath. %>
+<% local_assigns[:dom_id_prefix] ||= nil %>
+<% local_assigns[:saved] = false unless local_assigns.key?(:saved) %>
+<% if message.messageable.is_a?(Room) %>
+  <%= render MessageComponent.new(
+        message: message, display_name: display_name, reactor_names: reactor_names,
+        mentioned_accounts: mentioned_accounts, pinned: pinned, saved: local_assigns[:saved],
+        dom_id_prefix: local_assigns[:dom_id_prefix]) %>
+<% else %>
+  <%= render DmMessageComponent.new(
+        message: message, author_name: display_name, reactor_names: reactor_names,
+        mentioned_accounts: mentioned_accounts, pinned: pinned, saved: local_assigns[:saved],
+        dom_id_prefix: local_assigns[:dom_id_prefix]) %>
+<% end %>

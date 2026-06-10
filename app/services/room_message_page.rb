@@ -7,14 +7,19 @@ class RoomMessagePage
   PAGE_SIZE = 50
 
   Result = Struct.new(:messages, :has_more, :before_time, :before_id, :anchor_dom_id, :has_newer,
-                      :author_names, :reactor_names, :mentioned_accounts, keyword_init: true)
+                      :author_names, :reactor_names, :mentioned_accounts, :pinned_ids, :saved_ids,
+                      keyword_init: true)
 
   # `around_id` (optional): load the window ENDING at that message (the target is
   # the newest row in the page, older context below it) so a deep link lands ON it.
   # Older history still loads on scroll-up; `has_newer` flags that newer messages
   # exist past the anchor (drives the "Jump to latest" affordance).
-  def initialize(room:, before_time: nil, before_id: nil, around_id: nil)
+  # `viewer` (the current account) resolves this viewer's PRIVATE saved set for the
+  # page — one query, no N+1. Optional (nil → no saved state), so callers that don't
+  # render per-viewer rows can omit it.
+  def initialize(room:, viewer: nil, before_time: nil, before_id: nil, around_id: nil)
     @room = room
+    @viewer = viewer
     @before_time = before_time
     @before_id = before_id
     @around_id = around_id
@@ -40,7 +45,9 @@ class RoomMessagePage
       has_newer: (target ? @room.messages.after_cursor(target.created_at, target.id).exists? : false),
       author_names: author_names(messages),
       reactor_names: reactor_names(messages),
-      mentioned_accounts: mentioned_accounts(messages)
+      mentioned_accounts: mentioned_accounts(messages),
+      pinned_ids: pinned_ids(messages),
+      saved_ids: saved_ids(messages)
     )
   end
 
@@ -100,5 +107,23 @@ class RoomMessagePage
       account_map = message.mentioned_account_map
       map[message.id] = account_map if account_map.any?
     end
+  end
+
+  # message ids that carry a SHARED pin (one query over the page; Set for O(1) reads).
+  def pinned_ids(messages)
+    ids = messages.map(&:id)
+    return Set.new if ids.empty?
+
+    PinnedMessage.where(message_id: ids).pluck(:message_id).to_set
+  end
+
+  # message ids the VIEWER privately saved (one query over the page).
+  def saved_ids(messages)
+    return Set.new if @viewer.nil?
+
+    ids = messages.map(&:id)
+    return Set.new if ids.empty?
+
+    SavedMessage.where(account_id: @viewer.id, message_id: ids).pluck(:message_id).to_set
   end
 end

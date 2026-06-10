@@ -1,7 +1,7 @@
 <% content_for :title, "Quorum — ##{@room.name}" %>
 
 <%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account, current_room: @room, unread: @unread) do %>
-  <main class="flex-1 min-w-0 flex flex-col bg-bg">
+  <main class="flex-1 min-w-0 flex flex-col bg-bg" data-controller="pinned-panel">
     <%= render ShellTopbarComponent.new(title: @room.name) do |topbar| %>
       <% topbar.with_search do %>
         <%= render "searches/modal", scope_type: "room", scope_record: @room %>
@@ -29,6 +29,12 @@
       <% end %>
 
       <% topbar.with_actions do %>
+        <%# Pinned panel — visible to anyone with room access (read-only list); the
+            mod-only Pin/Unpin action lives on each message's toolbar. %>
+        <button type="button" data-action="pinned-panel#toggle" title="Pinned messages"
+                class="grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 3v2h10v-2l-2-3V4"/><path d="M12 17v4"/><path d="M8 4h8"/></svg>
+        </button>
         <% if allowed_to?(:update?, @room) %>
           <%= link_to edit_channel_room_path(@channel, @room), class: "grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press", title: "Edit room" do %>
             <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
@@ -49,6 +55,7 @@
               messages: @page.messages, room: @room, author_names: @page.author_names,
               reactor_names: @page.reactor_names, mentioned_accounts: @page.mentioned_accounts,
               current_account: current_account, viewer_can_moderate: allowed_to?(:moderate?, @room),
+              pinned_ids: @page.pinned_ids, saved_ids: @page.saved_ids,
               has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id,
               anchor_dom_id: @page.anchor_dom_id, has_newer: @page.has_newer) %>
 
@@ -64,5 +71,7 @@
 
       <%= render RoomDetailsPanelComponent.new(channel: @channel, members: @members, members_count: @members_count, rooms_count: @rooms.size) %>
     </div>
+
+    <%= render "shared/pinned_panel", src: channel_room_pinned_path(@channel, @room) %>
   </main>
 <% end %>

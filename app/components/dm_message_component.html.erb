@@ -1,10 +1,15 @@
 <%# Neutral (incoming) variant; .dm-own is added by dm_message_controller when the
     viewer is the author, flipping alignment + bubble colour via the stylesheet. %>
-<div id="<%= dom_id(@message) %>"
+<div id="<%= row_dom_id %>"
      data-controller="dm-message message-actions"
      data-dm-message-author-id-value="<%= @message.author_id %>"
      data-message-actions-author-id-value="<%= @message.author_id %>"
+     data-message-actions-message-id-value="<%= @message.id %>"
      data-message-actions-url-value="<%= message_path %>"
+     data-message-actions-pin-url-value="<%= pin_path %>"
+     data-message-actions-save-url-value="<%= save_path %>"
+     data-message-actions-pinned-value="<%= @pinned %>"
+     data-message-actions-saved-value="<%= @saved %>"
      class="dm-row group relative flex gap-3 mb-4">
   <% if @message.deleted? %>
     <%# Neutral avatar for a tombstone — no author identity or profile link,
@@ -26,11 +31,33 @@
         This message has been deleted
       </div>
     <% else %>
+      <%# Shared pin indicator — visible to both participants (separate from the Pin
+          button). Sits above the bubble; alignment follows the row via .dm-own. %>
+      <% if @pinned %>
+        <div class="dm-pin flex items-center gap-1 text-[11px] font-semibold text-accent mb-1 ml-1">
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 3v2h10v-2l-2-3V4"/><path d="M12 17v4"/><path d="M8 4h8"/></svg>
+          Pinned
+        </div>
+      <% end %>
+
       <%# Hover toolbar — both controls render server-side; message_actions_controller
           reveals only the ones the viewer is permitted to use (author-only in DMs).
           The real gate is the policy on PATCH/DELETE; hiding here is cosmetic. %>
       <div data-message-actions-target="toolbar"
            class="dm-toolbar absolute -top-3 right-0 z-10 hidden items-center gap-0.5 rounded-lg bg-surface border border-border shadow-card p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100 t-fast">
+        <%# Private bookmark — available to either participant; "saved" highlight is
+            per-viewer (saved_store), never broadcast. %>
+        <button type="button" data-message-actions-target="save" data-action="message-actions#toggleSave" title="Save"
+                class="hidden place-items-center w-7 h-7 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press">
+          <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+        </button>
+        <%# Shared pin — in a DM either participant may pin (no roles); label/colour
+            reflect @pinned. %>
+        <button type="button" data-message-actions-target="pin" data-action="message-actions#togglePin"
+                title="<%= @pinned ? "Unpin" : "Pin" %>"
+                class="hidden place-items-center w-7 h-7 rounded-md t-fast hover:bg-bg press <%= @pinned ? "text-accent" : "text-text-2 hover:text-text" %>">
+          <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 3v2h10v-2l-2-3V4"/><path d="M12 17v4"/><path d="M8 4h8"/></svg>
+        </button>
         <button type="button" data-message-actions-target="edit" data-action="message-actions#edit" title="Edit"
                 class="hidden place-items-center w-7 h-7 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press">
           <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>

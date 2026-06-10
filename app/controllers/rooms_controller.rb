@@ -13,7 +13,7 @@ class RoomsController < ApplicationController
     # Bounded newest window; older history loads on scroll (keyset cursor).
     # `message_id` (from a search-result deep link) loads the window ending at that
     # message so the view lands on it; absent → newest window as before.
-    @page = RoomMessagePage.new(room: @room, around_id: params[:message_id]).call
+    @page = RoomMessagePage.new(room: @room, viewer: current_account, around_id: params[:message_id]).call
     # Entering the room marks it read (idempotent, background) — zeroes the badge.
     MarkReadJob.perform_later(current_account.id, "Room", @room.id)
   end

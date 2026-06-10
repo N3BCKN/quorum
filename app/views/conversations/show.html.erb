@@ -3,7 +3,7 @@
 <% other = @conversation.other_account(than: current_account) %>
 
 <%= render ConversationShellComponent.new(channels: @channels, current_account: current_account, conversations: @conversations, last_messages: @last_messages, current_conversation: @conversation, unread: @unread) do %>
-  <main class="flex-1 min-w-0 flex flex-col bg-bg">
+  <main class="flex-1 min-w-0 flex flex-col bg-bg" data-controller="pinned-panel">
     <header class="h-[60px] shrink-0 flex items-center justify-between gap-4 px-5 bg-surface border-b border-border z-10">
       <div class="flex items-center gap-3 min-w-0">
         <button type="button" data-action="click->drawer#open" class="lg:hidden grid place-items-center w-9 h-9 -ml-1.5 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press shrink-0" title="Menu" aria-label="Open menu">
@@ -34,6 +34,11 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <%# Pinned panel — either participant can open it. %>
+        <button type="button" data-action="pinned-panel#toggle" title="Pinned messages"
+                class="grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 3v2h10v-2l-2-3V4"/><path d="M12 17v4"/><path d="M8 4h8"/></svg>
+        </button>
         <%= render "searches/modal", scope_type: "conversation", scope_record: @conversation %>
       </div>
     </header>
@@ -42,8 +47,11 @@
           conversation: @conversation, messages: @page.messages, author_names: @page.author_names,
           reactor_names: @page.reactor_names, mentioned_accounts: @page.mentioned_accounts,
           has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id,
+          pinned_ids: @page.pinned_ids, saved_ids: @page.saved_ids,
           current_account: current_account, anchor_dom_id: @page.anchor_dom_id, has_newer: @page.has_newer) %>
 
     <%= render ConversationComposerComponent.new(conversation: @conversation, placeholder: "Message #{title}") %>
+
+    <%= render "shared/pinned_panel", src: conversation_pinned_path(@conversation) %>
   </main>
 <% end %>

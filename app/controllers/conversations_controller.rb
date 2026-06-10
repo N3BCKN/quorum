@@ -20,7 +20,7 @@ class ConversationsController < ApplicationController
 
     # `message_id` (search-result deep link) loads the window ending at that message
     # so the view lands on it; absent → newest window as before.
-    @page = ConversationMessagePage.new(conversation: @conversation, around_id: params[:message_id]).call
+    @page = ConversationMessagePage.new(conversation: @conversation, viewer: current_account, around_id: params[:message_id]).call
     # Entering the conversation marks it read (idempotent, background).
     MarkReadJob.perform_later(current_account.id, "Conversation", @conversation.id)
   end

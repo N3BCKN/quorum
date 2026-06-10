@@ -35,6 +35,12 @@ class Account < ApplicationRecord
   has_many :conversations, through: :conversation_participants
   has_many :reactions, dependent: :destroy
   has_many :mentions, dependent: :destroy
+  # Private bookmarks (this account's "Saved" view).
+  has_many :saved_messages, dependent: :destroy
+  # Pins this account created (attribution). Destroying the account drops the shared
+  # pins it placed — consistent with destroying its authored messages/reactions.
+  has_many :pinned_messages, class_name: "PinnedMessage", foreign_key: :pinned_by_id,
+                             dependent: :destroy, inverse_of: :pinned_by
 
   enum :status, { online: 0, away: 1, dnd: 2, offline: 3 }, default: :offline
 

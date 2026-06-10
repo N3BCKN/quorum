@@ -24,6 +24,27 @@ class MessagePolicy < ApplicationPolicy
     allowed_to?(:engage?, record.messageable)
   end
 
+  # Pin/unpin (SAME rule both ways — a pin is shared, moderated content). In a ROOM
+  # only a channel moderator/admin/owner may pin or unpin (RoomPolicy#moderate?,
+  # the same gate that lets them delete anyone's message) — a plain member cannot,
+  # even on their own message. In a DM there are no roles, so any participant may
+  # (ConversationPolicy#show?). Never pin a tombstone.
+  def pin?
+    return false unless allowed_to?(:show?, record.messageable)
+    return false if record.deleted?
+    return allowed_to?(:moderate?, record.messageable) if record.messageable.is_a?(Room)
+
+    allowed_to?(:show?, record.messageable)
+  end
+
+  # Save (PRIVATE bookmark): you may save any message you can READ. Same gate as
+  # reading — a locked room is still readable, so still saveable. The saved LIST is
+  # additionally re-filtered through Message.searchable_by at render, so losing
+  # access later hides the message; saving grants no lasting access.
+  def save?
+    allowed_to?(:show?, record.messageable)
+  end
+
   # Edit: ONLY the author edits their own message, and never one already deleted.
   # Editing someone else's words is dangerous, so even a channel moderator/admin
   # cannot edit — they may delete (destroy?), not rewrite. In a ROOM, a locked

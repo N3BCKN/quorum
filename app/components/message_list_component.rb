@@ -17,9 +17,11 @@ class MessageListComponent < ApplicationComponent
   # `anchor_dom_id` / `has_newer`: set when deep-linking to a message in history.
   # The container exposes the anchor to the messages Stimulus controller (scroll +
   # flash), and `has_newer` drives the "Jump to latest" pill back to the present.
+  # `pinned_ids` / `saved_ids` are Sets resolved once by the page service (one query
+  # each, no N+1) — the shared pin state and the viewer's private saved set for the page.
   def initialize(messages:, room:, author_names:, has_more:, before_time:, before_id:, current_account:,
                  reactor_names: {}, mentioned_accounts: {}, viewer_can_moderate: false,
-                 anchor_dom_id: nil, has_newer: false)
+                 pinned_ids: Set.new, saved_ids: Set.new, anchor_dom_id: nil, has_newer: false)
     @messages = messages
     @room = room
     @author_names = author_names
@@ -30,8 +32,18 @@ class MessageListComponent < ApplicationComponent
     @reactor_names = reactor_names
     @mentioned_accounts = mentioned_accounts
     @viewer_can_moderate = viewer_can_moderate
+    @pinned_ids = pinned_ids
+    @saved_ids = saved_ids
     @anchor_dom_id = anchor_dom_id
     @has_newer = has_newer
+  end
+
+  def pinned?(message)
+    @pinned_ids.include?(message.id)
+  end
+
+  def saved?(message)
+    @saved_ids.include?(message.id)
   end
 
   def display_name_for(message)

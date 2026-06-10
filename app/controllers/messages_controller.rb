@@ -8,7 +8,7 @@ class MessagesController < ApplicationController
   # the batch above the current top and refreshes the cursor sentinel.
   def index
     authorize! @room, to: :show?
-    @page = RoomMessagePage.new(room: @room, before_time: params[:before_time], before_id: params[:before_id]).call
+    @page = RoomMessagePage.new(room: @room, viewer: current_account, before_time: params[:before_time], before_id: params[:before_id]).call
 
     respond_to(&:turbo_stream)
   end

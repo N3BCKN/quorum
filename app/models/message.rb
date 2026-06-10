@@ -57,6 +57,13 @@ class Message < ApplicationRecord
   # without an N+1, and read by FanOutUnreadJob to flag the mention badge.
   has_many :mentions, dependent: :destroy
 
+  # SHARED pin (moderation): at most one per message. Presence drives the row's pin
+  # indicator and the room/conversation "Pinned" panel.
+  has_one :pin, class_name: "PinnedMessage", dependent: :destroy
+
+  # PRIVATE per-account bookmarks of this message.
+  has_many :saved_messages, dependent: :destroy
+
   # Collective mention scope (@everyone / @here). Set by ResolveMentionScope at send
   # time AFTER authorization. Unlike individual mentions there is NO per-person row:
   # FanOutUnreadJob flags every MessageRecipients recipient when this isn't `none`,
@@ -117,6 +124,12 @@ class Message < ApplicationRecord
         WHERE conversation_participants.account_id = :account_id))
     SQL
   }
+
+  # SHARED pin state (viewer-agnostic) — drives the row indicator + "Pinned" panel.
+  # Single record, so this is a cheap lookup when not preloaded (broadcast jobs).
+  def pinned?
+    pin.present?
+  end
 
   def deleted?
     deleted_at.present?

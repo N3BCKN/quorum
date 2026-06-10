@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { seedSaved, isSaved, setSaved } from "controllers/saved_store"
 
-// Per-row edit/delete actions for a message (room and DM share this controller).
+// Per-row edit/delete/pin/save actions for a message (room and DM share this controller).
 //
 // Visibility is decided per-viewer on the client — same approach as
 // dm_message_controller's .dm-own and reaction_bar_controller's .reaction-mine:
@@ -15,8 +16,11 @@ import { Controller } from "@hotwired/stimulus"
 // via the same broadcast. We never mutate the row's content here — the server render
 // is the single source of truth (design-system: no markup duplicated in JS).
 export default class extends Controller {
-  static values = { authorId: Number, url: String, room: Boolean }
-  static targets = ["toolbar", "edit", "delete", "display", "form", "input", "error"]
+  static values = {
+    authorId: Number, messageId: Number, url: String, room: Boolean,
+    pinUrl: String, saveUrl: String, pinned: Boolean, saved: Boolean
+  }
+  static targets = ["toolbar", "edit", "delete", "display", "form", "input", "error", "pin", "save"]
 
   connect() {
     const host = this.element.closest("[data-viewer-id]")
@@ -29,12 +33,67 @@ export default class extends Controller {
 
     const canEdit = isAuthor // only the author edits their own words
     const canDelete = isAuthor || (this.roomValue && canModerate)
+    // Pin is shared+moderated: in a room only a moderator/admin/owner, in a DM any
+    // participant (no roles → always allowed). Mirrors MessagePolicy#pin?.
+    const canPin = this.roomValue ? canModerate : true
+    // Save is private and available to anyone who can read the row.
+    const canSave = true
 
     if (canEdit) this.reveal(this.editTarget, "grid")
     if (canDelete) this.reveal(this.deleteTarget, "grid")
-    if (canEdit || canDelete) this.reveal(this.toolbarTarget, "flex")
+    if (canPin && this.hasPinTarget) this.reveal(this.pinTarget, "grid")
+    if (canSave && this.hasSaveTarget) {
+      this.reveal(this.saveTarget, "grid")
+      // Server rendered this row as saved → add-only seed the per-viewer store (a
+      // broadcast re-render carries no flag, so it never seeds/unseeds). Then apply
+      // the highlight from the store so it survives broadcast replaces.
+      if (this.savedValue) seedSaved(this.messageIdValue)
+      this.applySavedState(isSaved(this.messageIdValue))
+    }
+    // Save is universal, so the toolbar is always useful — always reveal it.
+    this.reveal(this.toolbarTarget, "flex")
 
     if (this.hasInputTarget) this.originalBody = this.inputTarget.value
+  }
+
+  // Toggle the SHARED pin. The row (indicator + Pin/Unpin label) updates for everyone
+  // via the BroadcastPinJob replace, so there's nothing to mutate here — same as
+  // destroy(). Direction is decided by the current shared state.
+  async togglePin() {
+    const method = this.pinnedValue ? "DELETE" : "POST"
+    await fetch(this.pinUrlValue, {
+      method,
+      headers: { "X-CSRF-Token": this.csrfToken, Accept: "text/plain" }
+    })
+  }
+
+  // Toggle the PRIVATE bookmark. Optimistic: flip the store + this row's highlight
+  // immediately (there is no broadcast for saves), and revert if the request fails.
+  async toggleSave() {
+    const id = this.messageIdValue
+    const wasSaved = isSaved(id)
+    setSaved(id, !wasSaved)
+    this.applySavedState(!wasSaved)
+
+    const response = await fetch(this.saveUrlValue, {
+      method: wasSaved ? "DELETE" : "POST",
+      headers: { "X-CSRF-Token": this.csrfToken, Accept: "text/plain" }
+    })
+
+    if (!response.ok) {
+      setSaved(id, wasSaved)
+      this.applySavedState(wasSaved)
+    }
+  }
+
+  applySavedState(saved) {
+    if (!this.hasSaveTarget) return
+    const button = this.saveTarget
+    button.title = saved ? "Saved" : "Save"
+    button.classList.toggle("text-accent", saved)
+    button.classList.toggle("text-text-2", !saved)
+    // Fill the bookmark when saved for an unmistakable on/off read.
+    button.querySelector("svg")?.setAttribute("fill", saved ? "currentColor" : "none")
   }
 
   reveal(el, display) {

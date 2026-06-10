@@ -1,0 +1,28 @@
+<%# Slide-in "Pinned messages" panel overlay. Rendered once per page INSIDE the
+    pinned-panel controller scope (so the header's Pinned button and a close button
+    inside the frame can both reach it). The turbo-frame loads its contents from
+    `src` the first time the panel opens and reloads on each later open, so it's a
+    fresh snapshot of the shared pins (the live timeline already updates via
+    BroadcastPinJob). `src` is the room/conversation pinned path. %>
+<div data-pinned-panel-target="backdrop" data-action="click->pinned-panel#close"
+     class="hidden fixed inset-0 z-40 bg-ink/30"></div>
+<aside data-pinned-panel-target="panel"
+       class="hidden fixed inset-y-0 right-0 z-50 w-full sm:w-[380px] bg-surface border-l border-border shadow-card flex flex-col">
+  <header class="h-[60px] shrink-0 flex items-center justify-between gap-3 px-4 border-b border-border">
+    <div class="flex items-center gap-2 text-text">
+      <svg class="w-[18px] h-[18px] text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 3v2h10v-2l-2-3V4"/><path d="M12 17v4"/><path d="M8 4h8"/></svg>
+      <h2 class="font-display font-semibold text-[15px]">Pinned messages</h2>
+    </div>
+    <button type="button" data-action="pinned-panel#close" title="Close" aria-label="Close pinned messages"
+            class="grid place-items-center w-8 h-8 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press">
+      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </header>
+  <%# No initial src — the controller sets it from data-src on first open, so opening
+      the room doesn't eagerly fetch the panel. %>
+  <%= turbo_frame_tag "pinned_panel",
+        data: { "pinned-panel-target": "frame", src: src },
+        class: "flex-1 overflow-y-auto scroll-light" do %>
+    <div class="p-6 text-center text-[13px] text-text-2">Loading…</div>
+  <% end %>
+</aside>

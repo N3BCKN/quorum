@@ -227,6 +227,77 @@ RSpec.describe MessagePolicy, type: :policy do
     end
   end
 
+  describe "#pin? (shared, moderated — room: mod/admin/owner; DM: any participant)" do
+    it "denies a plain member pinning in a room (even their own message)" do
+      own = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(member, own).apply(:pin?)).to be(false)
+    end
+
+    it "allows a moderator, admin, and owner to pin in a room" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(moderator, message).apply(:pin?)).to be(true)
+      expect(policy_for(admin, message).apply(:pin?)).to be(true)
+      expect(policy_for(owner, message).apply(:pin?)).to be(true)
+    end
+
+    it "denies an outsider with no room access" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(outsider, message).apply(:pin?)).to be(false)
+    end
+
+    it "denies pinning a deleted message even for a moderator" do
+      message = message_in(open_room, author: member, persisted: true)
+      message.update_column(:deleted_at, Time.current)
+      expect(policy_for(moderator, message).apply(:pin?)).to be(false)
+    end
+
+    context "in a conversation (DM — no roles, any participant may pin)" do
+      let(:participant)       { Account.create!(email: "pp1@example.com", password: "password123") }
+      let(:other_participant) { Account.create!(email: "pp2@example.com", password: "password123") }
+      let(:stranger)          { Account.create!(email: "ps@example.com", password: "password123") }
+      let(:conversation) do
+        convo = Conversation.create!(kind: :group)
+        convo.conversation_participants.create!(account: participant)
+        convo.conversation_participants.create!(account: other_participant)
+        convo
+      end
+
+      def dm_message
+        message = conversation.messages.new(author: participant, body: "hi")
+        message.save!(validate: false)
+        message
+      end
+
+      it "allows either participant and denies a non-participant" do
+        expect(policy_for(participant, dm_message).apply(:pin?)).to be(true)
+        expect(policy_for(other_participant, dm_message).apply(:pin?)).to be(true)
+        expect(policy_for(stranger, dm_message).apply(:pin?)).to be(false)
+      end
+    end
+  end
+
+  describe "#save? (private bookmark — anyone who can read the message)" do
+    it "allows any active member who can read the room" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(other_member, message).apply(:save?)).to be(true)
+    end
+
+    it "denies a member whose rank is below the room's min_role (cannot read it)" do
+      message = message_in(mod_room, author: moderator, persisted: true)
+      expect(policy_for(member, message).apply(:save?)).to be(false)
+    end
+
+    it "denies an outsider with no room access" do
+      message = message_in(open_room, author: member, persisted: true)
+      expect(policy_for(outsider, message).apply(:save?)).to be(false)
+    end
+
+    it "still allows saving in a locked room (locked is read-only, not unreadable)" do
+      message = message_in(locked_room, author: member, persisted: true)
+      expect(policy_for(member, message).apply(:save?)).to be(true)
+    end
+  end
+
   describe "#update? (author-only — never a moderator/admin)" do
     it "lets the author edit their own message" do
       message = message_in(open_room, author: member, persisted: true)

@@ -23,6 +23,10 @@ class BroadcastMessageUpdateJob < ApplicationJob
     # Collective scope rides on the message itself (mention_scope).
     message.mentions.includes(:account).load # preload for mentioned_account_map (no N+1)
     mentioned_accounts = message.mentioned_account_map
+    # Keep the shared pin indicator across an edit re-render (viewer-agnostic state).
+    # A soft-delete renders a tombstone (no toolbar/indicator) regardless, so this is
+    # only meaningful for edits. One cheap lookup.
+    pinned = message.pinned?
 
     case messageable
     when Room
@@ -30,7 +34,8 @@ class BroadcastMessageUpdateJob < ApplicationJob
         message: message,
         display_name: author_display_name(messageable, message),
         reactor_names: room_reactor_names(messageable, message),
-        mentioned_accounts: mentioned_accounts
+        mentioned_accounts: mentioned_accounts,
+        pinned: pinned
       )
       stream = "room:#{messageable.id}"
     when Conversation
@@ -38,7 +43,8 @@ class BroadcastMessageUpdateJob < ApplicationJob
         message: message,
         author_name: message.author.account_name,
         reactor_names: dm_reactor_names(message),
-        mentioned_accounts: mentioned_accounts
+        mentioned_accounts: mentioned_accounts,
+        pinned: pinned
       )
       stream = "conversation:#{messageable.id}"
     else

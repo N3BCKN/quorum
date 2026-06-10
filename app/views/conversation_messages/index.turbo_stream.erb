@@ -2,7 +2,7 @@
     above the previously-loaded messages, then refresh the cursor. %>
 <%= turbo_stream.after "#{dom_id(@conversation)}_messages_cursor" do %>
   <% @page.messages.each do |message| %>
-    <%= render DmMessageComponent.new(message: message, author_name: @page.author_names[message.author_id] || message.author.account_name, reactor_names: @page.reactor_names, mentioned_accounts: @page.mentioned_accounts[message.id] || {}) %>
+    <%= render DmMessageComponent.new(message: message, author_name: @page.author_names[message.author_id] || message.author.account_name, reactor_names: @page.reactor_names, mentioned_accounts: @page.mentioned_accounts[message.id] || {}, pinned: @page.pinned_ids.include?(message.id), saved: @page.saved_ids.include?(message.id)) %>
   <% end %>
 <% end %>
 

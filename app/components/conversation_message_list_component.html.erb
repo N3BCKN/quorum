@@ -22,7 +22,7 @@
         </div>
       <% else %>
         <% @messages.each do |message| %>
-          <%= render DmMessageComponent.new(message: message, author_name: display_name_for(message), reactor_names: @reactor_names, mentioned_accounts: mentioned_accounts_for(message)) %>
+          <%= render DmMessageComponent.new(message: message, author_name: display_name_for(message), reactor_names: @reactor_names, mentioned_accounts: mentioned_accounts_for(message), pinned: pinned?(message), saved: saved?(message)) %>
         <% end %>
       <% end %>
     </div>

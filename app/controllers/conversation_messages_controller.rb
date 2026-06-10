@@ -9,6 +9,7 @@ class ConversationMessagesController < ApplicationController
     authorize! @conversation, to: :show?
     @page = ConversationMessagePage.new(
       conversation: @conversation,
+      viewer: current_account,
       before_time: params[:before_time],
       before_id: params[:before_id]
     ).call

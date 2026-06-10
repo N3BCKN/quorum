@@ -8,15 +8,31 @@ class MessageComponent < ApplicationComponent
   # `mentioned_accounts` maps account_name.downcase -> account_id for this message's
   # individual mentions (from the durable Mention rows), resolved once by the caller so
   # the body can highlight them — and make each a clickable hovercard — without an N+1.
-  def initialize(message:, display_name:, reactor_names: {}, mentioned_accounts: {})
+  # `pinned` is the SHARED pin state (viewer-agnostic) — drives the row indicator and
+  # the Pin/Unpin toolbar label; resolved by the caller (page service / broadcast job).
+  # `dom_id_prefix` namespaces the row id so the same message shown in the Pinned panel
+  # / Saved view doesn't collide with its copy in the live timeline (nil = timeline).
+  # `saved` is the viewer's PRIVATE bookmark state at render time — emitted as an
+  # add-only seed for the client saved-store (never broadcast). Resolved by the caller.
+  def initialize(message:, display_name:, reactor_names: {}, mentioned_accounts: {},
+                 pinned: false, saved: false, dom_id_prefix: nil)
     @message = message
     @display_name = display_name
     @reactor_names = reactor_names
     @mentioned_accounts = mentioned_accounts
+    @pinned = pinned
+    @saved = saved
+    @dom_id_prefix = dom_id_prefix
   end
 
   def timestamp
     @message.created_at.strftime("%l:%M %p").strip
+  end
+
+  # Row DOM id, optionally namespaced (see dom_id_prefix above). Broadcasts always
+  # target the un-prefixed dom_id(@message), i.e. the timeline copy.
+  def row_dom_id
+    [ @dom_id_prefix, dom_id(@message) ].compact.join("_")
   end
 
   # PATCH/DELETE endpoint for this row's edit/delete actions. Derived from the
@@ -24,5 +40,14 @@ class MessageComponent < ApplicationComponent
   def message_path
     room = @message.messageable
     helpers.channel_room_message_path(room.channel, room, @message)
+  end
+
+  # Toggle endpoints for the shared pin / private save (message-polymorphic).
+  def pin_path
+    helpers.message_pin_path(@message)
+  end
+
+  def save_path
+    helpers.message_save_path(@message)
   end
 end

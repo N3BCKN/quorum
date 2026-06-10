@@ -1,0 +1,49 @@
+<% content_for :title, "Quorum — Saved messages" %>
+
+<%# Standalone page (default layout). Route + page only — the user wires the nav
+    entry point in at integration time (track rule: no nav/shell edits). %>
+<div class="-mt-24 sm:-mt-20 max-w-3xl mx-auto pb-16">
+  <header class="flex items-center gap-3 mb-5">
+    <span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+    </span>
+    <div>
+      <h1 class="font-display font-semibold text-[20px] text-text">Saved messages</h1>
+      <p class="text-[13px] text-text-2">Only you can see this. Save a message from its actions menu to keep it here.</p>
+    </div>
+  </header>
+
+  <% if @result.rows.empty? %>
+    <div class="flex flex-col items-center text-center py-16 px-4 rounded-2xl bg-surface border border-border">
+      <span class="grid place-items-center w-12 h-12 rounded-xl bg-bg border border-border text-text-2 mb-3">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+      </span>
+      <p class="font-display font-semibold text-[15px] text-text">Nothing saved yet</p>
+      <p class="text-[13px] text-text-2 mt-1 max-w-sm">When you save a message, it shows up here — across every channel and direct message.</p>
+    </div>
+  <% else %>
+    <%# Ancestors the per-row Stimulus controllers read: viewer id (toolbar reveal).
+        Every row here is saved, so each seeds saved: true. Moderation is false — pin/
+        Unpin isn't offered from the Saved view. %>
+    <div data-viewer-id="<%= current_account.id %>"
+         data-viewer-can-moderate="false"
+         class="rounded-2xl bg-surface border border-border divide-y divide-border overflow-hidden">
+      <% @result.rows.each do |row| %>
+        <div class="px-3 py-1">
+          <%= render "messages/cross_context_row",
+                message: row.message,
+                display_name: row.display_name,
+                reactor_names: {},
+                mentioned_accounts: row.mentioned_accounts,
+                pinned: row.message.pin.present?,
+                saved: true,
+                dom_id_prefix: "saved" %>
+        </div>
+      <% end %>
+    </div>
+
+    <% if @result.has_more %>
+      <p class="text-center text-[12.5px] text-text-2 mt-4">Showing your <%= SavedMessagesList::PAGE_SIZE %> most recently saved messages.</p>
+    <% end %>
+  <% end %>
+</div>

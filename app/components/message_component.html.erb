@@ -1,7 +1,12 @@
-<div id="<%= dom_id(@message) %>"
+<div id="<%= row_dom_id %>"
      data-controller="message-actions"
      data-message-actions-author-id-value="<%= @message.author_id %>"
+     data-message-actions-message-id-value="<%= @message.id %>"
      data-message-actions-url-value="<%= message_path %>"
+     data-message-actions-pin-url-value="<%= pin_path %>"
+     data-message-actions-save-url-value="<%= save_path %>"
+     data-message-actions-pinned-value="<%= @pinned %>"
+     data-message-actions-saved-value="<%= @saved %>"
      data-message-actions-room-value="true"
      class="group relative -mx-2 px-2 py-1.5 rounded-lg t-fast hover:bg-surface">
   <% if @message.deleted? %>
@@ -17,6 +22,19 @@
         policy on PATCH/DELETE; hiding here is cosmetic. %>
     <div data-message-actions-target="toolbar"
          class="absolute -top-3 right-2 z-10 hidden items-center gap-0.5 rounded-lg bg-surface border border-border shadow-card p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100 t-fast">
+      <%# Private bookmark — available to anyone who can read the row; the "saved"
+          highlight is applied per-viewer client-side (saved_store), never broadcast. %>
+      <button type="button" data-message-actions-target="save" data-action="message-actions#toggleSave" title="Save"
+              class="hidden place-items-center w-7 h-7 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press">
+        <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+      </button>
+      <%# Shared pin — revealed only to a channel moderator/admin/owner (cosmetic;
+          MessagePolicy#pin? is the real gate). Label/colour reflect @pinned. %>
+      <button type="button" data-message-actions-target="pin" data-action="message-actions#togglePin"
+              title="<%= @pinned ? "Unpin" : "Pin" %>"
+              class="hidden place-items-center w-7 h-7 rounded-md t-fast hover:bg-bg press <%= @pinned ? "text-accent" : "text-text-2 hover:text-text" %>">
+        <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 3v2h10v-2l-2-3V4"/><path d="M12 17v4"/><path d="M8 4h8"/></svg>
+      </button>
       <button type="button" data-message-actions-target="edit" data-action="message-actions#edit" title="Edit"
               class="hidden place-items-center w-7 h-7 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press">
         <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
@@ -26,6 +44,15 @@
         <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m2 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
       </button>
     </div>
+
+    <%# Shared pin indicator — visible to EVERYONE with room access (separate from the
+        mod-only Pin button). Aligned with the body column (avatar 40px + gap 12px). %>
+    <% if @pinned %>
+      <div class="flex items-center gap-1.5 text-[11.5px] font-semibold text-accent mb-1 ml-[52px]">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 3v2h10v-2l-2-3V4"/><path d="M12 17v4"/><path d="M8 4h8"/></svg>
+        Pinned
+      </div>
+    <% end %>
 
     <div class="flex gap-3">
       <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author_id) %>"

@@ -46,6 +46,8 @@ Rails.application.routes.draw do
       resources :messages, only: [ :index, :create, :update, :destroy ]
       # @-autocomplete suggestions for this room (RoomPolicy#show? gated).
       resources :mentionables, only: [ :index ]
+      # Shared "Pinned messages" panel for this room (turbo-frame, RoomPolicy#show?).
+      resource :pinned, only: :show, controller: "room_pinned_messages"
     end
 
     # Channel administration (owner/admin only — gated by ChannelPolicy#manage?).
@@ -67,6 +69,8 @@ Rails.application.routes.draw do
     resources :messages, only: [ :index, :create, :update, :destroy ], controller: "conversation_messages"
     # @-autocomplete suggestions for this conversation (ConversationPolicy#show? gated).
     resources :mentionables, only: [ :index ], controller: "conversation_mentionables"
+    # Shared "Pinned messages" panel for this conversation (turbo-frame, ConversationPolicy#show?).
+    resource :pinned, only: :show, controller: "conversation_pinned_messages"
   end
 
   # Public invitation redemption. The token IS the authorization (no channel the
@@ -84,7 +88,16 @@ Rails.application.routes.draw do
     # Toggle endpoint: POST with an :emoji adds-or-removes the caller's reaction.
     # Message-polymorphic (works for Room and Conversation messages alike).
     resources :reactions, only: [ :create ]
+    # SHARED pin: POST pins, DELETE unpins (MessagePolicy#pin?). Message-polymorphic.
+    resource :pin, only: [ :create, :destroy ]
+    # PRIVATE bookmark: POST saves, DELETE unsaves (MessagePolicy#save?). No broadcast.
+    resource :save, only: [ :create, :destroy ]
   end
+
+  # The current account's PRIVATE "Saved messages" view (spans channels + DMs).
+  # Top-level — access is the account's own saves filtered by Message.searchable_by,
+  # not a route gate. The nav link is wired in by the user at integration time.
+  resource :saved, only: :show, controller: "saved_messages"
 
   # Full-text message search across the rooms/DMs the account can read. Top-level
   # (spans channels + DMs); access is enforced by Message.searchable_by, not a route.

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_09_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_10_010845) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -173,6 +173,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_09_160000) do
     t.check_constraint "voice_note_status = ANY (ARRAY[0, 1, 2])", name: "messages_voice_note_status_range"
   end
 
+  create_table "pinned_messages", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "message_id", null: false
+    t.bigint "pinned_by_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_pinned_messages_on_message_id", unique: true
+    t.index ["pinned_by_id"], name: "index_pinned_messages_on_pinned_by_id"
+  end
+
   create_table "reactions", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.datetime "created_at", null: false
@@ -210,6 +219,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_09_160000) do
     t.check_constraint "post_policy = ANY (ARRAY[0, 1, 2])", name: "rooms_post_policy_range"
   end
 
+  create_table "saved_messages", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "message_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at", "id"], name: "index_saved_messages_on_account_id_and_created_at_and_id"
+    t.index ["account_id", "message_id"], name: "index_saved_messages_on_account_id_and_message_id", unique: true
+    t.index ["account_id"], name: "index_saved_messages_on_account_id"
+    t.index ["message_id"], name: "index_saved_messages_on_message_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.datetime "created_at", null: false
@@ -236,10 +256,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_09_160000) do
   add_foreign_key "mentions", "accounts"
   add_foreign_key "mentions", "messages"
   add_foreign_key "messages", "accounts", column: "author_id"
+  add_foreign_key "pinned_messages", "accounts", column: "pinned_by_id"
+  add_foreign_key "pinned_messages", "messages"
   add_foreign_key "reactions", "accounts"
   add_foreign_key "reactions", "messages"
   add_foreign_key "room_reads", "memberships"
   add_foreign_key "room_reads", "rooms"
   add_foreign_key "rooms", "channels"
+  add_foreign_key "saved_messages", "accounts"
+  add_foreign_key "saved_messages", "messages"
   add_foreign_key "sessions", "accounts"
 end
