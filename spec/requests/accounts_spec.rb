@@ -78,5 +78,61 @@ RSpec.describe "Accounts", type: :request do
 
       expect(response).to redirect_to(root_path)
     end
+
+    it "shows the custom_status under the name only when it is filled" do
+      share_channel!(display_name: "ChannelNickname")
+      other.update!(custom_status: "🌴 On vacation")
+
+      get card_account_path(other)
+
+      expect(response.body).to include("On vacation")
+    end
+
+    it "omits the custom_status when it is blank" do
+      share_channel!(display_name: "ChannelNickname")
+
+      get card_account_path(other)
+
+      expect(response.body).not_to include("On vacation")
+    end
+  end
+
+  describe "optional profile fields on GET /accounts/:id" do
+    it "renders an empty profile without the optional sections" do
+      share_channel!(display_name: "ChannelNickname")
+
+      get account_path(other)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include(">About<")
+      expect(response.body).not_to include("Contact information")
+    end
+
+    it "renders bio, location and links when they are filled" do
+      share_channel!(display_name: "ChannelNickname")
+      other.update!(
+        bio: "Backend engineer in Warsaw.",
+        location: "Warsaw, Poland",
+        website_url: "https://example.com/me",
+        github_url: "https://github.com/octocat"
+      )
+
+      get account_path(other)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Backend engineer in Warsaw.")
+      expect(response.body).to include("Warsaw, Poland")
+      expect(response.body).to include("https://github.com/octocat")
+    end
+
+    it "escapes bio content instead of rendering it as markup (XSS)" do
+      share_channel!(display_name: "ChannelNickname")
+      other.update_columns(bio: "<script>alert(1)</script>")
+
+      get account_path(other)
+
+      expect(response.body).not_to include("<script>alert(1)</script>")
+      expect(response.body).to include("&lt;script&gt;")
+    end
   end
 end

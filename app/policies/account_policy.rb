@@ -36,6 +36,15 @@ class AccountPolicy < ApplicationPolicy
     shares_active_channel?
   end
 
+  # The banner follows the same visibility rule as the avatar and the profile page:
+  # the account itself, or anyone sharing an active channel with it.
+  def banner?
+    return false if account.blank?
+    return true if record == account
+
+    shares_active_channel?
+  end
+
   # Starting a DM is allowed only with someone you share an *active* Channel
   # membership with — the same visibility rule as #avatar?. This keeps a DM's
   # presence/status audience a subset of the channel rosters that already see it,

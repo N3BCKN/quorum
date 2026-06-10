@@ -25,6 +25,11 @@ module ApplicationHelper
     channel_avatar_path(channel, variant:, v: channel.avatar.attachment&.blob_id)
   end
 
+  # Cache-busting banner URL — same blob_id token rationale as account_avatar_src.
+  def account_banner_src(account)
+    account_banner_path(account, v: account.banner.attachment&.blob_id)
+  end
+
   # Tailwind bg-* class for a user-set status dot. Technical/live presence is a
   # realtime concern (DM-2); this reflects the Account#status enum only.
   def dm_status_color(status)

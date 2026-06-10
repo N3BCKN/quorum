@@ -4,6 +4,20 @@ class Account < ApplicationRecord
   AVATAR_ALLOWED_TYPES = %w[image/png image/jpeg image/gif image/webp].freeze
   AVATAR_MAX_BYTES = 5.megabytes
 
+  # Profile banner (cover image) — same content policy as the avatar but a larger
+  # cap, since a wide cover legitimately carries more pixels than a 160px tile.
+  BANNER_ALLOWED_TYPES = AVATAR_ALLOWED_TYPES
+  BANNER_MAX_BYTES = 8.megabytes
+
+  # Caps for the free-text profile fields. All optional — empty is always valid;
+  # these only bound how much a filled field may hold (display-only data).
+  BIO_MAX_LENGTH = 600
+  CUSTOM_STATUS_MAX_LENGTH = 80
+  LOCATION_MAX_LENGTH = 100
+  PROFILE_URL_MAX_LENGTH = 2048
+  # Earliest plausible birth year — a soft sanity floor, not an age gate.
+  MIN_BIRTH_YEAR = 1900
+
   # User-set EMAIL notification toggles persisted in the notification_preferences
   # jsonb. Only the keys with a real delivery path are exposed: NotifyOfflineRecipientsJob
   # reads :direct_messages and :mentions. (The in-app unread badge is independent and
@@ -23,6 +37,12 @@ class Account < ApplicationRecord
   # never generate it inline (CLAUDE.md/scalability).
   has_one_attached :avatar do |attachable|
     attachable.variant :thumb, resize_to_fill: [ 160, 160 ]
+  end
+
+  # The :display variant is preprocessed off the request path (ProcessAccountBannerJob).
+  # resize_to_limit keeps the original aspect ratio (a cover, not a fixed tile).
+  has_one_attached :banner do |attachable|
+    attachable.variant :display, resize_to_limit: [ 1600, 500 ]
   end
 
   has_many :identities, dependent: :destroy
@@ -73,6 +93,35 @@ class Account < ApplicationRecord
   validates :password, length: { minimum: 8 }, confirmation: true, allow_nil: true
   validate :avatar_is_image
   validate :avatar_within_size
+  validate :banner_is_image
+  validate :banner_within_size
+
+  # Optional profile fields. All allow_blank/allow_nil — an empty profile is valid
+  # and renders nothing; these only bound a *filled* value.
+  validates :bio, length: { maximum: BIO_MAX_LENGTH }, allow_blank: true
+  validates :custom_status, length: { maximum: CUSTOM_STATUS_MAX_LENGTH }, allow_blank: true
+  validates :location, length: { maximum: LOCATION_MAX_LENGTH }, allow_blank: true
+  validates :birth_year,
+            numericality: {
+              only_integer: true,
+              greater_than: MIN_BIRTH_YEAR,
+              less_than_or_equal_to: ->(_record) { Date.current.year }
+            },
+            allow_nil: true
+  validates :timezone, inclusion: { in: ActiveSupport::TimeZone.all.map(&:name) }, allow_blank: true
+  # Professional links are user content rendered into href attributes. The scheme
+  # guard (http/https only) is the security invariant — it rejects javascript:/data:
+  # URIs that would otherwise execute when clicked. allow_blank keeps them optional.
+  # Full-string match: must be an http(s) URL with no embedded whitespace. The
+  # scheme guard rejects javascript:/data: (the XSS invariant); anchoring at both
+  # ends (\A…\z) and forbidding whitespace blocks newline-smuggling tricks before
+  # the value ever reaches an href attribute.
+  PROFILE_URL_FORMAT = %r{\Ahttps?://\S+\z}i
+  validates :website_url, :github_url, :linkedin_url,
+            format: { with: PROFILE_URL_FORMAT, message: "must be a valid http:// or https:// URL" },
+            length: { maximum: PROFILE_URL_MAX_LENGTH },
+            allow_blank: true
+  validate :professional_link_hosts
 
   # A login method is the native password OR a linked OAuth Identity. The settings
   # UI must never let an Account remove its *last* method (would lock them out).
@@ -114,11 +163,54 @@ class Account < ApplicationRecord
     errors.add(:avatar, "must be 5 MB or smaller")
   end
 
+  # Banner mirrors the avatar's content policy: type detected from the file's
+  # actual bytes (magic numbers), never the spoofable client-declared type.
+  def banner_is_image
+    return unless banner.attached?
+    return if banner_detected_type.in?(BANNER_ALLOWED_TYPES)
+
+    errors.add(:banner, "must be an image (PNG, JPEG, GIF or WebP)")
+  end
+
+  def banner_within_size
+    return unless banner.attached?
+    return if banner.blob.byte_size <= BANNER_MAX_BYTES
+
+    errors.add(:banner, "must be 8 MB or smaller")
+  end
+
+  # Soft host check: when a GitHub/LinkedIn link is filled it should actually point
+  # at that provider (a real URL, not just any https:// page). website_url is free.
+  # Scheme/format is already enforced above; this only narrows the host.
+  def professional_link_hosts
+    {
+      github_url: "github.com",
+      linkedin_url: "linkedin.com"
+    }.each do |attr, host|
+      value = public_send(attr)
+      next if value.blank?
+
+      uri = begin
+        URI.parse(value)
+      rescue URI::InvalidURIError
+        nil
+      end
+      next if uri&.host&.downcase&.then { |h| h == host || h.end_with?(".#{host}") }
+
+      errors.add(attr, "must be a #{host} link")
+    end
+  end
+
   # MIME type detected from the file's ACTUAL bytes (magic numbers), never the
   # client-declared content_type/filename (both spoofable). Mirrors Message.
   def avatar_detected_type
     attachable = attachment_changes["avatar"]&.attachable
     magic_image_type(attachable) || avatar.blob&.content_type.to_s
+  end
+
+  def banner_detected_type
+    attachable = attachment_changes["banner"]&.attachable
+    magic_image_type(attachable) || banner.blob&.content_type.to_s
   end
 
   def magic_image_type(attachable)

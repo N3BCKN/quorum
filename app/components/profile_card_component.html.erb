@@ -1,5 +1,9 @@
 <div class="w-72 rounded-2xl bg-surface border border-border shadow-float overflow-hidden">
-  <div class="cover h-16"></div>
+  <% if @account.banner.attached? %>
+    <div class="cover h-16 bg-cover bg-center" style="background-image:url('<%= helpers.account_banner_src(@account) %>')"></div>
+  <% else %>
+    <div class="cover h-16"></div>
+  <% end %>
   <div class="px-4 pb-4 -mt-7">
     <div class="relative w-14 h-14 mb-2">
       <%= render AvatarComponent.new(name: @account.account_name, account: @account,
@@ -9,6 +13,11 @@
 
     <%# GLOBAL identity — account_name, never a per-channel display_name. %>
     <h3 class="font-display font-semibold text-[16px] text-text truncate"><%= @account.account_name %></h3>
+    <%# User-set custom_status (free text) — shown ONLY when filled, and never
+        conflated with the technical status enum below. Auto-escaped (plain text). %>
+    <% if @account.custom_status.present? %>
+      <p class="text-[12.5px] text-text mt-0.5 break-words"><%= @account.custom_status %></p>
+    <% end %>
     <p class="text-[12.5px] text-text-2 mt-0.5"><%= status_label %></p>
 
     <div class="mt-3 flex items-center gap-2">

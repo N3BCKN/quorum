@@ -23,6 +23,7 @@ Rails.application.routes.draw do
   namespace :settings do
     resource :profile,       only: [ :show, :update ]   # account_name, status, avatar
     resource :avatar,        only: [ :destroy ]          # remove avatar photo
+    resource :banner,        only: [ :destroy ]          # remove profile banner
     resource :password,      only: [ :show, :update ]    # set/change password
     resource :notifications, only: [ :show, :update ]    # notification toggles
     resources :identities,   only: [ :index, :destroy ]  # connected OAuth accounts
@@ -44,6 +45,7 @@ Rails.application.routes.draw do
   # (#card), both gated by AccountPolicy#show? (must share an active channel).
   resources :accounts, only: [ :show ] do
     resource :avatar, only: :show, controller: "account_avatars"
+    resource :banner, only: :show, controller: "account_banners"
     get :card, on: :member
   end
 

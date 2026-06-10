@@ -136,6 +136,147 @@ RSpec.describe Account, type: :model do
     end
   end
 
+  describe "optional profile fields" do
+    let(:account) { Account.new(email: "p@example.com", password: "password123") }
+
+    it "is valid with every profile field blank (an empty profile is fine)" do
+      expect(account).to be_valid
+    end
+
+    describe "custom_status" do
+      it "accepts a short note" do
+        account.custom_status = "🌴 On vacation"
+        expect(account).to be_valid
+      end
+
+      it "rejects text over the length cap" do
+        account.custom_status = "x" * (Account::CUSTOM_STATUS_MAX_LENGTH + 1)
+        expect(account).not_to be_valid
+        expect(account.errors[:custom_status]).to be_present
+      end
+    end
+
+    describe "bio" do
+      it "rejects text over the length cap" do
+        account.bio = "x" * (Account::BIO_MAX_LENGTH + 1)
+        expect(account).not_to be_valid
+        expect(account.errors[:bio]).to be_present
+      end
+    end
+
+    describe "birth_year" do
+      it "is valid when blank" do
+        account.birth_year = nil
+        expect(account).to be_valid
+      end
+
+      it "rejects a year before the sanity floor" do
+        account.birth_year = 1800
+        expect(account).not_to be_valid
+        expect(account.errors[:birth_year]).to be_present
+      end
+
+      it "rejects a year in the future" do
+        account.birth_year = Date.current.year + 1
+        expect(account).not_to be_valid
+        expect(account.errors[:birth_year]).to be_present
+      end
+    end
+
+    describe "timezone" do
+      it "accepts a known ActiveSupport::TimeZone name" do
+        account.timezone = "Warsaw"
+        expect(account).to be_valid
+      end
+
+      it "rejects an unknown zone" do
+        account.timezone = "Middle-earth"
+        expect(account).not_to be_valid
+        expect(account.errors[:timezone]).to be_present
+      end
+    end
+
+    describe "professional links (URL safety)" do
+      it "accepts an https website" do
+        account.website_url = "https://example.com/me"
+        expect(account).to be_valid
+      end
+
+      # The scheme guard is the XSS invariant — a javascript: URL must never reach
+      # an href attribute.
+      it "rejects a javascript: scheme" do
+        account.website_url = "javascript:alert(1)"
+        expect(account).not_to be_valid
+        expect(account.errors[:website_url]).to be_present
+      end
+
+      it "rejects a non-http(s) scheme" do
+        account.website_url = "ftp://files.example.com"
+        expect(account).not_to be_valid
+        expect(account.errors[:website_url]).to be_present
+      end
+
+      it "accepts a github.com link but rejects an off-host one" do
+        account.github_url = "https://github.com/octocat"
+        expect(account).to be_valid
+
+        account.github_url = "https://evil.example.com/octocat"
+        expect(account).not_to be_valid
+        expect(account.errors[:github_url]).to be_present
+      end
+
+      it "accepts a linkedin.com link but rejects an off-host one" do
+        account.linkedin_url = "https://www.linkedin.com/in/someone"
+        expect(account).to be_valid
+
+        account.linkedin_url = "https://notlinkedin.com/in/someone"
+        expect(account).not_to be_valid
+        expect(account.errors[:linkedin_url]).to be_present
+      end
+    end
+  end
+
+  describe "banner validation" do
+    let(:account) { Account.new(email: "ban@example.com", password: "password123") }
+
+    def attach_blob(record, content_type:, byte_size: 1.kilobyte, filename: "b.png")
+      blob = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new("x"), filename: filename, content_type: content_type
+      )
+      blob.update_columns(byte_size: byte_size)
+      record.banner.attach(blob)
+    end
+
+    it "accepts a valid image" do
+      attach_blob(account, content_type: "image/png")
+      expect(account).to be_valid
+    end
+
+    it "rejects an upload whose bytes are not an image even when declared image/png" do
+      svg = %(<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>)
+      tempfile = Tempfile.new(%w[evil .png]).tap { |f| f.binmode; f.write(svg); f.rewind }
+      upload = ActionDispatch::Http::UploadedFile.new(
+        tempfile: tempfile, filename: "evil.png", type: "image/png"
+      )
+      account.banner.attach(upload)
+
+      expect(account).not_to be_valid
+      expect(account.errors[:banner]).to be_present
+    ensure
+      tempfile&.close!
+    end
+
+    it "rejects a banner larger than 8 MB" do
+      attach_blob(account, content_type: "image/png", byte_size: 9.megabytes)
+      expect(account).not_to be_valid
+      expect(account.errors[:banner]).to be_present
+    end
+
+    it "is valid with no banner attached" do
+      expect(account).to be_valid
+    end
+  end
+
   describe "login-method guard (#can_unlink_identity?)" do
     it "is false when an OAuth-only account has a single identity (last method)" do
       account = Account.create!(email: "solo@example.com") # no password

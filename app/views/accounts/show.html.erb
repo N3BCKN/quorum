@@ -23,7 +23,11 @@
       <div class="max-w-5xl mx-auto px-6 py-8 rise">
         <%# ── Header card: GLOBAL identity (account_name + user-set status) ── %>
         <div class="rounded-3xl bg-surface border border-border shadow-card overflow-hidden">
-          <div class="cover h-40 relative"></div>
+          <% if @account.banner.attached? %>
+            <div class="cover h-40 relative bg-cover bg-center" style="background-image:url('<%= account_banner_src(@account) %>')"></div>
+          <% else %>
+            <div class="cover h-40 relative"></div>
+          <% end %>
           <div class="px-6 sm:px-8 pb-6">
             <div class="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12">
               <div class="relative shrink-0 self-start">
@@ -50,12 +54,67 @@
                 </div>
               <% end %>
             </div>
+
+            <%# User-set custom_status (free text) — shown only when filled. Auto-escaped
+                plain text; distinct from the technical status dot/label above. %>
+            <% if @account.custom_status.present? %>
+              <div class="mt-5 inline-flex items-center gap-2 px-3 h-9 max-w-full rounded-full bg-bg border border-border text-[13.5px] text-text-2">
+                <span class="truncate"><%= @account.custom_status %></span>
+              </div>
+            <% end %>
           </div>
         </div>
 
         <%# ── Body grid: shared channels + (optional) per-channel identity ── %>
         <div class="grid lg:grid-cols-3 gap-5 mt-5">
           <div class="lg:col-span-2 space-y-5">
+            <%# About — bio as plain auto-escaped text; line breaks preserved via CSS.
+                Rendered only when filled. %>
+            <% if @account.bio.present? %>
+              <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+                <h3 class="font-display font-semibold text-[15px] text-text mb-3">About</h3>
+                <p class="text-[14.5px] text-text-2 leading-relaxed whitespace-pre-line break-words"><%= @account.bio %></p>
+              </div>
+            <% end %>
+
+            <%# Contact information — location + professional links. The whole card
+                appears only when at least one row is filled; each row is conditional.
+                Links go through link_to (href auto-escaped) with rel/target hardening;
+                the http(s)-only scheme is enforced by the model validation. %>
+            <% has_contact = @account.location.present? || @account.website_url.present? ||
+                             @account.github_url.present? || @account.linkedin_url.present? %>
+            <% if has_contact %>
+              <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+                <h3 class="font-display font-semibold text-[15px] text-text mb-4">Contact information</h3>
+                <div class="grid sm:grid-cols-2 gap-x-6 gap-y-4">
+                  <% if @account.location.present? %>
+                    <div class="flex items-center gap-3">
+                      <span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 00-8-8z"/></svg></span>
+                      <div class="min-w-0"><div class="text-[12px] text-text-2">Location</div><div class="text-[14px] font-medium text-text truncate"><%= @account.location %></div></div>
+                    </div>
+                  <% end %>
+                  <% if @account.website_url.present? %>
+                    <div class="flex items-center gap-3">
+                      <span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/></svg></span>
+                      <div class="min-w-0"><div class="text-[12px] text-text-2">Website</div><%= link_to @account.website_url, @account.website_url, rel: "noopener nofollow ugc", target: "_blank", class: "block text-[14px] font-medium text-accent truncate hover:underline" %></div>
+                    </div>
+                  <% end %>
+                  <% if @account.github_url.present? %>
+                    <div class="flex items-center gap-3">
+                      <span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 015 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85l-.01 2.74c0 .27.18.58.69.48A10 10 0 0012 2z"/></svg></span>
+                      <div class="min-w-0"><div class="text-[12px] text-text-2">GitHub</div><%= link_to @account.github_url, @account.github_url, rel: "noopener nofollow ugc", target: "_blank", class: "block text-[14px] font-medium text-accent truncate hover:underline" %></div>
+                    </div>
+                  <% end %>
+                  <% if @account.linkedin_url.present? %>
+                    <div class="flex items-center gap-3">
+                      <span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0"><svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 11-.01 5 2.5 2.5 0 01.01-5zM3 9h4v12H3zM9 9h3.8v1.64h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21h-4v-5.4c0-1.29-.02-2.95-1.8-2.95-1.8 0-2.08 1.4-2.08 2.85V21H9z"/></svg></span>
+                      <div class="min-w-0"><div class="text-[12px] text-text-2">LinkedIn</div><%= link_to @account.linkedin_url, @account.linkedin_url, rel: "noopener nofollow ugc", target: "_blank", class: "block text-[14px] font-medium text-accent truncate hover:underline" %></div>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+
             <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
               <h3 class="font-display font-semibold text-[15px] text-text mb-4">Shared channels</h3>
               <% if @shared_channels.any? %>
@@ -74,6 +133,28 @@
           </div>
 
           <div class="space-y-5">
+            <%# Details — birth year + time zone, each row shown only when filled.
+                The whole card appears only when at least one is present. %>
+            <% if @account.birth_year.present? || @account.timezone.present? %>
+              <div class="rounded-2xl bg-surface border border-border shadow-card p-6">
+                <h3 class="font-display font-semibold text-[15px] text-text mb-4">Details</h3>
+                <dl class="space-y-3.5 text-[14px]">
+                  <% if @account.timezone.present? %>
+                    <div class="flex items-center justify-between gap-2">
+                      <dt class="text-text-2">Time zone</dt>
+                      <dd class="font-medium text-text truncate"><%= @account.timezone %></dd>
+                    </div>
+                  <% end %>
+                  <% if @account.birth_year.present? %>
+                    <div class="flex items-center justify-between gap-2">
+                      <dt class="text-text-2">Born</dt>
+                      <dd class="font-medium text-text"><%= @account.birth_year %></dd>
+                    </div>
+                  <% end %>
+                </dl>
+              </div>
+            <% end %>
+
             <%# In this channel — the ONLY place a per-channel display_name + role
                 appears. Rendered only when opened from a shared channel context. %>
             <% if @context_membership %>

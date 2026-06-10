@@ -2,8 +2,19 @@
 <% initials = (@account.account_name.presence || @account.email).first(2).upcase %>
 
 <section class="rounded-2xl bg-surface border border-border shadow-card p-6" data-controller="avatar">
-  <h3 class="font-display font-semibold text-[15px] text-text">Your identity</h3>
-  <p class="text-[13.5px] text-text-2 mt-0.5 mb-5">This is your global Quorum identity, visible across channels.</p>
+  <div class="flex items-start justify-between gap-3 mb-5">
+    <div>
+      <h3 class="font-display font-semibold text-[15px] text-text">Your identity</h3>
+      <p class="text-[13.5px] text-text-2 mt-0.5">This is your global Quorum identity, visible across channels.</p>
+    </div>
+    <%# Opens your own public profile (AccountPolicy#show? allows own record) in a new
+        tab, so you can preview how others see it without losing your edits. %>
+    <%= link_to account_path(@account), target: "_blank", rel: "noopener",
+          class: "shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press" do %>
+      <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      View public profile
+    <% end %>
+  </div>
 
   <% if @account.errors.any? %>
     <div class="mb-5 rounded-lg bg-dnd/10 border border-dnd/30 px-4 py-3 text-[13.5px] text-dnd">
@@ -42,8 +53,92 @@
       <p class="text-[12px] text-text-2 mt-1">Your global handle. Lowercased and must be unique.</p>
     </div>
 
+    <%# ── Banner: cover image for the profile page. Same content/size policy as the
+        avatar (validated by bytes). Optional — empty falls back to the gradient. ── %>
+    <div class="mt-6" data-controller="banner">
+      <span class="block text-[13px] font-semibold text-text mb-1.5">Profile banner</span>
+      <div class="relative h-28 rounded-xl overflow-hidden border border-border cover">
+        <% if @account.banner.attached? %>
+          <%= image_tag account_banner_src(@account), class: "w-full h-full object-cover", alt: "", data: { banner_target: "image", action: "error->banner#broken" } %>
+        <% else %>
+          <img data-banner-target="image" class="hidden w-full h-full object-cover" alt="" data-action="error->banner#broken" />
+        <% end %>
+      </div>
+      <div class="flex items-center gap-2 mt-2">
+        <label class="h-9 px-3.5 grid place-items-center rounded-lg bg-surface border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press cursor-pointer">
+          Upload banner
+          <%= f.file_field :banner, accept: "image/png,image/jpeg,image/gif,image/webp", class: "hidden", data: { banner_target: "input", action: "change->banner#preview" } %>
+        </label>
+      </div>
+      <p class="text-[12px] text-text-2 mt-1">PNG, JPEG, GIF or WebP, up to 8&nbsp;MB. Shown across the top of your profile.</p>
+    </div>
+
+    <%# ── Optional profile fields — all blank by default; shown on your profile only
+        when filled. ── %>
+    <div class="mt-6">
+      <%= f.label :custom_status, "Status", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+      <%= f.text_field :custom_status, maxlength: Account::CUSTOM_STATUS_MAX_LENGTH, autocomplete: "off", placeholder: "🌴 On vacation",
+            class: "h-11 px-3.5 w-full sm:max-w-sm rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      <p class="text-[12px] text-text-2 mt-1">A short note shown next to your name. Separate from your online status.</p>
+    </div>
+
+    <div class="mt-6">
+      <%= f.label :bio, "About", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+      <%= f.text_area :bio, rows: 4, maxlength: Account::BIO_MAX_LENGTH,
+            class: "px-3.5 py-2.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      <p class="text-[12px] text-text-2 mt-1">A short bio for your profile. Up to <%= Account::BIO_MAX_LENGTH %> characters.</p>
+    </div>
+
+    <div class="grid sm:grid-cols-3 gap-4 mt-6">
+      <div>
+        <%= f.label :location, "Location", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= f.text_field :location, maxlength: Account::LOCATION_MAX_LENGTH, autocomplete: "off", placeholder: "Warsaw, Poland",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      </div>
+      <div>
+        <%= f.label :timezone, "Time zone", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= f.time_zone_select :timezone, ActiveSupport::TimeZone.all, { include_blank: "—" },
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      </div>
+      <div>
+        <%= f.label :birth_year, "Birth year", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= f.number_field :birth_year, min: Account::MIN_BIRTH_YEAR + 1, max: Date.current.year, placeholder: "1990",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      </div>
+    </div>
+
+    <div class="grid sm:grid-cols-3 gap-4 mt-6">
+      <div>
+        <%= f.label :website_url, "Website", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= f.url_field :website_url, autocomplete: "off", placeholder: "https://…",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      </div>
+      <div>
+        <%= f.label :github_url, "GitHub", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= f.url_field :github_url, autocomplete: "off", placeholder: "https://github.com/…",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      </div>
+      <div>
+        <%= f.label :linkedin_url, "LinkedIn", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= f.url_field :linkedin_url, autocomplete: "off", placeholder: "https://linkedin.com/in/…",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      </div>
+    </div>
+
     <div class="flex items-center gap-2 mt-6">
       <%= f.submit "Save changes", class: "h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+    </div>
+  <% end %>
+
+  <%# Removal actions are their OWN forms — a <form> cannot be nested inside another
+      (the browser closes the outer one early, orphaning every field after it). Kept
+      as siblings of the edit form, below the Save button. %>
+  <% if @account.banner.attached? || @account.avatar.attached? %>
+    <div class="flex flex-wrap items-center gap-2 mt-3">
+      <% if @account.banner.attached? %>
+        <%= button_to "Remove banner", settings_banner_path, method: :delete,
+              class: "h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" %>
+      <% end %>
       <% if @account.avatar.attached? %>
         <%= button_to "Remove photo", settings_avatar_path, method: :delete,
               class: "h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" %>
