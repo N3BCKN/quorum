@@ -1,0 +1,29 @@
+<% content_for :title, "Confirmation link" %>
+
+<div class="min-h-screen grid place-items-center px-4 bg-bg">
+  <div class="max-w-md w-full">
+    <div class="rounded-2xl border border-border bg-surface p-8 shadow-card text-center">
+      <div class="mx-auto mb-4 grid place-items-center h-14 w-14 rounded-2xl bg-bg text-text-2 font-display font-semibold text-lg">
+        ✕
+      </div>
+
+      <h1 class="text-xl font-display font-semibold text-text tracking-tightest">
+        This link is invalid or expired
+      </h1>
+      <p class="mt-2 text-[14px] text-text-2">
+        Confirmation links expire after 24 hours and can only be used once. Sign in
+        and request a fresh one.
+      </p>
+
+      <div class="mt-6">
+        <% if authenticated? %>
+          <%= link_to "Resend confirmation", email_confirmation_pending_path,
+                class: "block w-full text-[14px] font-semibold text-white px-4 h-11 leading-[44px] rounded-xl bg-accent shadow-card t-fast hover:bg-accent-hover press" %>
+        <% else %>
+          <%= link_to "Sign in", new_session_path,
+                class: "block w-full text-[14px] font-semibold text-white px-4 h-11 leading-[44px] rounded-xl bg-accent shadow-card t-fast hover:bg-accent-hover press" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,24 @@
+<% content_for :title, "Confirm your email" %>
+
+<div class="min-h-screen grid place-items-center px-4 bg-bg">
+  <div class="max-w-md w-full">
+    <div class="rounded-2xl border border-border bg-surface p-8 shadow-card text-center">
+      <div class="mx-auto mb-4 grid place-items-center h-14 w-14 rounded-2xl bg-accent-tint text-accent font-display font-semibold text-2xl">
+        ✓
+      </div>
+
+      <h1 class="text-xl font-display font-semibold text-text tracking-tightest">
+        Confirm your email
+      </h1>
+      <p class="mt-2 text-[14px] text-text-2">
+        Confirming <strong><%= @account.email %></strong> secures your account and
+        unlocks everything Quorum can do.
+      </p>
+
+      <div class="mt-6">
+        <%= button_to "Confirm email", email_confirmation_confirm_path(token: params[:token]), method: :post,
+              class: "w-full text-[14px] font-semibold text-white px-4 h-11 rounded-xl bg-accent shadow-card t-fast hover:bg-accent-hover press" %>
+      </div>
+    </div>
+  </div>
+</div>

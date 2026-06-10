@@ -3,7 +3,7 @@ module Authentication
 
   included do
     before_action :require_authentication
-    helper_method :authenticated?, :current_account
+    helper_method :authenticated?, :current_account, :email_confirmation_required?
   end
 
   class_methods do
@@ -20,6 +20,22 @@ module Authentication
 
   def current_account
     Current.account
+  end
+
+  # Confirmed-email gate (SOFT policy). NOT a global before_action — applied
+  # explicitly on the handful of "email-trust" write actions (creating a channel,
+  # sending invitations). To switch to a HARD policy, add a global
+  # `before_action :require_confirmed_email` in ApplicationController after
+  # require_authentication.
+  def require_confirmed_email
+    return if Current.account.nil? || Current.account.email_confirmed?
+
+    redirect_to email_confirmation_pending_path, alert: "Please confirm your email to continue."
+  end
+
+  # For the layout banner: true only when signed in AND not yet confirmed.
+  def email_confirmation_required?
+    Current.account.present? && !Current.account.email_confirmed?
   end
 
   def require_authentication

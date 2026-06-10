@@ -38,6 +38,7 @@ class OmniauthAuthenticator
     if email.present? && (existing = Account.find_by(email: email))
       if email_verified? && existing.email == email
         link_identity(existing) # safe auto-link: verified, matching email
+        existing.confirm_email! # provider proved ownership; idempotent if already confirmed
         return Result.new(status: :ok, account: existing)
       end
 
@@ -71,7 +72,12 @@ class OmniauthAuthenticator
 
   def create_account_with_identity
     Account.transaction do
-      account = Account.create!(email: email, account_name: unique_account_name)
+      account = Account.create!(
+        email: email,
+        account_name: unique_account_name,
+        # Provider already verified this email -> confirmed on creation, no re-verify.
+        email_confirmed_at: (Time.current if email_verified?)
+      )
       account.identities.create!(provider: provider, uid: uid)
       account
     end

@@ -33,6 +33,18 @@ class Account < ApplicationRecord
   # Native sign-up enforces password presence in RegistrationsController.
   has_secure_password validations: false
 
+  # Rails 8 native signed token for email confirmation — NO DB column, no random
+  # token persisted. The block's return value is mixed into the signature, so:
+  #   (a) the token is invalidated if the email changes (an email change clears
+  #       email_confirmed_at — see reset_email_confirmation_on_email_change), and
+  #   (b) the token becomes single-use: the moment confirm_email! sets
+  #       email_confirmed_at, any outstanding token stops verifying (its embedded
+  #       value no longer matches), so a replay lands on "already confirmed".
+  # Expires after 24h regardless.
+  generates_token_for :email_confirmation, expires_in: 24.hours do
+    email_confirmed_at&.to_i
+  end
+
   # Thumb variant is preprocessed off the request path (ProcessAccountAvatarJob);
   # never generate it inline (CLAUDE.md/scalability).
   has_one_attached :avatar do |attachable|
@@ -123,6 +135,15 @@ class Account < ApplicationRecord
             allow_blank: true
   validate :professional_link_hosts
 
+  # If a persisted account's email actually changes, the old address is no longer a
+  # confirmed one — clear the flag so the confirmed-email gate re-engages and any
+  # outstanding confirmation token is invalidated. Sending a fresh confirmation mail
+  # is the caller's job (mailers fire from controllers/services, never the model —
+  # consistent with CreateInvitation, not Invitation). NOTE: when an email-change
+  # path is added (none exists today), it MUST enqueue EmailConfirmationMailer after
+  # save. No-op on create (a new record has no prior email).
+  before_save :reset_email_confirmation_on_email_change
+
   # A login method is the native password OR a linked OAuth Identity. The settings
   # UI must never let an Account remove its *last* method (would lock them out).
   def login_method_count
@@ -131,6 +152,21 @@ class Account < ApplicationRecord
 
   def can_unlink_identity?
     login_method_count > 1
+  end
+
+  # Email confirmation state. email_confirmed_at NULL = not yet confirmed.
+  def email_confirmed?
+    email_confirmed_at.present?
+  end
+
+  # Mark the email confirmed. Idempotent (already-confirmed is a no-op success).
+  # update_column is deliberate: this is a pure state flip on an already-valid row;
+  # it skips re-running the avatar/banner/profile validations and the email-change
+  # callback. Do NOT broaden to update! (would spuriously re-validate).
+  def confirm_email!
+    return true if email_confirmed?
+
+    update_column(:email_confirmed_at, Time.current)
   end
 
   # True when THIS account has blocked `other` (directed: blocker → blocked).
@@ -148,6 +184,12 @@ class Account < ApplicationRecord
   end
 
   private
+
+  def reset_email_confirmation_on_email_change
+    return unless persisted? && will_save_change_to_email? && email_confirmed?
+
+    self.email_confirmed_at = nil
+  end
 
   def avatar_is_image
     return unless avatar.attached?

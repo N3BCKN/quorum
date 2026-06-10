@@ -315,4 +315,52 @@ RSpec.describe Account, type: :model do
       expect(account.notification_pref?(:channel_activity)).to be(true)
     end
   end
+
+  describe "email confirmation" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let(:account) { Account.create!(email: "confirm@example.com", password: "password123") }
+
+    it "is unconfirmed when email_confirmed_at is nil" do
+      expect(account.email_confirmed?).to be(false)
+    end
+
+    it "confirm_email! sets the timestamp and reports confirmed" do
+      expect { account.confirm_email! }.to change { account.reload.email_confirmed? }.from(false).to(true)
+      expect(account.email_confirmed_at).to be_present
+    end
+
+    it "confirm_email! is idempotent (a second call does not move the timestamp)" do
+      account.confirm_email!
+      first = account.reload.email_confirmed_at
+      expect(account.confirm_email!).to be(true)
+      expect(account.reload.email_confirmed_at).to eq(first)
+    end
+
+    describe "the email_confirmation token" do
+      it "round-trips back to the account" do
+        token = account.generate_token_for(:email_confirmation)
+        expect(Account.find_by_token_for(:email_confirmation, token)).to eq(account)
+      end
+
+      it "is single-use: stops resolving once the email is confirmed" do
+        token = account.generate_token_for(:email_confirmation)
+        account.confirm_email!
+        expect(Account.find_by_token_for(:email_confirmation, token)).to be_nil
+      end
+
+      it "expires after 24 hours" do
+        token = account.generate_token_for(:email_confirmation)
+        travel 25.hours do
+          expect(Account.find_by_token_for(:email_confirmation, token)).to be_nil
+        end
+      end
+    end
+
+    it "clears confirmation when the email changes on a confirmed account" do
+      account.confirm_email!
+      account.update!(email: "new-address@example.com")
+      expect(account.reload.email_confirmed?).to be(false)
+    end
+  end
 end

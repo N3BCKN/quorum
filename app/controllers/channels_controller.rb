@@ -11,6 +11,9 @@ class ChannelsController < ApplicationController
   end
 
   before_action :set_channel, only: [ :show ]
+  # Email-trust gate: an account with an unconfirmed email may browse but not create
+  # a channel (a persistent, outward-facing space). SOFT policy — see Authentication.
+  before_action :require_confirmed_email, only: [ :create ]
 
   # index authorizes via scope, not authorize! — opt out of the authorize! check
   # but require that the scope was applied.

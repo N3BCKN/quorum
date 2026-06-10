@@ -103,6 +103,14 @@ Rails.application.routes.draw do
   get "/join/:token", to: "invitation_redemptions#show", as: :invitation_redemption
   post "/join/:token", to: "invitation_redemptions#create"
 
+  # Email confirmation. The token IS the authorization (a logged-out user holding a
+  # valid link must be able to confirm), so this lives at top level like /join.
+  # The literal pending/resend paths MUST precede the :token wildcard.
+  get  "/confirm-email/pending", to: "email_confirmations#pending", as: :email_confirmation_pending
+  post "/confirm-email/resend",  to: "email_confirmations#resend",  as: :email_confirmation_resend
+  get  "/confirm-email/:token",  to: "email_confirmations#show",    as: :email_confirmation
+  post "/confirm-email/:token",  to: "email_confirmations#confirm", as: :email_confirmation_confirm
+
   # Message image attachments are served through an authorizing controller
   # (RoomPolicy#show?) instead of Active Storage's bearer URLs.
   resources :messages, only: [] do

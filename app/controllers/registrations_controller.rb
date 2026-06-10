@@ -17,8 +17,12 @@ class RegistrationsController < ApplicationController
     end
 
     if @account.save
+      EmailConfirmationMailer.with(account: @account).confirm.deliver_later
+      # SOFT policy: sign them in immediately; the layout banner nags until the
+      # email is confirmed, and email-trust actions (creating a channel, sending
+      # invitations) are gated until then.
       start_new_session_for(@account)
-      redirect_to after_authentication_url, notice: "Welcome!"
+      redirect_to after_authentication_url, notice: "Welcome! Please confirm your email — we just sent you a link."
     else
       render :new, status: :unprocessable_entity
     end

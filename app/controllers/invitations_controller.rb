@@ -3,6 +3,10 @@
 # ChannelPolicy#manage? (owner or channel admin) — the single source of truth.
 class InvitationsController < ApplicationController
   layout "admin" # renders inside the shared admin panel chrome (tab bar)
+  # Email-trust gate: an unconfirmed email must not be able to send invitations
+  # (which trigger outbound mail in this account's name). SOFT policy — runs before
+  # set_channel/rate_limit; it acts on Current.account only.
+  before_action :require_confirmed_email, only: [ :create ]
   before_action :set_channel
 
   # Throttle issuance per admin: email invites trigger outbound mail, so an
