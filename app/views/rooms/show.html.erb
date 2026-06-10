@@ -30,10 +30,14 @@
 
       <% topbar.with_actions do %>
         <%# Pinned panel — visible to anyone with room access (read-only list); the
-            mod-only Pin/Unpin action lives on each message's toolbar. %>
+            mod-only Pin/Unpin action lives on each message's toolbar. The count badge
+            shows how many are pinned (live via BroadcastPinJob), hidden at zero. %>
         <button type="button" data-action="pinned-panel#toggle" title="Pinned messages"
-                class="grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press">
+                class="relative grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press">
           <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 3v2h10v-2l-2-3V4"/><path d="M12 17v4"/><path d="M8 4h8"/></svg>
+          <span class="absolute -top-1 -right-1">
+            <%= render PinnedCountBadgeComponent.new(messageable: @room, count: @pinned_count) %>
+          </span>
         </button>
         <% if allowed_to?(:update?, @room) %>
           <%= link_to edit_channel_room_path(@channel, @room), class: "grid place-items-center w-9 h-9 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press", title: "Edit room" do %>

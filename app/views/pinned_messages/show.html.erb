@@ -20,14 +20,20 @@
     <% else %>
       <div class="space-y-1.5">
         <% @panel.messages.each do |message| %>
-          <%= render "messages/cross_context_row",
-                message: message,
-                display_name: @panel.author_names[message.author_id] || message.author.account_name,
-                reactor_names: @panel.reactor_names,
-                mentioned_accounts: @panel.mentioned_accounts[message.id] || {},
-                pinned: true,
-                saved: @panel.saved_ids.include?(message.id),
-                dom_id_prefix: "pinned" %>
+          <%# Click anywhere on the row (except its own buttons) jumps to the original
+              message in the timeline — same message_id deep-link as a search result. %>
+          <% jump_url = @messageable.is_a?(Room) ? channel_room_path(@messageable.channel_id, @messageable, message_id: message.id) : conversation_path(@messageable, message_id: message.id) %>
+          <div data-controller="jump" data-jump-url-value="<%= jump_url %>" data-action="click->jump#go"
+               class="cursor-pointer rounded-lg t-fast hover:bg-bg" title="Jump to message">
+            <%= render "messages/cross_context_row",
+                  message: message,
+                  display_name: @panel.author_names[message.author_id] || message.author.account_name,
+                  reactor_names: @panel.reactor_names,
+                  mentioned_accounts: @panel.mentioned_accounts[message.id] || {},
+                  pinned: true,
+                  saved: @panel.saved_ids.include?(message.id),
+                  dom_id_prefix: "pinned" %>
+          </div>
         <% end %>
       </div>
     <% end %>

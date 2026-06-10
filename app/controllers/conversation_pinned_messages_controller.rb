@@ -5,6 +5,7 @@ class ConversationPinnedMessagesController < ApplicationController
 
   def show
     authorize! @conversation, to: :show?
+    @messageable = @conversation
     @panel = PinnedMessagesPanel.new(messageable: @conversation, viewer: current_account).call
     # DMs have no moderation roles; the per-row Pin/Unpin button is revealed to any
     # participant by the controller's DM branch, so no moderation flag is needed.

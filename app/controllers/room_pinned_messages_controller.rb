@@ -5,6 +5,7 @@ class RoomPinnedMessagesController < ApplicationController
 
   def show
     authorize! @room, to: :show?
+    @messageable = @room
     @panel = PinnedMessagesPanel.new(messageable: @room, viewer: current_account).call
     # Drives the per-row Unpin button reveal in the panel (cosmetic; MessagePolicy
     # still gates the DELETE). Rooms gate on RoomPolicy#moderate?.

@@ -29,6 +29,13 @@ RSpec.describe SavedMessagesList, type: :service do
     expect(rows.first.display_name).to eq("Owner Persona") # per-channel, not account_name
   end
 
+  it "labels a saved room message with its '#channel › room' breadcrumb" do
+    message = open_room.messages.create!(author: owner, body: "hello")
+    save_for(viewer, message)
+
+    expect(described_class.new(viewer: viewer).call.rows.first.context_label).to eq("#General › Open")
+  end
+
   it "shows ONLY the viewer's own saves (never another account's)" do
     message = open_room.messages.create!(author: owner, body: "hello")
     save_for(other, message) # someone else saved it
@@ -74,6 +81,7 @@ RSpec.describe SavedMessagesList, type: :service do
       rows = described_class.new(viewer: viewer).call.rows
       expect(rows.map(&:message)).to eq([ dm ])
       expect(rows.first.display_name).to eq("owner") # account_name (DMs have no per-channel identity)
+      expect(rows.first.context_label).to eq("Group conversation") # DM title (group fixture)
     end
 
     it "is excluded once the viewer is no longer a participant" do

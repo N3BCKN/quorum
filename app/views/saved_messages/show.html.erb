@@ -1,49 +1,57 @@
 <% content_for :title, "Quorum — Saved messages" %>
 
-<%# Standalone page (default layout). Route + page only — the user wires the nav
-    entry point in at integration time (track rule: no nav/shell edits). %>
-<div class="-mt-24 sm:-mt-20 max-w-3xl mx-auto pb-16">
-  <header class="flex items-center gap-3 mb-5">
-    <span class="grid place-items-center w-10 h-10 rounded-xl bg-accent-tint text-accent shrink-0">
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
-    </span>
-    <div>
-      <h1 class="font-display font-semibold text-[20px] text-text">Saved messages</h1>
-      <p class="text-[13px] text-text-2">Only you can see this. Save a message from its actions menu to keep it here.</p>
-    </div>
-  </header>
-
-  <% if @result.rows.empty? %>
-    <div class="flex flex-col items-center text-center py-16 px-4 rounded-2xl bg-surface border border-border">
-      <span class="grid place-items-center w-12 h-12 rounded-xl bg-bg border border-border text-text-2 mb-3">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+<%= render SearchShellComponent.new(channels: @channels, current_account: current_account, unread: @unread) do %>
+  <main class="flex-1 min-w-0 flex flex-col bg-bg">
+    <header class="shrink-0 flex items-center gap-3 px-5 py-3 bg-surface border-b border-border z-10">
+      <button type="button" data-action="click->drawer#open" class="lg:hidden grid place-items-center w-9 h-9 -ml-1.5 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press shrink-0" title="Menu" aria-label="Open menu">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+      <span class="grid place-items-center w-9 h-9 rounded-xl bg-accent-tint text-accent shrink-0">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
       </span>
-      <p class="font-display font-semibold text-[15px] text-text">Nothing saved yet</p>
-      <p class="text-[13px] text-text-2 mt-1 max-w-sm">When you save a message, it shows up here — across every channel and direct message.</p>
-    </div>
-  <% else %>
-    <%# Ancestors the per-row Stimulus controllers read: viewer id (toolbar reveal).
-        Every row here is saved, so each seeds saved: true. Moderation is false — pin/
-        Unpin isn't offered from the Saved view. %>
-    <div data-viewer-id="<%= current_account.id %>"
-         data-viewer-can-moderate="false"
-         class="rounded-2xl bg-surface border border-border divide-y divide-border overflow-hidden">
-      <% @result.rows.each do |row| %>
-        <div class="px-3 py-1">
-          <%= render "messages/cross_context_row",
-                message: row.message,
-                display_name: row.display_name,
-                reactor_names: {},
-                mentioned_accounts: row.mentioned_accounts,
-                pinned: row.message.pin.present?,
-                saved: true,
-                dom_id_prefix: "saved" %>
-        </div>
-      <% end %>
-    </div>
+      <div class="min-w-0">
+        <h1 class="font-display font-semibold text-text text-[17px] leading-tight">Saved messages</h1>
+        <p class="text-[12.5px] text-text-2 truncate">Only you can see this — across every channel and DM.</p>
+      </div>
+    </header>
 
-    <% if @result.has_more %>
-      <p class="text-center text-[12.5px] text-text-2 mt-4">Showing your <%= SavedMessagesList::PAGE_SIZE %> most recently saved messages.</p>
-    <% end %>
-  <% end %>
-</div>
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-light px-4 sm:px-6 py-6">
+      <div class="max-w-3xl mx-auto">
+        <% if @result.rows.empty? %>
+          <div class="flex flex-col items-center text-center py-16 px-4 rounded-2xl bg-surface border border-border">
+            <span class="grid place-items-center w-12 h-12 rounded-xl bg-bg border border-border text-text-2 mb-3">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+            </span>
+            <p class="font-display font-semibold text-[15px] text-text">Nothing saved yet</p>
+            <p class="text-[13px] text-text-2 mt-1 max-w-sm">Save a message from its actions menu (the bookmark icon) and it shows up here — across every channel and direct message.</p>
+          </div>
+        <% else %>
+          <%# data-viewer-id lets profile-card hovercards resolve; the list also hosts
+              the empty-state target so saved_item_controller can reveal it after the
+              last card is unsaved. %>
+          <div data-controller="profile-card" data-viewer-id="<%= current_account.id %>"
+               class="rounded-2xl bg-surface border border-border divide-y divide-border overflow-hidden">
+            <% @result.rows.each do |row| %>
+              <%= render SavedItemComponent.new(
+                    message: row.message, display_name: row.display_name,
+                    context_label: row.context_label, mentioned_accounts: row.mentioned_accounts) %>
+            <% end %>
+          </div>
+
+          <%# Shown by saved_item_controller only if every card gets unsaved without a reload. %>
+          <div data-saved-empty class="hidden flex-col items-center text-center py-16 px-4 rounded-2xl bg-surface border border-border">
+            <span class="grid place-items-center w-12 h-12 rounded-xl bg-bg border border-border text-text-2 mb-3">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+            </span>
+            <p class="font-display font-semibold text-[15px] text-text">Nothing saved yet</p>
+            <p class="text-[13px] text-text-2 mt-1 max-w-sm">Save a message from its actions menu (the bookmark icon) and it shows up here.</p>
+          </div>
+
+          <% if @result.has_more %>
+            <p class="text-center text-[12.5px] text-text-2 mt-4">Showing your <%= SavedMessagesList::PAGE_SIZE %> most recently saved messages.</p>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </main>
+<% end %>

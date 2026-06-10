@@ -1,0 +1,6 @@
+<span id="<%= dom_id %>" class="pinned-count-badge">
+  <% if visible? %>
+    <span class="inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-accent text-white text-[10px] font-semibold leading-none tabular-nums ring-2 ring-surface"
+          title="<%= @count %> pinned"><%= label %></span>
+  <% end %>
+</span>

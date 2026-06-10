@@ -14,6 +14,8 @@ class RoomsController < ApplicationController
     # `message_id` (from a search-result deep link) loads the window ending at that
     # message so the view lands on it; absent → newest window as before.
     @page = RoomMessagePage.new(room: @room, viewer: current_account, around_id: params[:message_id]).call
+    # Pinned count for the header badge (kept-only, matches the Pinned panel). One COUNT.
+    @pinned_count = @room.messages.joins(:pin).where(messages: { deleted_at: nil }).count
     # Entering the room marks it read (idempotent, background) — zeroes the badge.
     MarkReadJob.perform_later(current_account.id, "Room", @room.id)
   end

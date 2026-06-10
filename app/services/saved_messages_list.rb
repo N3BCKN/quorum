@@ -14,7 +14,7 @@ class SavedMessagesList
   PAGE_SIZE = 50
 
   Result = Struct.new(:rows, :has_more, keyword_init: true)
-  Row = Struct.new(:message, :display_name, :mentioned_accounts, keyword_init: true)
+  Row = Struct.new(:message, :display_name, :mentioned_accounts, :context_label, keyword_init: true)
 
   def initialize(viewer:)
     @viewer = viewer
@@ -26,11 +26,13 @@ class SavedMessagesList
     saves = saves.first(PAGE_SIZE)
     messages = saves.map(&:message)
     names = resolve_names(messages)
+    contexts = resolve_context_labels(messages)
 
     rows = saves.map do |save|
       Row.new(message: save.message,
               display_name: names[save.message.id],
-              mentioned_accounts: save.message.mentioned_account_map)
+              mentioned_accounts: save.message.mentioned_account_map,
+              context_label: contexts[save.message.id])
     end
 
     Result.new(rows: rows, has_more: has_more)
@@ -79,5 +81,32 @@ class SavedMessagesList
     Membership.where(channel_id: channel_ids, account_id: author_ids)
               .pluck(:channel_id, :account_id, :display_name)
               .each_with_object({}) { |(cid, aid, name), h| h[[ cid, aid ]] = name }
+  end
+
+  # message_id -> breadcrumb shown above each saved item: "#channel › room" for a room
+  # message, the DM title for a conversation. Both batched (no N+1): channel names in
+  # one query; DM titles from conversations loaded WITH their participants in one query
+  # (the preloaded messageables don't carry participants, so title_for would N+1).
+  def resolve_context_labels(messages)
+    labels = {}
+    room_messages, dm_messages = messages.partition { |m| m.messageable_type == "Room" }
+
+    unless room_messages.empty?
+      channel_names = Channel.where(id: room_messages.map { |m| m.messageable.channel_id }.uniq)
+                             .pluck(:id, :name).to_h
+      room_messages.each do |m|
+        room = m.messageable
+        labels[m.id] = "##{channel_names[room.channel_id]} › #{room.name}"
+      end
+    end
+
+    unless dm_messages.empty?
+      conversations = Conversation.where(id: dm_messages.map(&:messageable_id).uniq)
+                                  .includes(conversation_participants: :account)
+                                  .index_by(&:id)
+      dm_messages.each { |m| labels[m.id] = conversations[m.messageable_id]&.title_for(@viewer) }
+    end
+
+    labels
   end
 end

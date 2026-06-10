@@ -4,9 +4,23 @@
 # we opt out of the authorize! check but still never surface anything outside the
 # read boundary.
 class SavedMessagesController < ApplicationController
+  layout "shell"
+
+  before_action :load_shell
+
   skip_verify_authorized
 
   def show
     @result = SavedMessagesList.new(viewer: current_account).call
+  end
+
+  private
+
+  # Channel rail chrome for the global page (rail only, no sidebar) — same shape as
+  # SearchesController#load_shell.
+  def load_shell
+    @channels = authorized_scope(Channel.all).order(:name)
+    conversations = authorized_scope(Conversation.all).to_a
+    @unread = NavUnread.build(account: current_account, channels: @channels, conversations: conversations)
   end
 end

@@ -30,4 +30,8 @@ class ChannelRailComponent < ApplicationComponent
   def dms_active?
     helpers.controller_name.in?(%w[conversations conversation_messages])
   end
+
+  def saved_active?
+    helpers.controller_name == "saved_messages"
+  end
 end

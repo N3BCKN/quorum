@@ -50,9 +50,22 @@ class BroadcastPinJob < ApplicationJob
       renderable: component,
       layout: false
     )
+
+    # Keep the header's pinned-count badge in sync (kept-only count, matches the panel).
+    badge = PinnedCountBadgeComponent.new(messageable: messageable, count: pinned_count(messageable))
+    Turbo::StreamsChannel.broadcast_replace_to(
+      stream,
+      target: badge.dom_id,
+      renderable: badge,
+      layout: false
+    )
   end
 
   private
+
+  def pinned_count(messageable)
+    messageable.messages.joins(:pin).where(messages: { deleted_at: nil }).count
+  end
 
   def author_display_name(room, message)
     room.channel.memberships.status_active
