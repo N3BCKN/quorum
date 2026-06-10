@@ -1,64 +1,28 @@
 module MentionsHelper
-  MENTION_CLASSES = "text-accent font-medium bg-accent-tint/60 rounded px-0.5".freeze
-
-  # Renders a message body with mentions highlighted.
+  # Renders a message body as safe display HTML: Markdown formatting (bold,
+  # italics, lists, blockquotes, inline + fenced code with syntax highlighting,
+  # links) with @mentions highlighted. The actual rendering + sanitization lives
+  # in MessageFormatter — this helper only wraps it in a fragment cache.
   #
-  # `mentions` is a { downcased_global_account_name => account_id } hash for the INDIVIDUAL
-  # mentions actually resolved (the durable Mention rows), so only authorized @handles light
-  # up — never arbitrary @text. Each highlighted handle is a clickable <button> that opens the
-  # shared profile hovercard (profile_card_controller, mounted on the messages container) for
-  # the mentioned account.
+  # `mentions` is a { downcased_global_account_name => account_id } hash for the
+  # INDIVIDUAL mentions actually resolved (the durable Mention rows), so only
+  # authorized @handles light up. `scope` is the COLLECTIVE mention_scope
+  # ("room"/"channel"/nil) for @here / @everyone.
   #
-  # `scope` is the message's COLLECTIVE mention_scope ("room"/"channel"/nil). When present it
-  # also highlights the matching literal token (@here / @everyone) — as a non-clickable span
-  # (no single account behind it). An unauthorized/rejected @everyone has scope none, so it
-  # renders as plain text — the visible signal that it didn't fire.
-  #
-  # XSS-safe: the body is HTML-escaped FIRST, then matched tokens are wrapped. account_names are
-  # enforced to [a-z0-9._-] only (Account validation) so they carry no markup characters,
-  # account_ids are integers, and the route is app-generated — the inserted markup never carries
-  # unescaped user input.
-  def highlight_mentions(body, mentions, scope: nil)
-    return "" if body.blank?
+  # Caching (scalability): Markdown + Rouge + DOM mention injection is expensive
+  # to run per message on a hot timeline, so we cache the rendered HTML in
+  # Rails.cache (Redis) keyed on the record + updated_at — an edit bumps
+  # updated_at and busts it. Works on the broadcast path too (render once, then
+  # serve from cache to every subscriber). The body itself stays raw in the DB.
+  def render_message_body(message, mentions, scope: nil)
+    return "".html_safe if message.body.blank?
 
-    escaped = ERB::Util.html_escape(body)
-    mentions = (mentions || {}).transform_keys { |k| k.to_s.downcase }
+    mention_ids = (mentions || {}).values.compact.sort
+    cache_key = [ "message-html", message.id, message.updated_at.to_i, scope, mention_ids ]
 
-    escaped = highlight_individual(escaped, mentions) if mentions.any?
-    escaped = highlight_collective(escaped, scope)
-
-    escaped.html_safe
-  end
-
-  private
-
-  def highlight_individual(escaped, mentions)
-    # @handle followed by a non-handle char (or end) so "@bob" doesn't match inside "@bobby".
-    # Case-insensitive — handles are stored lowercase, input may not be.
-    pattern = /@(?:#{Regexp.union(mentions.keys).source})(?![a-z0-9._-])/i
-
-    escaped.gsub(pattern) do |token|
-      account_id = mentions[token[1..].downcase]
-      next token unless account_id # matched another handle's prefix; leave as-is
-
-      mention_button(token, account_id)
+    html = Rails.cache.fetch(cache_key) do
+      MessageFormatter.render(message.body, mentions: mentions, scope: scope)
     end
-  end
-
-  def mention_button(token, account_id)
-    %(<button type="button" class="#{MENTION_CLASSES} hover:underline cursor-pointer" ) +
-      %(data-action="click->profile-card#open" ) +
-      %(data-profile-card-url-param="#{card_account_path(account_id)}">#{token}</button>)
-  end
-
-  def highlight_collective(escaped, scope)
-    token = case scope.to_s
-    when "channel" then "@everyone"
-    when "room" then "@here"
-    end
-    return escaped unless token
-
-    pattern = /(?<![a-z0-9._-])#{Regexp.escape(token)}(?![a-z0-9._-])/i
-    escaped.gsub(pattern) { |match| %(<span class="#{MENTION_CLASSES}">#{match}</span>) }
+    html.html_safe
   end
 end

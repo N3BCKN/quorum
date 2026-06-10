@@ -1,5 +1,5 @@
 <div id="<%= composer_id %>" class="px-4 sm:px-6 pb-4 sm:pb-5 pt-1"
-     data-controller="composer mention voice-recorder"
+     data-controller="composer mention voice-recorder markdown"
      data-voice-recorder-max-seconds-value="120"
      data-mention-url-value="<%= conversation_mentionables_path(@conversation) %>">
   <div class="relative max-w-4xl w-full mx-auto">
@@ -17,11 +17,12 @@
       <% end %>
 
       <div class="rounded-2xl border border-border bg-surface shadow-card overflow-hidden t-fast focus-within:border-accent focus-within:shadow-float">
-        <div class="px-4 py-3">
+        <%= render MarkdownToolbarComponent.new %>
+        <div class="px-4 py-3 pt-2">
           <%= f.text_area :body, rows: 1,
                 placeholder: @placeholder,
-                data: { composer_target: "input", mention_target: "input",
-                        action: "keydown->mention#keydown keydown->composer#keydown input->mention#input input->composer#resize" },
+                data: { composer_target: "input", mention_target: "input", markdown_target: "input",
+                        action: "keydown->mention#keydown keydown->composer#keydown keydown->markdown#keydown input->mention#input input->composer#resize" },
                 class: "w-full resize-none bg-transparent outline-none text-[14.5px] text-text placeholder:text-text-2/70 leading-relaxed max-h-40" %>
         </div>
 

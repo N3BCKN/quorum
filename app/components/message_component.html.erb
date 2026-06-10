@@ -73,7 +73,7 @@
         <%# Display body — hidden by the controller while the inline editor is open. %>
         <div data-message-actions-target="display">
           <% if @message.body.present? %>
-            <p class="text-[14.5px] text-text leading-relaxed mt-0.5 whitespace-pre-wrap break-words"><%= highlight_mentions(@message.body, @mentioned_accounts, scope: @message.mention_scope) %></p>
+            <div class="message-prose text-[14.5px] text-text leading-relaxed mt-0.5 break-words"><%= render_message_body(@message, @mentioned_accounts, scope: @message.mention_scope) %></div>
           <% end %>
         </div>
 

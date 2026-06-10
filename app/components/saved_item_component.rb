@@ -36,7 +36,7 @@ class SavedItemComponent < ApplicationComponent
   end
 
   def body_html
-    highlight_mentions(@message.body, @mentioned_accounts, scope: @message.mention_scope)
+    render_message_body(@message, @mentioned_accounts, scope: @message.mention_scope)
   end
 
   def dom_id

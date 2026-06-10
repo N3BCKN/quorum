@@ -73,3 +73,9 @@ end
 gem "sidekiq", "~> 8.1"
 
 gem "view_component", "~> 4.12"
+
+# Message formatting: server-side Markdown rendering (Redcarpet) with syntax
+# highlighting for fenced code blocks (Rouge). Output is sanitized via the
+# built-in Rails sanitize() allowlist — see app/services/message_formatter.rb.
+gem "redcarpet", "~> 3.6"
+gem "rouge", "~> 4.5"

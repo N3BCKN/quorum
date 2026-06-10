@@ -1,7 +1,8 @@
 class ApplicationComponent < ViewComponent::Base
   # dom_id/dom_class for Turbo Stream targets that must match controller-side ids.
   include ActionView::RecordIdentifier
-  # highlight_mentions for message bodies (MessageComponent / DmMessageComponent).
+  # render_message_body for message bodies (MessageComponent / DmMessageComponent /
+  # SavedItemComponent).
   include MentionsHelper
 
   # Initials for avatar/icon tiles — single implementation lives in ApplicationHelper

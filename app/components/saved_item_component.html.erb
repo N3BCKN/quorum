@@ -26,7 +26,7 @@
         <span class="text-[12px] text-text-2"><%= timestamp %></span>
       </div>
       <% if @message.body.present? %>
-        <p class="text-[14.5px] text-text leading-relaxed mt-0.5 whitespace-pre-wrap break-words"><%= body_html %></p>
+        <div class="message-prose text-[14.5px] text-text leading-relaxed mt-0.5 break-words"><%= body_html %></div>
       <% end %>
       <% if @message.images.attached? || @message.voice_note.attached? %>
         <p class="text-[12.5px] text-text-2 mt-1 inline-flex items-center gap-1">
