@@ -88,7 +88,7 @@ class ConversationMessagesController < ApplicationController
   end
 
   def message_params
-    params.require(:message).permit(:body, :voice_note, images: [])
+    params.require(:message).permit(:body, :voice_note, images: [], documents: [])
   end
 
   def edit_params

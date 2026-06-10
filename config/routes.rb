@@ -110,6 +110,9 @@ Rails.application.routes.draw do
     # Voice note bytes served through the same authorizing controller (messageable
     # #show?) instead of Active Storage's bearer URLs.
     resource :voice_note, only: :show, controller: "message_voice_notes"
+    # Document attachments served download-only through an authorizing controller
+    # (messageable #show?), forced attachment disposition — never inline.
+    resources :documents, only: :show, controller: "message_documents"
     # Toggle endpoint: POST with an :emoji adds-or-removes the caller's reaction.
     # Message-polymorphic (works for Room and Conversation messages alike).
     resources :reactions, only: [ :create ]

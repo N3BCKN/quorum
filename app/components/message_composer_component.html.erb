@@ -53,6 +53,14 @@
                   data: { composer_target: "files", action: "change->composer#filesChosen" } %>
           </label>
 
+          <label class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-accent press cursor-pointer" title="Attach a document">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+            <%= f.file_field :documents, multiple: true,
+                  accept: ".pdf,.txt,.csv,.docx,.xlsx,.pptx,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                  class: "hidden",
+                  data: { composer_target: "documents", action: "change->composer#filesChosen" } %>
+          </label>
+
           <button type="button" data-action="voice-recorder#start" title="Record voice message" aria-label="Record voice message"
                   class="grid place-items-center w-8 h-8 rounded-md text-text-2 t-fast hover:bg-bg hover:text-accent press">
             <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" stroke-linecap="round"/></svg>

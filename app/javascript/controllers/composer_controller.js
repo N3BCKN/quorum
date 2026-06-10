@@ -1,11 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Message composer: Enter sends, Shift+Enter inserts a newline, the textarea
-// auto-grows, and a small caption shows how many images are attached. After a
-// successful send the whole composer is replaced server-side (Turbo Stream),
-// which clears the fields — so we only refocus the input on (re)connect.
+// auto-grows, and a small caption shows how many files (images + documents) are
+// attached. After a successful send the whole composer is replaced server-side
+// (Turbo Stream), which clears the fields — so we only refocus on (re)connect.
 export default class extends Controller {
-  static targets = ["form", "input", "files", "preview"]
+  static targets = ["form", "input", "files", "documents", "preview"]
 
   connect() {
     if (this.hasInputTarget) {
@@ -28,14 +28,16 @@ export default class extends Controller {
   }
 
   filesChosen() {
-    const count = this.filesTarget.files.length
+    const images = this.filesTarget.files.length
+    const documents = this.hasDocumentsTarget ? this.documentsTarget.files.length : 0
+    const count = images + documents
     if (count === 0) {
       this.previewTarget.classList.add("hidden")
       this.previewTarget.textContent = ""
     } else {
       this.previewTarget.classList.remove("hidden")
       this.previewTarget.textContent =
-        count === 1 ? "1 image attached" : `${count} images attached`
+        count === 1 ? "1 file attached" : `${count} files attached`
     }
   }
 

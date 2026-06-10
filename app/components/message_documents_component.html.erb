@@ -1,0 +1,23 @@
+<% if documents.attached? %>
+  <div class="mt-2 flex flex-col gap-2">
+    <% documents.each do |doc| %>
+      <%= link_to path(doc), download: doc.filename.to_s,
+            class: "group flex items-center gap-3 max-w-[320px] p-2.5 rounded-xl border border-border bg-surface shadow-card t-fast hover:border-accent/40 press" do %>
+        <span class="relative grid place-items-center w-9 h-10 shrink-0 text-text-2 group-hover:text-accent t-fast">
+          <svg class="w-9 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke-linejoin="round"/>
+            <path d="M14 2v6h6" stroke-linejoin="round"/>
+          </svg>
+          <span class="absolute bottom-1 text-[8px] font-semibold leading-none tracking-tight"><%= badge(doc) %></span>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm text-text"><%= doc.filename %></span>
+          <span class="block text-[12px] text-text-2"><%= label(doc) %></span>
+        </span>
+        <svg class="w-[18px] h-[18px] shrink-0 text-text-2 group-hover:text-accent t-fast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/>
+        </svg>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

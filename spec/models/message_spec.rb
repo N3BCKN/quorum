@@ -88,6 +88,129 @@ RSpec.describe Message, type: :model do
     end
   end
 
+  # Attach a stored document blob with a chosen content_type/byte_size. With no
+  # pending raw bytes, the validation falls back to the blob's (Active-Storage
+  # magic-identified) content_type — exercises the allowlist + size rules.
+  def attach_document_blob(message, content_type:, byte_size: 1.kilobyte, filename: "doc.pdf")
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("x"), filename: filename, content_type: content_type
+    )
+    blob.update_columns(byte_size: byte_size)
+    message.documents.attach(blob)
+  end
+
+  # Attach raw bytes as a real upload so the validation reads the ACTUAL magic.
+  def attach_document_upload(message, bytes, filename:, type:)
+    tempfile = Tempfile.new(%w[upload .bin]).tap { |f| f.binmode; f.write(bytes); f.rewind }
+    upload = ActionDispatch::Http::UploadedFile.new(tempfile: tempfile, filename: filename, type: type)
+    message.documents.attach(upload)
+    tempfile
+  end
+
+  describe "document presence" do
+    it "is valid with a document only" do
+      message = new_message
+      attach_document_blob(message, content_type: "application/pdf")
+      expect(message).to be_valid
+    end
+  end
+
+  describe "document content type" do
+    it "accepts every allowed document type (stored-blob fallback path)" do
+      types = %w[
+        application/pdf text/plain text/csv
+        application/vnd.openxmlformats-officedocument.wordprocessingml.document
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+        application/vnd.openxmlformats-officedocument.presentationml.presentation
+      ]
+      types.each do |type|
+        message = new_message(body: "x")
+        attach_document_blob(message, content_type: type)
+        expect(message).to be_valid, "expected #{type} to be accepted"
+      end
+    end
+
+    it "accepts a real PDF detected from its bytes (magic), not the claim" do
+      message = new_message(body: "x")
+      tempfile = attach_document_upload(message, "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".b, filename: "report.pdf", type: "application/pdf")
+      expect(message).to be_valid
+    ensure
+      tempfile&.close!
+    end
+
+    it "resolves a real ZIP container with an office extension to its OOXML type" do
+      # .docx/.xlsx/.pptx are zip containers — pure magic reports application/zip,
+      # which only upgrades to a document type when the filename carries an office
+      # extension AND the bytes are genuinely a zip (PK signature).
+      message = new_message(body: "x")
+      tempfile = attach_document_upload(message, "PK\x03\x04#{"\x00" * 64}".b, filename: "sheet.xlsx", type: "application/octet-stream")
+      expect(message).to be_valid
+    ensure
+      tempfile&.close!
+    end
+
+    it "rejects an HTML/script payload renamed .docx (magic, not extension)" do
+      html = %(<!doctype html><script>alert(1)</script>)
+      message = new_message(body: "x")
+      tempfile = attach_document_upload(message, html, filename: "evil.docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+      expect(message).not_to be_valid
+      expect(message.errors[:documents]).to be_present
+    ensure
+      tempfile&.close!
+    end
+
+    it "rejects a non-office binary renamed .pdf" do
+      message = new_message(body: "x")
+      tempfile = attach_document_upload(message, "MZ\x90\x00\x03".b, filename: "tool.pdf", type: "application/pdf")
+      expect(message).not_to be_valid
+      expect(message.errors[:documents]).to be_present
+    ensure
+      tempfile&.close!
+    end
+  end
+
+  describe "document size" do
+    it "rejects a document larger than 25 MB" do
+      message = new_message(body: "x")
+      attach_document_blob(message, content_type: "application/pdf", byte_size: 26.megabytes)
+      expect(message).not_to be_valid
+      expect(message.errors[:documents]).to be_present
+    end
+
+    it "accepts a document at the 25 MB limit" do
+      message = new_message(body: "x")
+      attach_document_blob(message, content_type: "application/pdf", byte_size: 25.megabytes)
+      expect(message).to be_valid
+    end
+  end
+
+  describe "document count" do
+    it "rejects more than #{Message::MAX_DOCUMENTS_PER_MESSAGE} documents on one message" do
+      message = new_message(body: "x")
+      (Message::MAX_DOCUMENTS_PER_MESSAGE + 1).times do |i|
+        attach_document_blob(message, content_type: "application/pdf", filename: "doc#{i}.pdf")
+      end
+      expect(message).not_to be_valid
+      expect(message.errors[:documents]).to be_present
+    end
+
+    it "accepts documents at the per-message limit" do
+      message = new_message(body: "x")
+      Message::MAX_DOCUMENTS_PER_MESSAGE.times do |i|
+        attach_document_blob(message, content_type: "application/pdf", filename: "doc#{i}.pdf")
+      end
+      expect(message).to be_valid
+    end
+  end
+
+  describe ".document_kind" do
+    it "maps each office type to its family and falls back to :file" do
+      expect(Message.document_kind("application/pdf")).to eq(:pdf)
+      expect(Message.document_kind("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).to eq(:excel)
+      expect(Message.document_kind("application/x-msdownload")).to eq(:file)
+    end
+  end
+
   describe ".serve_original?" do
     # GIF jest serwowany jako oryginał (animacja, brak przetwarzania klatek);
     # statyczne typy idą przez wariant :display. Render, job i kontroler opierają

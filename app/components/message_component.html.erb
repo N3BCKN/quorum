@@ -106,6 +106,8 @@
           </div>
         <% end %>
 
+        <%= render MessageDocumentsComponent.new(message: @message) %>
+
         <% if @message.voice_note.attached? %>
           <%= render VoiceNotePlayerComponent.new(message: @message) %>
         <% end %>
