@@ -1,0 +1,10 @@
+<div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-away/10 border-b border-away/30 text-away">
+  <div class="flex items-center gap-2 min-w-0">
+    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 001 1h12a1 1 0 001-1V8"/><path d="M10 12h4"/></svg>
+    <span class="text-[13px] font-semibold truncate">This channel is archived — read-only.</span>
+  </div>
+  <% if helpers.allowed_to?(:unarchive?, @channel) %>
+    <%= link_to "Restore", channel_admin_settings_path(@channel),
+          class: "shrink-0 inline-flex items-center h-7 px-3 rounded-lg bg-away text-white text-[12.5px] font-semibold t-fast hover:brightness-105 press" %>
+  <% end %>
+</div>

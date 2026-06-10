@@ -37,7 +37,13 @@ Rails.application.routes.draw do
     get :card, on: :member
   end
 
-  resources :channels do
+  # edit/update/destroy intentionally absent: channel settings now live in the admin
+  # panel (namespace :admin below), and hard deletion is disabled (archive-only).
+  resources :channels, only: [ :index, :show, :new, :create ] do
+    # Channel avatar: bytes served through an authorizing controller
+    # (ChannelPolicy#avatar?, same bearer-free pattern as account_avatars); the
+    # photo is removed via #destroy (ChannelPolicy#manage?).
+    resource :avatar, only: [ :show, :destroy ], controller: "channel_avatars"
     resources :memberships, only: [ :create, :update ]
     # Invitation management panel (owner/admin issues link/email invites).
     resources :invitations, only: [ :index, :create, :destroy ]
@@ -59,6 +65,13 @@ Rails.application.routes.draw do
         end
       end
       resources :rooms, only: [ :index ]
+      # Channel settings tab (manage? — owner OR admin).
+      resource :settings, only: [ :show, :update ]
+      # Danger zone — OWNER-ONLY, each op re-authenticated (password + channel name).
+      resource :danger_zone, only: [ :show ], controller: "danger_zone"
+      patch "danger_zone/rename",    to: "danger_zone#rename",    as: :danger_zone_rename
+      patch "danger_zone/archive",   to: "danger_zone#archive",   as: :danger_zone_archive
+      patch "danger_zone/unarchive", to: "danger_zone#unarchive", as: :danger_zone_unarchive
     end
   end
 

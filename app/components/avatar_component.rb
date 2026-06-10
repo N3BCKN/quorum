@@ -10,18 +10,25 @@
 # font) so each call site keeps its exact appearance; this component only adds the
 # shared layout behaviour (relative + centered + clipped).
 class AvatarComponent < ApplicationComponent
-  def initialize(name:, account: nil, classes: "", variant: "thumb")
+  # Pass `account:` for a person's avatar or `channel:` for a channel's — both go
+  # through their authorizing avatar controller. `name` is the initials source.
+  def initialize(name:, account: nil, channel: nil, classes: "", variant: "thumb")
     @name = name
     @account = account
+    @channel = channel
     @classes = classes
     @variant = variant
   end
 
   def avatar?
-    @account&.avatar&.attached?
+    @channel&.avatar&.attached? || @account&.avatar&.attached?
   end
 
   def avatar_src
-    helpers.account_avatar_path(@account, variant: @variant)
+    if @channel
+      helpers.channel_avatar_path(@channel, variant: @variant)
+    else
+      helpers.account_avatar_path(@account, variant: @variant)
+    end
   end
 end

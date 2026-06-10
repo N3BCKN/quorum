@@ -53,6 +53,8 @@
       <% end %>
     <% end %>
 
+    <%= render ArchivedBannerComponent.new(channel: @channel) %>
+
     <div class="flex-1 min-h-0 flex">
       <div class="flex-1 min-w-0 flex flex-col">
         <%= render MessageListComponent.new(
@@ -68,7 +70,11 @@
         <% else %>
           <%# UX layer on top of server-side enforcement (MessagePolicy#create?), not a substitute. %>
           <div class="px-4 py-3 border-t border-border bg-surface text-[13px] text-text-2 text-center">
-            <%= @room.post_policy_locked? ? "This room is closed." : "Only moderators and admins can post here." %>
+            <% if @channel.archived? %>
+              This channel is archived and read-only.
+            <% else %>
+              <%= @room.post_policy_locked? ? "This room is closed." : "Only moderators and admins can post here." %>
+            <% end %>
           </div>
         <% end %>
       </div>

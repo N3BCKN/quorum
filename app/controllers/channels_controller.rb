@@ -10,7 +10,7 @@ class ChannelsController < ApplicationController
     end
   end
 
-  before_action :set_channel, only: [ :show, :edit, :update, :destroy ]
+  before_action :set_channel, only: [ :show ]
 
   # index authorizes via scope, not authorize! — opt out of the authorize! check
   # but require that the scope was applied.
@@ -22,6 +22,9 @@ class ChannelsController < ApplicationController
     if params[:q].present?
       @channels = @channels.where("name ILIKE ?", "%#{Channel.sanitize_sql_like(params[:q])}%")
     end
+    # Archived workspaces are excluded from the active scope above; surface the
+    # owner's own archived channels here so they can be found and restored.
+    @archived_channels = Channel.archived.where(owner_id: current_account.id).order(:name)
   end
 
   def show
@@ -63,26 +66,6 @@ class ChannelsController < ApplicationController
       @channel = service.channel
       render :new, status: :unprocessable_entity
     end
-  end
-
-  def edit
-    authorize! @channel
-  end
-
-  def update
-    authorize! @channel
-
-    if @channel.update(channel_params)
-      redirect_to @channel, notice: "Channel updated."
-    else
-      render :edit, status: :unprocessable_entity
-    end
-  end
-
-  def destroy
-    authorize! @channel
-    @channel.destroy
-    redirect_to channels_path, notice: "Channel deleted."
   end
 
   private

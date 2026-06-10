@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_10_010845) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_10_043218) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -65,13 +65,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_10_010845) do
   end
 
   create_table "channels", force: :cascade do |t|
+    t.datetime "archived_at"
     t.datetime "created_at", null: false
+    t.text "description"
     t.integer "memberships_count", default: 0, null: false
     t.string "name", null: false
     t.bigint "owner_id", null: false
     t.string "slug", null: false
     t.datetime "updated_at", null: false
     t.integer "visibility", default: 0, null: false
+    t.index ["archived_at"], name: "index_channels_on_archived_at"
     t.index ["owner_id"], name: "index_channels_on_owner_id"
     t.index ["slug"], name: "index_channels_on_slug", unique: true
     t.index ["visibility"], name: "index_channels_on_visibility"

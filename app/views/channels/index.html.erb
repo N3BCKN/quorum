@@ -48,6 +48,28 @@
       <% end %>
     </div>
 
+    <%# Archived workspaces you own — hidden from the active list above, restorable. %>
+    <% if @archived_channels.present? %>
+      <div class="mt-8 rise">
+        <div class="text-[12px] font-semibold uppercase tracking-wider text-text-dark-2 mb-2.5">Archived</div>
+        <div class="space-y-2">
+          <% @archived_channels.each do |channel| %>
+            <%= link_to channel_admin_settings_path(channel),
+                  class: "flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/[.03] border border-white/[.07] t-fast hover:border-accent/40 hover:bg-white/[.05] press" do %>
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-white/[.06] text-text-dark-2 font-display font-semibold grid place-items-center shrink-0"><%= initials_for(channel.name) %></span>
+                <div class="min-w-0">
+                  <div class="text-[14.5px] font-semibold text-text-dark truncate"><%= channel.name %></div>
+                  <div class="text-[12.5px] text-text-dark-2">Archived · read-only</div>
+                </div>
+              </div>
+              <span class="shrink-0 text-[12.5px] font-semibold text-accent">Manage</span>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
     <%# Create / join %>
     <div class="grid sm:grid-cols-2 gap-3 mt-6 rise" data-controller="join-invite">
       <%= link_to new_channel_path, class: "flex items-center gap-3 p-4 rounded-2xl border border-dashed border-white/[.14] t-fast hover:border-accent/50 hover:bg-white/[.04] press" do %>

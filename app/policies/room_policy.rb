@@ -30,6 +30,7 @@ class RoomPolicy < ApplicationPolicy
   # composer's visibility — never re-check post_policy/ranks inline.
   def post?
     return false unless show?
+    return false if channel.archived? # archived channel is fully read-only
 
     case record.post_policy
     when "everyone"   then true
@@ -44,7 +45,7 @@ class RoomPolicy < ApplicationPolicy
   # leave engagement untouched. Single source of truth for the MessagePolicy
   # react?/update?/destroy? gates — never inline the locked check.
   def engage?
-    show? && !record.post_policy_locked?
+    show? && !record.post_policy_locked? && !channel.archived?
   end
 
   # Moderate messages in this room: soft-delete anyone's message. Channel
@@ -53,6 +54,7 @@ class RoomPolicy < ApplicationPolicy
   # and the page-load flag that reveals the Delete control; never inline a rank check.
   def moderate?
     return false unless show?
+    return false if channel.archived? # archived channel is fully read-only
 
     leads_channel?
   end
@@ -100,6 +102,8 @@ class RoomPolicy < ApplicationPolicy
   end
 
   def manage?
+    return false if channel.archived? # no new/edited/reordered rooms while archived
+
     owner? || channel_admin?
   end
 

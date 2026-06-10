@@ -92,6 +92,31 @@ RSpec.describe RoomPolicy, type: :policy do
     end
   end
 
+  describe "archived channel is fully read-only (reversible)" do
+    # create? is the public gate that delegates to the private manage? (room CRUD).
+    it "freezes posting, room management, engagement and moderation — even for the owner" do
+      channel.update!(archived_at: Time.current)
+
+      %i[post? create? engage? moderate?].each do |rule|
+        expect(policy_for(owner, open_room).apply(rule)).to be(false), "expected owner #{rule} to be false when archived"
+        expect(policy_for(admin, open_room).apply(rule)).to be(false), "expected admin #{rule} to be false when archived"
+      end
+    end
+
+    it "still allows reading (show?) an archived channel's room" do
+      channel.update!(archived_at: Time.current)
+      expect(policy_for(member, open_room).apply(:show?)).to be(true)
+    end
+
+    it "restores access after unarchiving (reversible)" do
+      channel.update!(archived_at: Time.current)
+      channel.update!(archived_at: nil)
+
+      expect(policy_for(owner, open_room).apply(:post?)).to be(true)
+      expect(policy_for(admin, open_room).apply(:create?)).to be(true)
+    end
+  end
+
   describe "#mention_everyone? (who may fire @everyone)" do
     it "allows the owner, channel admins, and moderators" do
       expect(policy_for(owner, open_room).apply(:mention_everyone?)).to be(true)

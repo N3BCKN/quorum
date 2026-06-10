@@ -1,0 +1,111 @@
+<% content_for :title, "Quorum — #{@channel.name} admin · Settings" %>
+<% initials = initials_for(@channel.name) %>
+
+<%= render Admin::PanelComponent.new(channel: @channel, active_tab: :settings) do |panel| %>
+  <% panel.with_body do %>
+    <h2 class="font-display font-semibold text-[18px] tracking-tightest text-text mb-4">Settings</h2>
+
+    <%# ── Normal settings: avatar / description / visibility (owner OR admin) ── %>
+    <section class="rounded-2xl bg-surface border border-border shadow-card p-6" data-controller="avatar">
+      <h3 class="font-display font-semibold text-[15px] text-text">Channel identity</h3>
+      <p class="text-[13.5px] text-text-2 mt-0.5 mb-5">How this channel appears to its members.</p>
+
+      <% if @channel.errors.any? %>
+        <div class="mb-5 rounded-lg bg-dnd/10 border border-dnd/30 px-4 py-3 text-[13.5px] text-dnd">
+          <%= pluralize(@channel.errors.count, "error") %> prevented saving:
+          <ul class="list-disc list-inside mt-1">
+            <% @channel.errors.full_messages.each do |msg| %><li><%= msg %></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <%= form_with model: @channel, url: channel_admin_settings_path(@channel), method: :patch, html: { multipart: true } do |f| %>
+        <div class="flex items-center gap-5 mb-6">
+          <div class="relative w-20 h-20 shrink-0">
+            <%# Initials underneath; the photo overlays them and, on load error (missing
+                blob), reveals the initials via avatar#broken — same graceful fallback. %>
+            <div data-avatar-target="fallback" class="w-20 h-20 rounded-2xl bg-accent-tint text-accent font-display font-semibold grid place-items-center text-2xl absolute inset-0 <%= "hidden" if @channel.avatar.attached? %>"><%= initials %></div>
+            <% if @channel.avatar.attached? %>
+              <%= image_tag channel_avatar_path(@channel, variant: "thumb"), class: "w-20 h-20 rounded-2xl object-cover absolute inset-0", alt: "", data: { avatar_target: "image", action: "error->avatar#broken" } %>
+            <% else %>
+              <img data-avatar-target="image" class="hidden w-20 h-20 rounded-2xl object-cover absolute inset-0" alt="" data-action="error->avatar#broken" />
+            <% end %>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="h-9 px-3.5 grid place-items-center rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer">
+              Upload photo
+              <%= f.file_field :avatar, accept: "image/png,image/jpeg,image/gif,image/webp", class: "hidden", data: { avatar_target: "input", action: "change->avatar#preview" } %>
+            </label>
+            <% if @channel.avatar.attached? %>
+              <%= button_to "Remove photo", channel_avatar_path(@channel), method: :delete,
+                    class: "h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" %>
+            <% end %>
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <%= f.label :description, "Description", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+          <%= f.text_area :description, rows: 3, maxlength: 500,
+                placeholder: "What is this channel about?",
+                class: "w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+          <p class="text-[12px] text-text-2 mt-1">Up to 500 characters.</p>
+        </div>
+
+        <div class="mb-6">
+          <%= f.label :visibility, "Visibility", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+          <%= f.select :visibility,
+                options_for_select([["Public — anyone can find and join", "public"], ["Private — join only via invitation", "private"]], @channel.visibility),
+                {}, class: "h-11 px-3.5 w-full sm:max-w-sm rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface" %>
+          <p class="text-[12px] text-text-2 mt-1">Private channels are hidden from search and require an invitation to join.</p>
+        </div>
+
+        <%= f.submit "Save changes", class: "h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+      <% end %>
+    </section>
+
+    <%# ── Danger zone: OWNER-ONLY (renders nothing for admins/moderators) ── %>
+    <% if allowed_to?(:rename?, @channel) %>
+      <section class="mt-6 rounded-2xl bg-dnd/5 border border-dnd/40 shadow-card p-6">
+        <h3 class="font-display font-semibold text-[15px] text-dnd">Danger zone</h3>
+        <p class="text-[13.5px] text-text-2 mt-0.5 mb-5">
+          Critical operations. Each requires your password and the channel name to confirm.
+        </p>
+
+        <% if current_account.password_digest? %>
+          <div class="space-y-4">
+            <%# Rename %>
+            <%= render Admin::DangerActionComponent.new(
+                  channel: @channel, title: "Rename channel",
+                  description: "Changes the channel's display name. The link (slug) stays the same so existing URLs keep working.",
+                  url: channel_admin_danger_zone_rename_path(@channel), confirm_label: "Rename channel") do %>
+              <div>
+                <label class="block text-[13px] font-semibold text-text mb-1.5" for="channel_name">New name</label>
+                <input type="text" name="channel[name]" id="channel_name" value="<%= @channel.name %>" required
+                       class="w-full h-10 px-3 rounded-lg bg-surface border border-border text-[14px] text-text t-fast focus:border-accent outline-none" />
+              </div>
+            <% end %>
+
+            <%# Archive / Restore %>
+            <% if @channel.archived? %>
+              <%= render Admin::DangerActionComponent.new(
+                    channel: @channel, title: "Restore channel", tone: :warning,
+                    description: "Reactivates the channel. It reappears in members' lists and posting resumes.",
+                    url: channel_admin_danger_zone_unarchive_path(@channel), confirm_label: "Restore channel") %>
+            <% else %>
+              <%= render Admin::DangerActionComponent.new(
+                    channel: @channel, title: "Archive channel",
+                    description: "Makes the channel read-only and hides it from active lists. No new messages or rooms. All data is kept and this is reversible.",
+                    url: channel_admin_danger_zone_archive_path(@channel), confirm_label: "Archive channel") %>
+            <% end %>
+          </div>
+        <% else %>
+          <%# OAuth-only owner has no password to re-authenticate with. %>
+          <div class="rounded-lg bg-bg border border-border px-4 py-3 text-[13.5px] text-text-2">
+            Set a password to run critical operations on this channel.
+            <%= link_to "Set a password", settings_password_path, class: "font-semibold text-accent hover:underline" %>.
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+  <% end %>
+<% end %>
