@@ -3,6 +3,14 @@ require "rails_helper"
 RSpec.describe Channel, type: :model do
   let(:owner) { Account.create!(email: "owner@example.com", password: "password123") }
 
+  describe "#to_param" do
+    it "returns the slug so URLs address the channel by slug, not the id" do
+      channel = Channel.create!(name: "Northbridge Capital", owner: owner)
+      expect(channel.to_param).to eq("northbridge-capital")
+      expect(channel.to_param).not_to eq(channel.id.to_s)
+    end
+  end
+
   describe "description validation" do
     it "accepts a description up to 500 characters" do
       channel = Channel.new(name: "General", owner: owner, description: "a" * 500)

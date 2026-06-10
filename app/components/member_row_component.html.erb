@@ -2,7 +2,7 @@
     shows the GLOBAL account_name — the two are deliberately distinct. The
     data-filter-text feeds the client-side name filter (list-filter controller). %>
 <button type="button" data-action="click->profile-card#open"
-        data-profile-card-url-param="<%= card_account_path(@membership.account_id, channel_id: @channel.id) %>"
+        data-profile-card-url-param="<%= card_account_path(@membership.account, channel_id: @channel.id) %>"
         data-list-filter-target="item"
         data-filter-text="<%= "#{@membership.display_name} #{@membership.account.account_name}".downcase %>"
         class="w-full text-left flex items-center gap-3 p-2 rounded-lg t-fast hover:bg-bg press">

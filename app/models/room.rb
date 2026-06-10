@@ -21,6 +21,10 @@ class Room < ApplicationRecord
                    format: { with: /\A[a-z0-9-]+\z/ },
                    uniqueness: { scope: :channel_id }
 
+  # URLs address rooms by their stable per-channel slug, not the sequential id.
+  # Generated once on create, so a rename never breaks existing links.
+  def to_param = slug
+
   # Rooms a member of the given role level may enter (nil min_role = open).
   scope :accessible_by_level, ->(level) {
     where("rooms.min_role IS NULL OR rooms.min_role <= ?", level)

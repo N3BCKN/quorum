@@ -55,14 +55,14 @@
     <% end %>
 
     <div class="flex gap-3">
-      <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author_id) %>"
+      <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author) %>"
               class="shrink-0 mt-0.5 rounded-lg t-fast hover:opacity-80 press">
         <%= render AvatarComponent.new(name: @display_name, account: @message.author,
               classes: "w-10 h-10 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[14px]") %>
       </button>
       <div class="min-w-0 flex-1">
         <div class="flex items-baseline gap-2">
-          <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author_id) %>"
+          <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author) %>"
                   class="font-display font-semibold text-[14px] text-text text-left t-fast hover:underline"><%= @display_name %></button>
           <span class="text-[12px] text-text-2"><%= timestamp %></span>
           <% if @message.edited? %>

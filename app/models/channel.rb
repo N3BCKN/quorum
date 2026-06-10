@@ -34,6 +34,11 @@ class Channel < ApplicationRecord
   validate :avatar_is_image
   validate :avatar_within_size
 
+  # URLs address channels by their stable slug, not the sequential id (readable +
+  # non-enumerable). The slug is generated once on create and never regenerated,
+  # so a rename never breaks existing links.
+  def to_param = slug
+
   def archived? = archived_at.present?
 
   # Named seam for read-only: today archival is the only cause, but callers should

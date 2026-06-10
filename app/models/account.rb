@@ -89,6 +89,21 @@ class Account < ApplicationRecord
   normalizes :email, with: ->(e) { e.strip.downcase }
   normalizes :account_name, with: ->(n) { n.strip.downcase }
 
+  # URLs address accounts by their global handle, not the sequential id (readable +
+  # non-enumerable). account_name is set in onboarding and is optional, so an
+  # account that hasn't chosen one yet falls back to its id — such accounts have no
+  # handle to be non-enumerable about and are not real, contentful profiles.
+  def to_param = account_name.presence || id.to_s
+
+  # Resolve a URL param produced by #to_param back to an account. The handle is
+  # tried first; the id branch is deliberately SCOPED to handle-less accounts so a
+  # handle-bearing account is reachable ONLY by its handle, never by its sequential
+  # id — that is what stops id enumeration. A numeric handle therefore shadows the
+  # matching id (handle wins), and AccountPolicy still authorizes every lookup.
+  def self.from_param!(param)
+    find_by(account_name: param) || where(account_name: nil).find_by!(id: param)
+  end
+
   # account_name is chosen later (post-registration onboarding), so it is optional
   # here but must stay unique once set. The charset is restricted to the same handle
   # alphabet the mention pipeline assumes ([a-z0-9._-]) — this is a security invariant,

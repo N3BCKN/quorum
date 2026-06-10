@@ -97,11 +97,11 @@ class MessagesController < ApplicationController
   end
 
   def set_channel
-    @channel = Channel.find(params[:channel_id])
+    @channel = Channel.find_by!(slug: params[:channel_id])
   end
 
   def set_room
-    @room = @channel.rooms.find(params[:room_id])
+    @room = @channel.rooms.find_by!(slug: params[:room_id])
   end
 
   def message_params

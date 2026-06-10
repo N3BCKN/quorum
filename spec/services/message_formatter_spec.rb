@@ -100,7 +100,7 @@ RSpec.describe MessageFormatter, type: :service do
       html = render("**@alice** hi", mentions: mentions)
       expect(html).to include("<strong>")
       expect(html).to include("<button")
-      expect(html).to include(%(data-profile-card-url-param="/accounts/#{account.id}/card"))
+      expect(html).to include(%(data-profile-card-url-param="/accounts/#{account.account_name}/card"))
       expect(html).to include(">@alice</button>")
     end
 

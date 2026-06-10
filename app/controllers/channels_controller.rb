@@ -91,7 +91,7 @@ class ChannelsController < ApplicationController
   end
 
   def set_channel
-    @channel = Channel.find(params[:id])
+    @channel = Channel.find_by!(slug: params[:id])
   end
 
   def channel_params

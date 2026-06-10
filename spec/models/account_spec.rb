@@ -1,6 +1,14 @@
 require "rails_helper"
 
 RSpec.describe Account, type: :model do
+  describe "#to_param" do
+    it "returns the account_name handle so URLs address the account by handle, not the id" do
+      account = Account.create!(account_name: "amelia.ward", email: "amelia@example.com", password: "password123")
+      expect(account.to_param).to eq("amelia.ward")
+      expect(account.to_param).not_to eq(account.id.to_s)
+    end
+  end
+
   describe "validations" do
     it "is valid with email and a password (account_name set later)" do
       account = Account.new(email: "alice@example.com", password: "password123")

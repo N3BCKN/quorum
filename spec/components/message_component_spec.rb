@@ -15,7 +15,10 @@ RSpec.describe MessageComponent, type: :component do
 
     expect(rendered_content).to include("Channel Persona")
     expect(rendered_content).to include("Hello team")
-    expect(rendered_content).not_to include("globalhandle")
+    # The global handle is never shown as the visible name — it appears only in the
+    # profile-card URL (the card itself opens the global identity by handle).
+    expect(rendered_content).to include("/accounts/globalhandle/card")
+    expect(rendered_content).not_to include(">globalhandle<")
   end
 
   it "renders a tombstone for a soft-deleted message and hides its body" do

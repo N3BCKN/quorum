@@ -25,8 +25,8 @@ require "rouge/plugins/redcarpet"
 # @mentions are injected LAST, walking the sanitized DOM's text nodes only and
 # skipping <pre>/<code>/<a> — so `@here` inside a code block stays literal and
 # mentions never land inside an attribute or an existing link. The injected
-# <button> markup is app-generated (validated [a-z0-9._-] handle, integer id,
-# router-built path), so it is safe to add after the sanitize pass.
+# <button> markup is app-generated (validated [a-z0-9._-] handle, router-built
+# path keyed on that handle), so it is safe to add after the sanitize pass.
 class MessageFormatter
   # Allowlist for the sanitize pass — Markdown's full output surface plus the
   # <span class> tokens Rouge produces for syntax highlighting.
@@ -129,10 +129,10 @@ class MessageFormatter
       # inside "@bobby". Case-insensitive — handles are stored lowercase.
       pattern = /@(?:#{Regexp.union(mentions.keys).source})(?![a-z0-9._-])/i
       escaped.gsub(pattern) do |token|
-        account_id = mentions[token[1..].downcase]
-        next token unless account_id # matched another handle's prefix; leave as-is
+        handle = token[1..].downcase
+        next token unless mentions.key?(handle) # matched another handle's prefix; leave as-is
 
-        mention_button(token, account_id)
+        mention_button(token, handle)
       end
     end
 
@@ -148,8 +148,10 @@ class MessageFormatter
       end
     end
 
-    def mention_button(token, account_id)
-      path = Rails.application.routes.url_helpers.card_account_path(account_id)
+    def mention_button(token, handle)
+      # URLs address accounts by their handle, not the id; the handle is the
+      # validated [a-z0-9._-] mention key, safe as a path segment.
+      path = Rails.application.routes.url_helpers.card_account_path(handle)
       %(<button type="button" class="#{MENTION_CLASSES} hover:underline cursor-pointer" ) +
         %(data-action="click->profile-card#open" ) +
         %(data-profile-card-url-param="#{path}">#{token}</button>)

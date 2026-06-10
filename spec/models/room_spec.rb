@@ -55,6 +55,14 @@ RSpec.describe Room, type: :model do
     end
   end
 
+  describe "#to_param" do
+    it "returns the slug so URLs address the room by slug, not the id" do
+      room = channel.rooms.create!(name: "Planning")
+      expect(room.to_param).to eq("planning")
+      expect(room.to_param).not_to eq(room.id.to_s)
+    end
+  end
+
   describe "#assign_position" do
     it "appends each new room after the last within the channel" do
       a = channel.rooms.create!(name: "A")

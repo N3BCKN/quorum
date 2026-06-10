@@ -18,7 +18,7 @@
       <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m2 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
     </span>
   <% else %>
-    <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author_id) %>"
+    <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author) %>"
             class="shrink-0 rounded-lg t-fast hover:opacity-80 press">
       <%= render AvatarComponent.new(name: @author_name, account: @message.author,
             classes: "w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px]") %>

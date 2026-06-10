@@ -24,7 +24,7 @@ class SavedItemComponent < ApplicationComponent
     target = @message.messageable
     case target
     when Room
-      helpers.channel_room_path(target.channel_id, target, message_id: @message.id)
+      helpers.channel_room_path(target.channel, target, message_id: @message.id)
     when Conversation
       helpers.conversation_path(target, message_id: @message.id)
     end

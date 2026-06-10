@@ -44,9 +44,15 @@ Rails.application.routes.draw do
   # rather than Active Storage's bearer URLs — same pattern as message images.
   # Read-only profile: a full page (#show) and a lightweight popover fragment
   # (#card), both gated by AccountPolicy#show? (must share an active channel).
-  resources :accounts, only: [ :show ] do
-    resource :avatar, only: :show, controller: "account_avatars"
-    resource :banner, only: :show, controller: "account_banners"
+  # Addressed by the global account_name handle (readable, non-enumerable) — not the
+  # sequential id. The handle alphabet allows dots (e.g. "amelia.ward"); without an
+  # explicit constraint Rails strips a trailing dotted segment as :format and the
+  # default middle-segment regex ([^/.]+) rejects dots, so both :id and the nested
+  # :account_id need the handle pattern.
+  account_handle = /[a-z0-9][a-z0-9._-]*/
+  resources :accounts, only: [ :show ], constraints: { id: account_handle } do
+    resource :avatar, only: :show, controller: "account_avatars", constraints: { account_id: account_handle }
+    resource :banner, only: :show, controller: "account_banners", constraints: { account_id: account_handle }
     get :card, on: :member
   end
 

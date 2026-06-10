@@ -64,7 +64,7 @@ class AccountsController < ApplicationController
   end
 
   def set_account
-    @account = Account.find(params[:id])
+    @account = Account.from_param!(params[:id])
   end
 
   # Only the channels the *viewer* also actively belongs to — never the viewed

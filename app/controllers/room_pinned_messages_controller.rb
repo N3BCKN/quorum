@@ -17,7 +17,7 @@ class RoomPinnedMessagesController < ApplicationController
   private
 
   def set_room
-    channel = Channel.find(params[:channel_id])
-    @room = channel.rooms.find(params[:room_id])
+    channel = Channel.find_by!(slug: params[:channel_id])
+    @room = channel.rooms.find_by!(slug: params[:room_id])
   end
 end

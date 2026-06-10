@@ -18,7 +18,8 @@ class BlocksController < ApplicationController
   end
 
   def destroy
-    @account = Account.find(params[:id])
+    # block_path(account) keys on #to_param (handle, or id for handle-less accounts).
+    @account = Account.from_param!(params[:id])
     authorize! @account, to: :unblock?
 
     current_account.blocks_made.where(blocked_account_id: @account.id).destroy_all

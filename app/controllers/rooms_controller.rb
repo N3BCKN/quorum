@@ -91,11 +91,11 @@ class RoomsController < ApplicationController
   end
 
   def set_channel
-    @channel = Channel.find(params[:channel_id])
+    @channel = Channel.find_by!(slug: params[:channel_id])
   end
 
   def set_room
-    @room = @channel.rooms.find(params[:id])
+    @room = @channel.rooms.find_by!(slug: params[:id])
   end
 
   # Shell data: channels for the rail (ChannelPolicy scope) and the rooms the

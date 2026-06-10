@@ -3,7 +3,7 @@ class AccountBannersController < ApplicationController
   # blob URLs are bearer-access, so gate the banner behind AccountPolicy#banner?
   # (own record or shared active channel), then redirect to the storage URL.
   def show
-    account = Account.find(params[:account_id])
+    account = Account.from_param!(params[:account_id])
     authorize! account, to: :banner?
     raise ActiveRecord::RecordNotFound unless account.banner.attached?
 

@@ -4,7 +4,7 @@ class AccountAvatarsController < ApplicationController
   # AccountPolicy#avatar? (any signed-in account), then redirect to the
   # short-lived storage URL. Same pattern as MessageImagesController.
   def show
-    account = Account.find(params[:account_id])
+    account = Account.from_param!(params[:account_id])
     authorize! account, to: :avatar?
     raise ActiveRecord::RecordNotFound unless account.avatar.attached?
 

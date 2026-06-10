@@ -47,7 +47,7 @@ class MembershipsController < ApplicationController
   private
 
   def set_channel
-    @channel = Channel.find(params[:channel_id])
+    @channel = Channel.find_by!(slug: params[:channel_id])
   end
 
   def membership_params

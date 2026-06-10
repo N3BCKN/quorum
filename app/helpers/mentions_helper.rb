@@ -18,7 +18,9 @@ module MentionsHelper
     return "".html_safe if message.body.blank?
 
     mention_ids = (mentions || {}).values.compact.sort
-    cache_key = [ "message-html", message.id, message.updated_at.to_i, scope, mention_ids ]
+    # The "v2" version token busts cached HTML from before mention cards were keyed
+    # on the account handle (old entries held /accounts/<id>/card, which now 404).
+    cache_key = [ "message-html-v2", message.id, message.updated_at.to_i, scope, mention_ids ]
 
     html = Rails.cache.fetch(cache_key) do
       MessageFormatter.render(message.body, mentions: mentions, scope: scope)
