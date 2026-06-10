@@ -49,6 +49,11 @@ RSpec.configure do |config|
   # instead of true.
   config.use_transactional_fixtures = true
 
+  # Isolate controller `rate_limit` counters between examples (the test store is an
+  # in-process MemoryStore — see config/environments/test.rb). Without this, specs
+  # that exercise the same limited endpoint would bleed counts into each other.
+  config.before { Rails.application.config.x.rate_limit_store.clear }
+
   # You can uncomment this line to turn off ActiveRecord support entirely.
   # config.use_active_record = false
 

@@ -22,6 +22,13 @@ Rails.application.configure do
   config.consider_all_requests_local = true
   config.cache_store = :null_store
 
+  # Rate-limit counters need a store that actually counts (the app-wide :null_store
+  # would no-op and make limits untestable). An in-process MemoryStore keeps specs
+  # deterministic and free of any Redis dependency. The rate_limiting initializer
+  # respects this preset (it assigns with `||=`). Cleared before each example in
+  # rails_helper so limits never leak between tests.
+  config.x.rate_limit_store = ActiveSupport::Cache::MemoryStore.new
+
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable
 

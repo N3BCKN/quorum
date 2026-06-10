@@ -4,6 +4,15 @@ class MessagesController < ApplicationController
   before_action :set_channel
   before_action :set_room
 
+  # Anti-spam-flood: cap message creation per account (a generous typing burst,
+  # well above human pace). `head :too_many_requests` mirrors reactions/pins/saves
+  # — the composer simply isn't reset until the window clears.
+  rate_limit to: 30, within: 1.minute,
+             by: -> { current_account&.id },
+             with: -> { head :too_many_requests },
+             store: Rails.application.config.x.rate_limit_store,
+             only: :create
+
   # Older-history page (keyset cursor); responds with a Turbo Stream that splices
   # the batch above the current top and refreshes the cursor sentinel.
   def index

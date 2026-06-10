@@ -3,6 +3,14 @@ class ConversationMessagesController < ApplicationController
 
   before_action :set_conversation
 
+  # Anti-spam-flood: cap DM creation per account (mirrors MessagesController — a
+  # generous typing burst, `head :too_many_requests` consistent with reactions et al).
+  rate_limit to: 30, within: 1.minute,
+             by: -> { current_account&.id },
+             with: -> { head :too_many_requests },
+             store: Rails.application.config.x.rate_limit_store,
+             only: :create
+
   # Older-history page (keyset cursor) — Turbo Stream splices the batch above the
   # current top and refreshes the cursor sentinel. Mirrors MessagesController#index.
   def index

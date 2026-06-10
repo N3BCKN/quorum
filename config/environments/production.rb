@@ -1,10 +1,20 @@
 require "active_support/core_ext/integer/time"
+require "ipaddr"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Code is not reloaded between requests.
   config.enable_reloading = false
+
+  # Trust ONLY the loopback hop for X-Forwarded-For. The app sits behind Thruster
+  # (same-host reverse proxy → Puma on loopback), which appends the real peer IP.
+  # Passing an enumerable REPLACES Rails' default trusted set (which also trusts
+  # private ranges), so a client-supplied X-Forwarded-For can no longer spoof
+  # request.remote_ip — the key behind the per-IP rate limits (login, registration,
+  # OAuth callback). If a private-range load balancer is ever placed in front of
+  # Thruster, add its CIDR here.
+  config.action_dispatch.trusted_proxies = [ IPAddr.new("127.0.0.0/8"), IPAddr.new("::1") ]
 
   # Eager load code on boot for better performance and memory savings (ignored by Rake tasks).
   config.eager_load = true

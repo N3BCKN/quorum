@@ -19,6 +19,16 @@ class InvitationsController < ApplicationController
              store: Rails.application.config.x.rate_limit_store,
              only: :create
 
+  # Hourly volume cap on top of the per-minute burst above. The burst limit alone
+  # still permits a sustained ~1200 invites/hour — far too many outbound mails — so
+  # this second limit bounds the mail-spam volume an account can fan out over time.
+  # Distinct `name:` keeps its counter separate from the burst limit's.
+  rate_limit to: 30, within: 1.hour, name: "hourly",
+             by: -> { current_account&.id },
+             with: -> { redirect_to channel_invitations_path(@channel), alert: "You've sent a lot of invitations recently. Please wait a while before sending more." },
+             store: Rails.application.config.x.rate_limit_store,
+             only: :create
+
   def index
     authorize! @channel, to: :manage?
     @invitations = @channel.invitations.active.order(created_at: :desc).includes(:inviter)
