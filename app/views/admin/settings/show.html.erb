@@ -29,7 +29,7 @@
               blob), reveals the initials via avatar#broken — same graceful fallback. %>
           <div data-avatar-target="fallback" class="w-20 h-20 rounded-2xl bg-accent-tint text-accent font-display font-semibold grid place-items-center text-2xl absolute inset-0 <%= "hidden" if @channel.avatar.attached? %>"><%= initials %></div>
           <% if @channel.avatar.attached? %>
-            <%= image_tag channel_avatar_path(@channel, variant: "thumb"), class: "w-20 h-20 rounded-2xl object-cover absolute inset-0", alt: "", data: { avatar_target: "image", action: "error->avatar#broken" } %>
+            <%= image_tag channel_avatar_src(@channel), class: "w-20 h-20 rounded-2xl object-cover absolute inset-0", alt: "", data: { avatar_target: "image", action: "error->avatar#broken" } %>
           <% else %>
             <img data-avatar-target="image" class="hidden w-20 h-20 rounded-2xl object-cover absolute inset-0" alt="" data-action="error->avatar#broken" />
           <% end %>

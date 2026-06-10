@@ -32,7 +32,7 @@ class ChannelsController < ApplicationController
 
     # Keyset (cursor) pagination on the member list; total comes from the counter
     # cache, never COUNT(*) on the hot path (scalability rules).
-    scope = @channel.memberships.includes(:account).order(:id)
+    scope = @channel.memberships.includes(account: :avatar_attachment).order(:id)
     scope = scope.where("memberships.id > ?", params[:after].to_i) if params[:after].present?
     @memberships = scope.limit(MEMBERS_PER_PAGE).to_a
     @next_cursor = @memberships.last.id if @memberships.size == MEMBERS_PER_PAGE

@@ -26,9 +26,9 @@ class AvatarComponent < ApplicationComponent
 
   def avatar_src
     if @channel
-      helpers.channel_avatar_path(@channel, variant: @variant)
+      helpers.channel_avatar_src(@channel, variant: @variant)
     else
-      helpers.account_avatar_path(@account, variant: @variant)
+      helpers.account_avatar_src(@account, variant: @variant)
     end
   end
 end

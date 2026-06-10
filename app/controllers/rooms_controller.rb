@@ -8,7 +8,7 @@ class RoomsController < ApplicationController
     authorize! @room
     load_sidebar
     # A few members for the details panel; total from the counter cache.
-    @members = @channel.memberships.includes(:account).order(:id).limit(10)
+    @members = @channel.memberships.includes(account: :avatar_attachment).order(:id).limit(10)
     @members_count = @channel.memberships_count
     # Bounded newest window; older history loads on scroll (keyset cursor).
     # `message_id` (from a search-result deep link) loads the window ending at that

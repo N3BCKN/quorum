@@ -8,7 +8,8 @@
     <% end %>
     <div class="flex items-center gap-3">
       <span class="hidden sm:flex items-center gap-2.5 px-3 h-10 rounded-xl bg-white/[.04] border border-white/[.06]">
-        <span class="w-6 h-6 rounded-md bg-accent text-white font-display font-semibold text-[11px] grid place-items-center"><%= initials_for(current_account&.account_name || current_account&.email) %></span>
+        <%= render AvatarComponent.new(name: current_account&.account_name || current_account&.email, account: current_account,
+              classes: "w-6 h-6 rounded-md bg-accent text-white font-display font-semibold text-[11px]") %>
         <span class="text-[13.5px] text-text-dark font-medium"><%= current_account&.account_name || current_account&.email %></span>
       </span>
       <%= button_to session_path, method: :delete,

@@ -39,7 +39,8 @@
                     data-profile-card-url-param="<%= card_account_path(membership.account_id, channel_id: @channel.id) %>"
                     class="w-full text-left flex items-center gap-3 p-2 rounded-lg t-fast hover:bg-bg press">
               <div class="relative shrink-0">
-                <span class="w-8 h-8 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[12px] grid place-items-center"><%= initials_for(membership.display_name) %></span>
+                <%= render AvatarComponent.new(name: membership.display_name, account: membership.account,
+                      classes: "w-8 h-8 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[12px]") %>
                 <%= render PresenceDotComponent.new(account: membership.account, channel: @channel, online: online_ids.include?(membership.account_id)) %>
               </div>
               <div class="min-w-0">

@@ -2,7 +2,8 @@
   <%# Identity: full width on mobile so the controls wrap onto their own line. %>
   <div class="flex items-center gap-3 min-w-0 basis-full sm:basis-0 sm:flex-1">
     <div class="relative shrink-0">
-      <span class="w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px] grid place-items-center"><%= initials_for(@membership.display_name) %></span>
+      <%= render AvatarComponent.new(name: @membership.display_name, account: @membership.account,
+            classes: "w-9 h-9 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[13px]") %>
       <%= render PresenceDotComponent.new(account: @membership.account, channel: @channel, online: @online) %>
     </div>
 

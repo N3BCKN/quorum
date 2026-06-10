@@ -22,7 +22,7 @@
             fallback as AvatarComponent, but kept on this page's preview controller. %>
         <div data-avatar-target="fallback" class="w-20 h-20 rounded-2xl bg-accent text-white font-display font-semibold grid place-items-center text-2xl absolute inset-0 <%= "hidden" if @account.avatar.attached? %>"><%= initials %></div>
         <% if @account.avatar.attached? %>
-          <%= image_tag account_avatar_path(@account, variant: "thumb"), class: "w-20 h-20 rounded-2xl object-cover absolute inset-0", alt: "", data: { avatar_target: "image", action: "error->avatar#broken" } %>
+          <%= image_tag account_avatar_src(@account), class: "w-20 h-20 rounded-2xl object-cover absolute inset-0", alt: "", data: { avatar_target: "image", action: "error->avatar#broken" } %>
         <% else %>
           <img data-avatar-target="image" class="hidden w-20 h-20 rounded-2xl object-cover absolute inset-0" alt="" data-action="error->avatar#broken" />
         <% end %>
