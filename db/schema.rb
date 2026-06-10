@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_10_043218) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_10_115415) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_10_043218) do
     t.text "reason"
     t.datetime "updated_at", null: false
     t.index ["channel_id", "account_id"], name: "index_bans_on_channel_id_and_account_id"
+  end
+
+  create_table "blocks", force: :cascade do |t|
+    t.bigint "blocked_account_id", null: false
+    t.bigint "blocker_account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["blocked_account_id"], name: "index_blocks_on_blocked_account_id"
+    t.index ["blocker_account_id", "blocked_account_id"], name: "index_blocks_on_blocker_account_id_and_blocked_account_id", unique: true
   end
 
   create_table "channels", force: :cascade do |t|
@@ -247,6 +256,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_10_043218) do
   add_foreign_key "bans", "accounts"
   add_foreign_key "bans", "accounts", column: "banned_by_id"
   add_foreign_key "bans", "channels"
+  add_foreign_key "blocks", "accounts", column: "blocked_account_id"
+  add_foreign_key "blocks", "accounts", column: "blocker_account_id"
   add_foreign_key "channels", "accounts", column: "owner_id"
   add_foreign_key "conversation_participants", "accounts"
   add_foreign_key "conversation_participants", "conversations"

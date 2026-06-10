@@ -11,11 +11,15 @@ module MessageRecipients
   module_function
 
   def for(message)
-    case message.messageable
+    ids = case message.messageable
     when Room then room_ids(message.messageable, message.author_id)
     when Conversation then conversation_ids(message.messageable, message.author_id)
-    else []
+    else return []
     end
+    # Directed contact only: drop anyone who has blocked the author, so a blocked
+    # user's @-pings, unread bumps and emails never reach the blocker. The message
+    # itself still renders in the room (the room broadcast is untouched).
+    exclude_blockers(ids, message.author_id)
   end
 
   def room_ids(room, author_id)
@@ -28,5 +32,14 @@ module MessageRecipients
     conversation.conversation_participants
                 .where.not(account_id: author_id)
                 .pluck(:account_id)
+  end
+
+  # Remove recipients who have blocked the author. One indexed query on
+  # blocked_account_id (the message fan-out hot path); a no-op when nobody blocks.
+  def exclude_blockers(ids, author_id)
+    return ids if ids.empty?
+
+    blocker_ids = Block.where(blocked_account_id: author_id, blocker_account_id: ids).pluck(:blocker_account_id)
+    blocker_ids.empty? ? ids : ids - blocker_ids
   end
 end

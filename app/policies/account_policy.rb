@@ -5,6 +5,13 @@ class AccountPolicy < ApplicationPolicy
   def update_notifications? = own_record?
   def manage_identities? = own_record?
 
+  # Blocking acts on the viewer's OWN list (the controller only ever touches
+  # current_account.blocks_made — self-only is structural). You may block/unblock
+  # any account other than yourself; the blocked-users list is yours alone.
+  def block? = account.present? && record != account
+  def unblock? = account.present? && record != account
+  def view_blocked_users? = own_record?
+
   # A profile (full page + popover card fragment) is viewable by the account
   # itself or by anyone who shares an active Channel — the same rule as #avatar?.
   # Gating both the page and the card on this stops account-wide profile/status
@@ -35,6 +42,12 @@ class AccountPolicy < ApplicationPolicy
   # Never a self-DM.
   def direct_message?
     return false if account.blank? || record == account
+    # One-directional block: if the TARGET (record) has blocked the viewer
+    # (account), the viewer can't open a DM with them. This also drives the
+    # Message-button visibility, so a blocked viewer simply doesn't see it — the
+    # block stays one-way (the blocker can still DM the blocked: record.blocking?
+    # is false in that direction).
+    return false if record.blocking?(account)
 
     shares_active_channel?
   end

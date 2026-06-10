@@ -6,6 +6,19 @@ class ConversationPolicy < ApplicationPolicy
     participant?
   end
 
+  # Posting a message INTO a conversation. Participant-only like #show?, but a
+  # blocked user can't write to the blocker in an existing 1:1 (the directed-
+  # contact rule). Kept SEPARATE from #show? on purpose: the blocked user can
+  # still READ the thread and stay subscribed on Cable (they aren't told). Groups
+  # carry no posting restriction — a block is about 1:1 directed contact.
+  def post?
+    return false unless participant?
+    return true unless record.kind_direct?
+
+    other = record.other_account(than: account)
+    other.nil? || !other.blocking?(account)
+  end
+
   # Index is scope-gated (rows are restricted by relation_scope); any signed-in
   # account may view "their" list.
   def index?

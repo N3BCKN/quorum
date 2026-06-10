@@ -1,0 +1,5 @@
+<%# Flip the toggle in place (hovercard / full profile). On the settings list there
+    is no toggle to replace — Turbo simply skips the missing target. %>
+<%= turbo_stream.replace "block_toggle_#{@account.id}" do %>
+  <%= render BlockToggleComponent.new(account: @account, blocked: @blocked) %>
+<% end %>

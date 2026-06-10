@@ -1,8 +1,9 @@
 # Toggling an emoji reaction on a Message. Message-polymorphic: the same endpoint
 # serves room and DM messages — access is gated by MessagePolicy#react?, which
-# delegates to the messageable's RoomPolicy#show? / ConversationPolicy#show?
-# (never inline). Live UI for everyone (the reactor included, as a stream
-# subscriber) comes from BroadcastReactionJob, so the response carries no markup.
+# delegates to the messageable's RoomPolicy#engage? / ConversationPolicy#post?
+# (never inline; the DM path also enforces blocks). Live UI for everyone (the
+# reactor included, as a stream subscriber) comes from BroadcastReactionJob, so
+# the response carries no markup.
 class ReactionsController < ApplicationController
   before_action :set_message
 

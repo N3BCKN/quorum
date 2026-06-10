@@ -6,35 +6,36 @@ class MessagePolicy < ApplicationPolicy
     allowed_to?(:show?, record.messageable)
   end
 
-  # Posting a NEW message. In a ROOM the room's post_policy decides (RoomPolicy#post?,
-  # which itself requires show?); in a DM it stays the same rule as reading
-  # (ConversationPolicy#show? — participant-only). Single source of truth in the
-  # messageable policy — never re-check post_policy/ranks inline.
+  # Posting a NEW message. Delegated to the messageable's #post? — RoomPolicy#post?
+  # (room post_policy, which itself requires show?) or ConversationPolicy#post?
+  # (participant-only, plus the block gate for an existing 1:1). Single source of
+  # truth in the messageable policy — never re-check post_policy/ranks/blocks inline.
   def create?
-    return allowed_to?(:show?, record.messageable) unless record.messageable.is_a?(Room)
-
     allowed_to?(:post?, record.messageable)
   end
 
-  # Reacting is gated by reading access, EXCEPT a locked room is read-only
-  # (RoomPolicy#engage?). DMs have no posting modes, so plain show?.
+  # Reacting is gated by posting access, EXCEPT a locked room is read-only
+  # (RoomPolicy#engage?). For a DM this is ConversationPolicy#post? — so a blocked
+  # user can't react to the blocker's messages either (a reaction broadcasts to
+  # the blocker, i.e. directed contact). Same single source of truth as #create?.
   def react?
-    return allowed_to?(:show?, record.messageable) unless record.messageable.is_a?(Room)
+    return allowed_to?(:engage?, record.messageable) if record.messageable.is_a?(Room)
 
-    allowed_to?(:engage?, record.messageable)
+    allowed_to?(:post?, record.messageable)
   end
 
   # Pin/unpin (SAME rule both ways — a pin is shared, moderated content). In a ROOM
   # only a channel moderator/admin/owner may pin or unpin (RoomPolicy#moderate?,
   # the same gate that lets them delete anyone's message) — a plain member cannot,
-  # even on their own message. In a DM there are no roles, so any participant may
-  # (ConversationPolicy#show?). Never pin a tombstone.
+  # even on their own message. In a DM any participant may, EXCEPT a blocked user
+  # can't (a pin is shared content visible to the blocker — directed contact), so
+  # gate on ConversationPolicy#post?. Never pin a tombstone.
   def pin?
     return false unless allowed_to?(:show?, record.messageable)
     return false if record.deleted?
     return allowed_to?(:moderate?, record.messageable) if record.messageable.is_a?(Room)
 
-    allowed_to?(:show?, record.messageable)
+    allowed_to?(:post?, record.messageable)
   end
 
   # Save (PRIVATE bookmark): you may save any message you can READ. Same gate as

@@ -35,12 +35,17 @@
                 <h2 class="font-display font-semibold text-[26px] tracking-tightest text-text truncate"><%= @account.account_name %></h2>
                 <p class="text-[14.5px] text-text-2 mt-0.5 capitalize"><%= @account.status %></p>
               </div>
-              <% if @can_dm %>
+              <% if @can_dm || @account != current_account %>
                 <div class="flex items-center gap-2 sm:pb-1">
-                  <%= button_to conversations_path, params: { other_account_id: @account.id },
-                        class: "flex items-center gap-2 h-10 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press" do %>
-                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-                    Message
+                  <% if @can_dm %>
+                    <%= button_to conversations_path, params: { other_account_id: @account.id },
+                          class: "flex items-center gap-2 h-10 px-4 rounded-lg bg-accent text-white text-[14px] font-semibold shadow-card t-fast hover:bg-accent-hover press" do %>
+                      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                      Message
+                    <% end %>
+                  <% end %>
+                  <% if @account != current_account %>
+                    <%= render BlockToggleComponent.new(account: @account, blocked: @blocked) %>
                   <% end %>
                 </div>
               <% end %>

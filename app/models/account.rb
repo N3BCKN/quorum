@@ -35,6 +35,14 @@ class Account < ApplicationRecord
   has_many :conversations, through: :conversation_participants
   has_many :reactions, dependent: :destroy
   has_many :mentions, dependent: :destroy
+  # One-directional blocks (lightweight list, NOT a friendship graph). `blocks_made`
+  # is this account's own list (the only list it may read/manage); `blocks_against`
+  # exists so destroying an account also clears blocks others placed on it.
+  has_many :blocks_made, class_name: "Block", foreign_key: :blocker_account_id,
+                         dependent: :destroy, inverse_of: :blocker_account
+  has_many :blocked_accounts, through: :blocks_made, source: :blocked_account
+  has_many :blocks_against, class_name: "Block", foreign_key: :blocked_account_id,
+                            dependent: :destroy, inverse_of: :blocked_account
   # Private bookmarks (this account's "Saved" view).
   has_many :saved_messages, dependent: :destroy
   # Pins this account created (attribution). Destroying the account drops the shared
@@ -74,6 +82,11 @@ class Account < ApplicationRecord
 
   def can_unlink_identity?
     login_method_count > 1
+  end
+
+  # True when THIS account has blocked `other` (directed: blocker → blocked).
+  def blocking?(other)
+    other.present? && blocks_made.exists?(blocked_account_id: other.id)
   end
 
   # Boolean read of a notification toggle, falling back to the documented default.

@@ -26,7 +26,13 @@ Rails.application.routes.draw do
     resource :password,      only: [ :show, :update ]    # set/change password
     resource :notifications, only: [ :show, :update ]    # notification toggles
     resources :identities,   only: [ :index, :destroy ]  # connected OAuth accounts
+    resources :blocked_users, only: [ :index ]           # view/unblock your block list
   end
+
+  # Blocking another account. create/destroy operate only on current_account's own
+  # list (self-only); destroy is keyed by the blocked account id (params[:id]), the
+  # same key the profile card / blocked-users list already hold.
+  resources :blocks, only: [ :create, :destroy ]
 
   # Avatar bytes are served through an authorizing controller (AccountPolicy#avatar?)
   # rather than Active Storage's bearer URLs — same pattern as message images.

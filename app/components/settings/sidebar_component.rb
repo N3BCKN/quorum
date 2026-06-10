@@ -5,7 +5,8 @@ class Settings::SidebarComponent < ApplicationComponent
     { key: :profile,       group: "Account",     label: "Profile & account",  path: :settings_profile_path },
     { key: :password,      group: "Account",     label: "Password & security", path: :settings_password_path },
     { key: :notifications, group: "Preferences", label: "Notifications",      path: :settings_notifications_path },
-    { key: :identities,    group: "Preferences", label: "Connected accounts", path: :settings_identities_path }
+    { key: :identities,    group: "Preferences", label: "Connected accounts", path: :settings_identities_path },
+    { key: :blocked_users, group: "Preferences", label: "Blocked users",      path: :settings_blocked_users_path }
   ].freeze
 
   def initialize(active:)

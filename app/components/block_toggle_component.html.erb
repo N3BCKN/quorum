@@ -1,0 +1,15 @@
+<span id="<%= frame_id %>" class="contents">
+  <% if @blocked %>
+    <%= button_to block_path(@account), method: :delete,
+          class: "inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-surface text-[13px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press cursor-pointer" do %>
+      <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+      Unblock
+    <% end %>
+  <% else %>
+    <%= button_to blocks_path, params: { blocked_account_id: @account.id },
+          class: "inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-surface text-[13px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" do %>
+      <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+      Block
+    <% end %>
+  <% end %>
+</span>

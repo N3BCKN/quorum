@@ -58,4 +58,21 @@ RSpec.describe FindOrCreateDirectConversation do
     expect(service.error).to be_present
     expect(Conversation.count).to eq(0)
   end
+
+  it "refuses to open a DM when the target has blocked the initiator (defense-in-depth)" do
+    Block.create!(blocker_account: bob, blocked_account: alice)
+    service = call(alice, bob)
+
+    expect(service.call).to be(false)
+    expect(service.error).to be_present
+    expect(Conversation.count).to eq(0)
+  end
+
+  it "still lets the blocker open a DM with the account they blocked (one-directional)" do
+    Block.create!(blocker_account: alice, blocked_account: bob)
+    service = call(alice, bob)
+
+    expect(service.call).to be(true)
+    expect(Conversation.count).to eq(1)
+  end
 end

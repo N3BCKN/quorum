@@ -16,6 +16,15 @@ class FindOrCreateDirectConversation
       return false
     end
 
+    # Defense-in-depth: the controller already gates on AccountPolicy#direct_message?,
+    # but this service is the reusable domain op — re-assert the block here so a
+    # blocked initiator can never open a DM with the blocker through any caller.
+    # Neutral error (no "you are blocked" leak): the target stays unaware.
+    if @other.blocking?(@account)
+      @error = "Invalid conversation participant."
+      return false
+    end
+
     key = Conversation.participants_key_for(@account, @other)
     @conversation = Conversation.find_by(participants_key: key) || create!(key)
     true

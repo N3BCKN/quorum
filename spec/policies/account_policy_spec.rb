@@ -73,6 +73,43 @@ RSpec.describe AccountPolicy, type: :policy do
 
       expect(policy_for(account, as: account).apply(:direct_message?)).to be(false)
     end
+
+    it "denies the blocked account starting a DM with the blocker (one-directional)" do
+      channel = Channel.create!(name: "Shared", owner: account)
+      channel.memberships.create!(account: account, display_name: "Me", role: :admin)
+      channel.memberships.create!(account: other, display_name: "Them", role: :member)
+      # `other` blocked `account` → account (the viewer) can't DM `other`.
+      Block.create!(blocker_account: other, blocked_account: account)
+
+      expect(policy_for(other, as: account).apply(:direct_message?)).to be(false)
+    end
+
+    it "still allows the blocker to DM the account they blocked (block is one-way)" do
+      channel = Channel.create!(name: "Shared", owner: account)
+      channel.memberships.create!(account: account, display_name: "Me", role: :admin)
+      channel.memberships.create!(account: other, display_name: "Them", role: :member)
+      # `account` blocked `other` → `account` can still open a DM with `other`.
+      Block.create!(blocker_account: account, blocked_account: other)
+
+      expect(policy_for(other, as: account).apply(:direct_message?)).to be(true)
+    end
+  end
+
+  describe "blocking actions" do
+    it "allows blocking/unblocking another account" do
+      expect(policy_for(other, as: account).apply(:block?)).to be(true)
+      expect(policy_for(other, as: account).apply(:unblock?)).to be(true)
+    end
+
+    it "denies blocking/unblocking yourself" do
+      expect(policy_for(account, as: account).apply(:block?)).to be(false)
+      expect(policy_for(account, as: account).apply(:unblock?)).to be(false)
+    end
+
+    it "only lets the owner view their own blocked-users list" do
+      expect(policy_for(account, as: account).apply(:view_blocked_users?)).to be(true)
+      expect(policy_for(other, as: account).apply(:view_blocked_users?)).to be(false)
+    end
   end
 
   # The profile page and its popover card both gate on #show? — viewing must not

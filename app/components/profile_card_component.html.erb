@@ -22,5 +22,11 @@
       <%= link_to "View full profile", account_path(@account, channel_id: @channel_id),
             class: "flex-1 grid place-items-center h-9 px-3 rounded-lg border border-border bg-surface text-[13px] font-semibold text-text-2 t-fast hover:border-text-2 hover:text-text press" %>
     </div>
+
+    <% if @account != helpers.current_account %>
+      <div class="mt-2">
+        <%= render BlockToggleComponent.new(account: @account, blocked: @blocked) %>
+      </div>
+    <% end %>
   </div>
 </div>

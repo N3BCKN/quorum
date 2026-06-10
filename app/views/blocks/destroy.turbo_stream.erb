@@ -1,0 +1,11 @@
+<%# One of these targets exists on the page that issued the request; Turbo skips
+    the missing one:
+    - hovercard / full profile: flip the toggle back to "Block"
+    - settings "Blocked users" list: re-render the whole list so the empty state
+      reappears once the last entry is removed. %>
+<%= turbo_stream.replace "block_toggle_#{@account.id}" do %>
+  <%= render BlockToggleComponent.new(account: @account, blocked: @blocked) %>
+<% end %>
+<%= turbo_stream.replace "blocked_users_list" do %>
+  <%= render "settings/blocked_users/list" %>
+<% end %>

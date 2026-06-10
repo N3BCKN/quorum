@@ -1,0 +1,10 @@
+<% content_for :settings_title, "Blocked users" %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <h3 class="font-display font-semibold text-[15px] text-text">Blocked users</h3>
+  <p class="text-[13.5px] text-text-2 mt-0.5 mb-5">
+    Blocked people can't start or send you direct messages, and their @-mentions won't notify you. They aren't told.
+  </p>
+
+  <%= render "settings/blocked_users/list" %>
+</section>
