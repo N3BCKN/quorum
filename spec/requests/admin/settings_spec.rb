@@ -30,6 +30,29 @@ RSpec.describe "Admin settings", type: :request do
       expect(response.body).to include("Archive channel")
     end
 
+    it "keeps description, visibility and submit INSIDE the settings form even with an avatar attached" do
+      # Regression: the "Remove photo" button_to is its own <form>; if it nests
+      # inside the settings form_with, the browser closes the outer form early and
+      # the fields below it are orphaned (Save submits nothing). With an avatar
+      # attached the Remove form renders, so this is the case that used to break.
+      blob = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new("x"), filename: "a.png", content_type: "image/png"
+      )
+      channel.avatar.attach(blob)
+
+      sign_in(owner)
+      get channel_admin_settings_path(channel)
+
+      doc = Nokogiri::HTML(response.body)
+      form = doc.at_css("form#channel-settings-form")
+      expect(form).to be_present
+      expect(form.at_css('textarea[name="channel[description]"]')).to be_present
+      expect(form.at_css('select[name="channel[visibility]"]')).to be_present
+      expect(form.at_css('input[type="submit"]')).to be_present
+      # The remove-photo form must NOT be nested inside the settings form.
+      expect(form.css("form")).to be_empty
+    end
+
     it "hides the danger zone from a non-owner admin (settings still editable)" do
       sign_in(admin)
       get channel_admin_settings_path(channel)

@@ -19,30 +19,34 @@
         </div>
       <% end %>
 
-      <%= form_with model: @channel, url: channel_admin_settings_path(@channel), method: :patch, html: { multipart: true } do |f| %>
-        <div class="flex items-center gap-5 mb-6">
-          <div class="relative w-20 h-20 shrink-0">
-            <%# Initials underneath; the photo overlays them and, on load error (missing
-                blob), reveals the initials via avatar#broken — same graceful fallback. %>
-            <div data-avatar-target="fallback" class="w-20 h-20 rounded-2xl bg-accent-tint text-accent font-display font-semibold grid place-items-center text-2xl absolute inset-0 <%= "hidden" if @channel.avatar.attached? %>"><%= initials %></div>
-            <% if @channel.avatar.attached? %>
-              <%= image_tag channel_avatar_path(@channel, variant: "thumb"), class: "w-20 h-20 rounded-2xl object-cover absolute inset-0", alt: "", data: { avatar_target: "image", action: "error->avatar#broken" } %>
-            <% else %>
-              <img data-avatar-target="image" class="hidden w-20 h-20 rounded-2xl object-cover absolute inset-0" alt="" data-action="error->avatar#broken" />
-            <% end %>
-          </div>
-          <div class="flex items-center gap-2">
-            <label class="h-9 px-3.5 grid place-items-center rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer">
-              Upload photo
-              <%= f.file_field :avatar, accept: "image/png,image/jpeg,image/gif,image/webp", class: "hidden", data: { avatar_target: "input", action: "change->avatar#preview" } %>
-            </label>
-            <% if @channel.avatar.attached? %>
-              <%= button_to "Remove photo", channel_avatar_path(@channel), method: :delete,
-                    class: "h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" %>
-            <% end %>
-          </div>
+      <%# Avatar row lives OUTSIDE the settings form: "Remove photo" is its own form
+          and must NOT nest inside form_with (a nested <form> closes the outer one,
+          orphaning the fields below it). The file input is wired to the settings
+          form via the HTML5 form= attribute, so a single "Save changes" still uploads. %>
+      <div class="flex items-center gap-5 mb-6">
+        <div class="relative w-20 h-20 shrink-0">
+          <%# Initials underneath; the photo overlays them and, on load error (missing
+              blob), reveals the initials via avatar#broken — same graceful fallback. %>
+          <div data-avatar-target="fallback" class="w-20 h-20 rounded-2xl bg-accent-tint text-accent font-display font-semibold grid place-items-center text-2xl absolute inset-0 <%= "hidden" if @channel.avatar.attached? %>"><%= initials %></div>
+          <% if @channel.avatar.attached? %>
+            <%= image_tag channel_avatar_path(@channel, variant: "thumb"), class: "w-20 h-20 rounded-2xl object-cover absolute inset-0", alt: "", data: { avatar_target: "image", action: "error->avatar#broken" } %>
+          <% else %>
+            <img data-avatar-target="image" class="hidden w-20 h-20 rounded-2xl object-cover absolute inset-0" alt="" data-action="error->avatar#broken" />
+          <% end %>
         </div>
+        <div class="flex items-center gap-2">
+          <label class="h-9 px-3.5 grid place-items-center rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer">
+            Upload photo
+            <%= file_field_tag "channel[avatar]", accept: "image/png,image/jpeg,image/gif,image/webp", form: "channel-settings-form", class: "hidden", data: { avatar_target: "input", action: "change->avatar#preview" } %>
+          </label>
+          <% if @channel.avatar.attached? %>
+            <%= button_to "Remove photo", channel_avatar_path(@channel), method: :delete,
+                  class: "h-9 px-3.5 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-dnd hover:text-dnd press cursor-pointer" %>
+          <% end %>
+        </div>
+      </div>
 
+      <%= form_with model: @channel, url: channel_admin_settings_path(@channel), method: :patch, html: { id: "channel-settings-form", multipart: true } do |f| %>
         <div class="mb-5">
           <%= f.label :description, "Description", class: "block text-[13px] font-semibold text-text mb-1.5" %>
           <%= f.text_area :description, rows: 3, maxlength: 500,

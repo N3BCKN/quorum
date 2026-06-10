@@ -1,6 +1,7 @@
 <%= link_to channel_path(@channel),
       class: "group flex items-center gap-4 p-4 rounded-2xl t-fast hover:border-accent/40 press border #{owner? ? 'bg-white/[.05] border-white/[.08] hover:bg-white/[.07]' : 'bg-white/[.03] border-white/[.06] hover:bg-white/[.06]'}" do %>
-  <span class="w-14 h-14 rounded-2xl font-display font-semibold text-xl grid place-items-center shrink-0 <%= owner? ? 'bg-accent text-white ring-2 ring-accent/30' : 'bg-ink-3 text-text-dark' %>"><%= initials_for(@channel.name) %></span>
+  <%= render AvatarComponent.new(name: @channel.name, channel: @channel,
+        classes: "w-14 h-14 rounded-2xl font-display font-semibold text-xl shrink-0 #{owner? ? 'bg-accent text-white ring-2 ring-accent/30' : 'bg-ink-3 text-text-dark'}") %>
 
   <div class="min-w-0 flex-1">
     <div class="flex items-center gap-2">
