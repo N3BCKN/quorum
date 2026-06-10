@@ -31,6 +31,21 @@
       <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] rounded-lg bg-surface border border-dnd/40 shadow-float px-4 py-2 text-[13.5px] text-dnd"><%= alert %></div>
     <% end %>
 
-    <%= yield %>
+    <div data-controller="lightbox">
+      <%= yield %>
+
+      <%# Shared in-page image lightbox (rooms + DMs). One per page; message-image
+          buttons open it via lightbox#open. Native <dialog> = Esc + focus trap. %>
+      <dialog data-lightbox-target="dialog" data-action="click->lightbox#backdrop"
+              class="m-auto bg-transparent backdrop:bg-ink/70 backdrop:backdrop-blur-sm">
+        <div class="relative">
+          <button type="button" data-action="lightbox#close" title="Close" aria-label="Close image"
+                  class="absolute -top-3 -right-3 z-10 grid place-items-center w-9 h-9 rounded-full bg-surface border border-border shadow-float text-text-2 t-fast hover:text-text press">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+          <img data-lightbox-target="image" alt="" class="block max-w-[92vw] max-h-[88vh] rounded-xl shadow-float object-contain" />
+        </div>
+      </dialog>
+    </div>
   </body>
 </html>

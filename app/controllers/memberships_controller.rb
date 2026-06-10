@@ -1,5 +1,24 @@
 class MembershipsController < ApplicationController
+  layout "plain"
+
   before_action :set_channel
+
+  # Full channel roster for the "See all members" slide-in panel (turbo-frame).
+  # Roster visibility is member-only (presence?), the same gate as PresenceChannel
+  # — NOT show?, which would leak a public channel's roster to non-members. The
+  # full active roster is loaded so the client-side name filter works; sorted in
+  # Ruby by effective presence (online → away → dnd → offline) using one batched
+  # Redis lookup. Keyset pagination is future work if channels grow large.
+  def index
+    authorize! @channel, to: :presence?
+
+    members = @channel.memberships.status_active.includes(account: :avatar_attachment).to_a
+    @online_ids = Presence.online_ids(members.map(&:account_id))
+    @members = members.sort_by do |m|
+      [ Presence.rank(user_status: m.account.status, online: @online_ids.include?(m.account_id)),
+        m.display_name.downcase ]
+    end
+  end
 
   # Join a (public) channel.
   def create

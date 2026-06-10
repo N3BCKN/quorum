@@ -1,0 +1,18 @@
+<%# Row shows the per-channel display_name (its correct job); the card it opens
+    shows the GLOBAL account_name — the two are deliberately distinct. The
+    data-filter-text feeds the client-side name filter (list-filter controller). %>
+<button type="button" data-action="click->profile-card#open"
+        data-profile-card-url-param="<%= card_account_path(@membership.account_id, channel_id: @channel.id) %>"
+        data-list-filter-target="item"
+        data-filter-text="<%= "#{@membership.display_name} #{@membership.account.account_name}".downcase %>"
+        class="w-full text-left flex items-center gap-3 p-2 rounded-lg t-fast hover:bg-bg press">
+  <div class="relative shrink-0">
+    <%= render AvatarComponent.new(name: @membership.display_name, account: @membership.account,
+          classes: "w-8 h-8 rounded-lg bg-accent-tint text-accent font-display font-semibold text-[12px]") %>
+    <%= render PresenceDotComponent.new(account: @membership.account, channel: @channel, online: @online) %>
+  </div>
+  <div class="min-w-0">
+    <div class="text-[13.5px] font-semibold text-text truncate"><%= @membership.display_name %></div>
+    <div class="text-[12px] text-text-2 truncate capitalize"><%= @membership.role %></div>
+  </div>
+</button>

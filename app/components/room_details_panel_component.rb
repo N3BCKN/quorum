@@ -16,4 +16,14 @@ class RoomDetailsPanelComponent < ApplicationComponent
   def online_ids
     @online_ids ||= Presence.online_ids(@members.map(&:account_id))
   end
+
+  # Quick-pick roster, ordered online → away → dnd → offline (then by name). A
+  # page-local sort of the few loaded members; the "See all" panel does the
+  # authoritative full-roster sort. Uses the already-batched online_ids.
+  def sorted_members
+    @sorted_members ||= @members.sort_by do |m|
+      [ Presence.rank(user_status: m.account.status, online: online_ids.include?(m.account_id)),
+        m.display_name.downcase ]
+    end
+  end
 end

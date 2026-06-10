@@ -1,0 +1,26 @@
+<%# Full-roster body for the "See all members" slide-in panel. Loaded lazily into
+    the panel's turbo-frame. Rows are presence-sorted server-side (online → away →
+    dnd → offline); the input filters them in-place by name, client-side. The
+    presence controller keeps the dots live; profile-card opens a member's card. %>
+<%= turbo_frame_tag "channel_members_panel", class: "flex-1 min-h-0 flex flex-col" do %>
+  <div data-controller="presence profile-card list-filter"
+       data-presence-channel-id-value="<%= @channel.id %>"
+       class="flex-1 min-h-0 flex flex-col">
+    <div class="p-3 border-b border-border shrink-0">
+      <div class="flex items-center gap-2.5 h-9 px-3 rounded-lg bg-bg border border-border t-fast focus-within:border-accent">
+        <svg class="w-4 h-4 text-text-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Filter members" aria-label="Filter members"
+               data-action="input->list-filter#filter"
+               class="bg-transparent text-[13px] w-full outline-none text-text placeholder:text-text-2" />
+      </div>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-light p-2 space-y-1">
+      <% @members.each do |membership| %>
+        <%= render MemberRowComponent.new(membership: membership, channel: @channel,
+              online: @online_ids.include?(membership.account_id)) %>
+      <% end %>
+      <p data-list-filter-target="empty" class="hidden px-3 py-3 text-[13px] text-text-2">No members match.</p>
+    </div>
+  </div>
+<% end %>

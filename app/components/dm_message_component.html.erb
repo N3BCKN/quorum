@@ -76,13 +76,15 @@
         <% if @message.images.attached? %>
           <div class="mt-2 flex flex-wrap gap-2">
             <% @message.images.each do |image| %>
-              <a href="<%= message_image_path(@message, image.id) %>" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden border border-border/60 t-fast hover:border-accent/40">
+              <button type="button" data-action="click->lightbox#open"
+                      data-lightbox-url-param="<%= message_image_path(@message, image.id, variant: ("display" unless Message.serve_original?(image.blob.content_type))) %>"
+                      class="block rounded-xl overflow-hidden border border-border/60 t-fast hover:border-accent/40 cursor-pointer">
                 <% if Message.serve_original?(image.blob.content_type) %>
                   <%= image_tag message_image_path(@message, image.id), class: "max-w-[240px] max-h-[240px] object-cover", alt: image.filename.to_s, loading: "lazy" %>
                 <% else %>
                   <%= image_tag message_image_path(@message, image.id, variant: "display"), class: "max-w-[240px] max-h-[240px] object-cover", alt: image.filename.to_s, loading: "lazy" %>
                 <% end %>
-              </a>
+              </button>
             <% end %>
           </div>
         <% end %>

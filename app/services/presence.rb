@@ -105,6 +105,18 @@ module Presence
     effective_status(user_status: account.status, online: online?(account.id))
   end
 
+  # Sort order for member rosters: online first, then away, dnd, offline last.
+  STATUS_ORDER = %w[online away dnd offline].freeze
+
+  # Numeric sort key for a member's EFFECTIVE status. Pair `online:` with a batched
+  # `online_ids` Set so the caller never makes a per-row Redis call:
+  #   memberships.sort_by { |m| [rank(user_status: m.account.status,
+  #                                    online: online_ids.include?(m.account_id)),
+  #                              m.display_name.downcase] }
+  def rank(user_status:, online:)
+    STATUS_ORDER.index(effective_status(user_status:, online:)) || STATUS_ORDER.size
+  end
+
   def with(&block)
     Rails.application.config.x.presence_redis.with(&block)
   end

@@ -8,7 +8,7 @@
     <%= render ChannelRailItemComponent.new(channel: channel, active: channel == @current_channel, unread: channel_unread(channel)) %>
   <% end %>
 
-  <%= link_to new_channel_path, class: "group grid place-items-center mt-1", title: "Add channel" do %>
+  <%= link_to channels_path, class: "group grid place-items-center mt-1", title: "Browse channels" do %>
     <span class="w-11 h-11 rounded-2xl bg-ink-2 text-accent grid place-items-center t-fast group-hover:bg-ink-3 group-hover:scale-105 press">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </span>

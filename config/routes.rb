@@ -54,7 +54,7 @@ Rails.application.routes.draw do
     # (ChannelPolicy#avatar?, same bearer-free pattern as account_avatars); the
     # photo is removed via #destroy (ChannelPolicy#manage?).
     resource :avatar, only: [ :show, :destroy ], controller: "channel_avatars"
-    resources :memberships, only: [ :create, :update ]
+    resources :memberships, only: [ :index, :create, :update ]
     # Invitation management panel (owner/admin issues link/email invites).
     resources :invitations, only: [ :index, :create, :destroy ]
     resources :rooms, only: [ :show, :new, :create, :edit, :update, :destroy ] do

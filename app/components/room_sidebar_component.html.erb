@@ -12,11 +12,8 @@
     </span>
   <% end %>
 
-  <%# Quick actions — placeholders for future slices (Threads, DMs, Files). %>
+  <%# Quick actions — placeholders for future slices (DMs, Files). %>
   <div class="px-3 pt-3 pb-1 space-y-0.5">
-    <a href="#" class="flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
-      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Threads
-    </a>
     <%= link_to conversations_path, class: "flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press" do %>
       <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Direct messages
     <% end %>
