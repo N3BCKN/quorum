@@ -1,5 +1,7 @@
 class ChannelsController < ApplicationController
   MEMBERS_PER_PAGE = 50
+  POPULAR_LIMIT = 8
+  SEARCH_LIMIT  = 10
 
   # The channel page renders the full app shell; the workspace picker (index) uses
   # the full-bleed "plain" layout; new/edit keep the default centered layout.
@@ -21,16 +23,61 @@ class ChannelsController < ApplicationController
   rescue_from ActiveRecord::RecordNotFound, with: :channel_not_found
   rescue_from ActionPolicy::Unauthorized,  with: :channel_unauthorized
 
-  # index authorizes via scope, not authorize! — opt out of the authorize! check
-  # but require that the scope was applied.
+  # index has no single authorization boundary to verify: "Your channels" is the
+  # account's OWN membership data, and the catalogue (popular/search) is the
+  # deliberately-public `visibility_public.active` set — NOT authorized_scope,
+  # which would fold the account's own private channels into the public results.
+  # So opt out of both the authorize! check and the scope requirement (mirrors
+  # MyChannelsController, which renders the account's own data).
   skip_verify_authorized only: :index
-  verify_authorized_scoped only: :index
+
+  # Live-as-you-type catalogue search fires one trigram query per debounced
+  # keystroke; cap it so a scripted client can't hammer the DB (mirrors
+  # SearchesController). Keyed by account — normal browsing is far below the cap.
+  rate_limit to: 60, within: 1.minute,
+             by: -> { current_account&.id },
+             with: -> { head :too_many_requests },
+             store: Rails.application.config.x.rate_limit_store,
+             only: :index
 
   def index
-    @channels = authorized_scope(Channel.all).order(:name)
-    if params[:q].present?
-      @channels = @channels.where("name ILIKE ?", "%#{Channel.sanitize_sql_like(params[:q])}%")
+    # Cap the needle: no channel name is this long, so a longer term can only be a
+    # pathological literal — bound it to avoid wasted DB work (defense in depth on
+    # top of the per-account rate limit).
+    @query = params[:q].to_s.strip.first(100)
+
+    # "Your channels": the account's OWN active memberships — public AND private —
+    # so a user can reach a private channel they belong to. Capped at 100 by
+    # EnforcesChannelLimit, so loading all and ordering in Ruby is bounded.
+    # Favorites first, then alphabetical (mirrors my_channels#show).
+    @memberships = current_account.memberships.status_active
+                                  .includes(channel: { avatar_attachment: :blob }).to_a
+    @memberships.sort_by! { |m| [ m.favorited? ? 0 : 1, m.channel.name.downcase ] }
+    joined_ids = @memberships.map(&:channel_id)
+
+    if @query.present?
+      needle = @query.downcase
+      # Owned matches (public AND private) — filtered in memory from the already-
+      # loaded, bounded membership set: no extra query, avatars already eager-loaded.
+      @your_results = @memberships.map(&:channel).select { |c| c.name.downcase.include?(needle) }
+      # The rest of the catalogue: matching PUBLIC channels the account hasn't
+      # joined (deduped against owned), served by the GIN trigram index and capped.
+      @catalog_results = Channel.visibility_public.active
+                                .where.not(id: joined_ids)
+                                .where("name ILIKE ?", "%#{Channel.sanitize_sql_like(@query)}%")
+                                .order(memberships_count: :desc, name: :asc).limit(SEARCH_LIMIT)
+    else
+      # "Popular channels": busiest public+active channels, excluding ones the
+      # account already belongs to (no duplicates with "Your channels").
+      @popular = Channel.visibility_public.active
+                        .where.not(id: joined_ids)
+                        .order(memberships_count: :desc, name: :asc).limit(POPULAR_LIMIT)
     end
+
+    # Live search swaps only the results frame — skip the page shell and the
+    # archived-channels query on those (debounced, per-keystroke) requests.
+    return render(partial: "channels/catalog_frame") if turbo_frame_request?
+
     # Archived workspaces are excluded from the active scope above; surface the
     # owner's own archived channels here so they can be found and restored.
     @archived_channels = Channel.archived.where(owner_id: current_account.id).order(:name)

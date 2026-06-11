@@ -29,25 +29,24 @@
       <p class="text-[15px] text-text-dark-2 mt-2">Open one of these workspaces to continue, or browse and search below.</p>
     </div>
 
-    <%# Search — preserves the controller's ?q= filtering. %>
-    <%= form_with url: channels_path, method: :get, class: "mt-8 rise" do |f| %>
-      <div class="flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-white/[.04] border border-white/[.07] t-fast focus-within:border-accent/50">
-        <svg class="w-[18px] h-[18px] text-text-dark-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
-        <%= f.search_field :q, value: params[:q], placeholder: "Search workspaces…",
-              class: "bg-transparent w-full text-[14px] text-text-dark placeholder:text-text-dark-2 outline-none" %>
-      </div>
-    <% end %>
-
-    <%# Workspace list %>
-    <div class="mt-4 space-y-3 rise">
-      <% if @channels.any? %>
-        <% @channels.each do |channel| %>
-          <%= render WorkspaceCardComponent.new(channel: channel, current_account: current_account) %>
-        <% end %>
-      <% else %>
-        <p class="text-center text-[14px] text-text-dark-2 py-8">No workspaces found<%= " for “#{params[:q]}”" if params[:q].present? %>.</p>
+    <%# Live substring search — debounced; navigates the catalog_results frame
+        below without a page reload. The form sits OUTSIDE the frame so the input
+        keeps focus across swaps. %>
+    <div data-controller="catalog-search">
+      <%= form_with url: channels_path, method: :get, class: "mt-8 rise",
+            data: { turbo_frame: "catalog_results", catalog_search_target: "form",
+                    action: "input->catalog-search#input" } do |f| %>
+        <div class="flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-white/[.04] border border-white/[.07] t-fast focus-within:border-accent/50">
+          <svg class="w-[18px] h-[18px] text-text-dark-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+          <%= f.search_field :q, value: params[:q], autocomplete: "off", placeholder: "Search workspaces…",
+                class: "bg-transparent w-full text-[14px] text-text-dark placeholder:text-text-dark-2 outline-none" %>
+        </div>
       <% end %>
     </div>
+
+    <%# Catalog — "Your channels" + "Popular channels" when idle; live search
+        replaces the whole region in place with matching owned + public channels. %>
+    <%= render "channels/catalog_frame" %>
 
     <%# Archived workspaces you own — hidden from the active list above, restorable. %>
     <% if @archived_channels.present? %>

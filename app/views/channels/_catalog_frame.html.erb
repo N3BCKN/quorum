@@ -1,0 +1,8 @@
+<%# The single catalog frame — rendered both on full page load and as the
+    frame-only response to live search. Reads the action's ivars and forwards them
+    as locals so the inner partial has no hidden dependencies. %>
+<%= turbo_frame_tag "catalog_results", class: "block mt-7 rise" do %>
+  <%= render "channels/catalog",
+        query: @query, memberships: @memberships, popular: @popular,
+        your_results: @your_results, catalog_results: @catalog_results %>
+<% end %>

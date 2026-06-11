@@ -1,0 +1,57 @@
+<%# Catalog frame body. When searching, results REPLACE the whole content region
+    (so the user never scrolls past a static list): owned matches — public AND
+    private — first, then the rest of the matching public catalogue. When idle, the
+    quick-access "Your channels" list followed by curated "Popular channels". %>
+<% section_heading = "text-[12px] font-semibold uppercase tracking-wider text-text-dark-2 mb-2.5" %>
+
+<% if query.present? %>
+  <% if your_results.any? %>
+    <div class="mb-6">
+      <div class="<%= section_heading %>">Your channels</div>
+      <div class="space-y-3">
+        <% your_results.each do |channel| %>
+          <%= render WorkspaceCardComponent.new(channel: channel, current_account: current_account) %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if catalog_results.any? %>
+    <div>
+      <div class="<%= section_heading %>">Public channels</div>
+      <div class="space-y-3">
+        <% catalog_results.each do |channel| %>
+          <%= render WorkspaceCardComponent.new(channel: channel, current_account: current_account) %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if your_results.none? && catalog_results.none? %>
+    <p class="text-center text-[14px] text-text-dark-2 py-8">No workspaces match “<%= query %>”.</p>
+  <% end %>
+<% else %>
+  <% if memberships.any? %>
+    <div class="mb-7">
+      <div class="<%= section_heading %>">Your channels</div>
+      <div class="space-y-3">
+        <% memberships.each do |membership| %>
+          <%= render WorkspaceCardComponent.new(channel: membership.channel, current_account: current_account) %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div>
+    <div class="<%= section_heading %>">Popular channels</div>
+    <% if popular.any? %>
+      <div class="space-y-3">
+        <% popular.each do |channel| %>
+          <%= render WorkspaceCardComponent.new(channel: channel, current_account: current_account) %>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-center text-[14px] text-text-dark-2 py-8">No public workspaces to show yet.</p>
+    <% end %>
+  </div>
+<% end %>

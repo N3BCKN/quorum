@@ -16,6 +16,8 @@
     <% end %>
   </div>
 
+  <%= render "home/quick_channels", channels: @welcome_channels, popular: @popular, unread: @unread %>
+
   <div class="rounded-2xl border border-border bg-surface shadow-card p-6 sm:p-8 mt-4">
     <h2 class="font-display font-semibold text-[15px] text-text">Connected accounts</h2>
     <p class="text-[13.5px] text-text-2 mt-1 mb-4">Sign in faster by linking a provider.</p>
