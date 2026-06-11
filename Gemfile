@@ -60,6 +60,9 @@ group :development, :test do
 
   # Test framework
   gem "rspec-rails"
+
+  # Realistic fake data for the large-volume seed generator (db/seeds/large.rb)
+  gem "ffaker"
 end
 
 group :development do
