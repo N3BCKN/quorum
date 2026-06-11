@@ -19,7 +19,7 @@ module ContextualErrors
     @error_channel = channel
 
     if current_account
-      @channels = authorized_scope(Channel.all).order(:name)
+      @channels = RailChannels.for(current_account, current: channel)
       if channel
         @error_rooms = authorized_scope(channel.rooms, scope_options: { channel: channel })
       end

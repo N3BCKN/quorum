@@ -4,6 +4,10 @@ class Channel < ApplicationRecord
   AVATAR_ALLOWED_TYPES = %w[image/png image/jpeg image/gif image/webp].freeze
   AVATAR_MAX_BYTES = 5.megabytes
 
+  # Virtual, non-persisted flag set by RailChannels.for so the rail can mark/order
+  # favorites without an extra query or a singleton hack. Per-viewer, never stored.
+  attr_accessor :rail_favorited
+
   belongs_to :owner, class_name: "Account"
   has_many :memberships, dependent: :destroy
   has_many :accounts, through: :memberships

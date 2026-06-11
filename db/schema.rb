@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_11_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_11_120002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -153,11 +153,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_11_000003) do
     t.bigint "channel_id", null: false
     t.datetime "created_at", null: false
     t.string "display_name", null: false
+    t.datetime "favorited_at"
     t.datetime "joined_at"
     t.integer "role", default: 0, null: false
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["account_id", "channel_id"], name: "index_memberships_on_account_id_and_channel_id", unique: true
+    t.index ["account_id", "favorited_at"], name: "index_memberships_on_account_id_and_favorited_at", where: "(favorited_at IS NOT NULL)"
     t.index ["account_id"], name: "index_memberships_on_account_id"
     t.index ["channel_id", "id"], name: "index_memberships_on_channel_id_and_id"
     t.index ["channel_id", "role"], name: "index_memberships_on_channel_id_and_role"

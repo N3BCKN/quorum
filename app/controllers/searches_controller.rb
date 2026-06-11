@@ -55,7 +55,7 @@ class SearchesController < ApplicationController
   # Channel rail chrome (same shape as ConversationsController#load_shell, minus the
   # DM sidebar). Read-only; touches no nav/shell file.
   def load_shell
-    @channels = authorized_scope(Channel.all).order(:name)
+    @channels = RailChannels.for(current_account)
     conversations = authorized_scope(Conversation.all).to_a
     @unread = NavUnread.build(account: current_account, channels: @channels, conversations: conversations)
   end

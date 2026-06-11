@@ -6,6 +6,10 @@ class Membership < ApplicationRecord
   enum :role, { member: 0, moderator: 1, admin: 2 }, default: :member
   enum :status, { active: 0, banned: 1 }, default: :active, prefix: true
 
+  # Per-user favorite flag (favorited_at NULL = not favorited). Per-user because a
+  # Membership is already per-(account, channel); backed by a partial index.
+  scope :favorited, -> { where.not(favorited_at: nil) }
+
   # display_name is the per-channel identity (NOT Account#account_name).
   validates :display_name, presence: true
   validates :account_id, uniqueness: { scope: :channel_id, message: "is already a member of this channel" }
@@ -22,6 +26,8 @@ class Membership < ApplicationRecord
   # their last "online" dot lingers for the channel's members until reload, because
   # the normal fan-out skips a no-longer-active membership.
   after_update_commit(if: :just_banned?) { clear_channel_presence }
+
+  def favorited? = favorited_at.present?
 
   private
 

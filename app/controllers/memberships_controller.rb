@@ -44,6 +44,22 @@ class MembershipsController < ApplicationController
     end
   end
 
+  # Leave the channel — destroy one's OWN active membership (owner can't leave;
+  # MembershipPolicy#destroy? enforces both). Drives the limit's escape hatch.
+  def destroy
+    @membership = @channel.memberships.find(params[:id])
+    authorize! @membership
+
+    @membership.destroy
+    @channels = RailChannels.for(current_account)
+    @unread = NavUnread.build(account: current_account, channels: @channels)
+
+    respond_to do |format|
+      format.turbo_stream
+      format.html { redirect_to channels_path, notice: "You left ##{@channel.name}." }
+    end
+  end
+
   private
 
   def set_channel

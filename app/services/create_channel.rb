@@ -4,7 +4,9 @@
 # The owner's Membership#display_name defaults from the creator's identity but is
 # a per-channel value, distinct from Account#account_name (the hard naming rule).
 class CreateChannel
-  attr_reader :channel
+  include EnforcesChannelLimit
+
+  attr_reader :channel, :error
 
   def initialize(account:, attributes:)
     @account = account
@@ -13,6 +15,12 @@ class CreateChannel
 
   def call
     @channel = Channel.new(@attributes)
+
+    if channel_limit_reached?(@account)
+      @error = LIMIT_MESSAGE
+      return false
+    end
+
     @channel.owner = @account
 
     Channel.transaction do
@@ -27,6 +35,7 @@ class CreateChannel
     end
     true
   rescue ActiveRecord::RecordInvalid
+    @error = @channel.errors.full_messages.to_sentence
     false
   end
 

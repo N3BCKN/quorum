@@ -1,0 +1,29 @@
+<div id="<%= row_id %>"
+     data-list-filter-target="item" data-filter-text="<%= @channel.name.downcase %>"
+     class="group flex items-center gap-3 px-2.5 py-2 rounded-xl t-fast hover:bg-bg">
+  <%# Break out of the my_channels turbo-frame: navigate the whole page to the
+      channel, not the frame (which would just reload the popup list). %>
+  <%= link_to channel_path(@channel), data: { turbo_frame: "_top" },
+        class: "flex items-center gap-3 min-w-0 flex-1" do %>
+
+    <%= render AvatarComponent.new(name: @channel.name, channel: @channel,
+          classes: "w-9 h-9 rounded-lg bg-bg text-text font-display font-semibold text-[13px] shrink-0") %>
+    <span class="min-w-0 flex-1 text-[14px] font-medium text-text truncate"><%= @channel.name %></span>
+    <%= render UnreadBadgeComponent.new(dom_id: badge_id, count: @unread[:count], mentions: @unread[:mentions]) %>
+  <% end %>
+
+  <%= render MyChannelStarComponent.new(membership: @membership) %>
+
+  <% if owner? %>
+    <span class="shrink-0 grid place-items-center w-8 h-8 rounded-lg text-text-2/40" title="You own this channel — archive it instead of leaving">
+      <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><circle cx="12" cy="12" r="9"/></svg>
+    </span>
+  <% else %>
+    <%= button_to channel_membership_path(@channel, @membership), method: :delete,
+          form_class: "shrink-0", aria: { label: "Leave channel" },
+          data: { turbo_confirm: "Leave ##{@channel.name}?" },
+          class: "grid place-items-center w-8 h-8 rounded-lg text-text-2 t-fast hover:bg-dnd/10 hover:text-dnd press cursor-pointer", title: "Leave channel" do %>
+      <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><title>Leave channel</title><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+    <% end %>
+  <% end %>
+</div>

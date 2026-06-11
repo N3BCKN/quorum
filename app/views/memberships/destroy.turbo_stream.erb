@@ -1,0 +1,7 @@
+<%# Drop the left row from the popup… %>
+<%= turbo_stream.remove dom_id(@membership) %>
+
+<%# …and re-render the rail (the left channel may have been a rail tile). %>
+<%= turbo_stream.replace "rail_channels" do %>
+  <%= render RailChannelListComponent.new(channels: @channels, current_channel: nil, unread: @unread) %>
+<% end %>

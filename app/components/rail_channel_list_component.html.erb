@@ -1,0 +1,16 @@
+<%# The scroll container: flex-1 + min-h-0 makes THIS region absorb the rail's
+    spare height and scroll on overflow, so the bottom user panel is never pushed
+    off screen (root-cause fix for the rail running past the viewport). %>
+<div id="rail_channels" class="flex-1 min-h-0 w-full overflow-y-auto scroll-dark flex flex-col items-center gap-2 py-1">
+  <% favorites.each do |channel| %>
+    <%= render ChannelRailItemComponent.new(channel: channel, active: active?(channel), unread: channel_unread(channel)) %>
+  <% end %>
+
+  <% if favorites.any? && recents.any? %>
+    <div class="w-8 h-px bg-border-dark my-1 shrink-0"></div>
+  <% end %>
+
+  <% recents.each do |channel| %>
+    <%= render ChannelRailItemComponent.new(channel: channel, active: active?(channel), unread: channel_unread(channel)) %>
+  <% end %>
+</div>

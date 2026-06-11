@@ -22,6 +22,36 @@ RSpec.describe MembershipPolicy, type: :policy do
     end
   end
 
+  describe "#favorite?" do
+    it "allows favoriting one's own active membership" do
+      expect(described_class.new(membership, account: account).apply(:favorite?)).to be(true)
+    end
+
+    it "denies favoriting another account's membership (IDOR)" do
+      expect(described_class.new(membership, account: other).apply(:favorite?)).to be(false)
+    end
+
+    it "denies a banned membership" do
+      membership.update!(status: :banned)
+      expect(described_class.new(membership, account: account).apply(:favorite?)).to be(false)
+    end
+  end
+
+  describe "#destroy? (leave channel)" do
+    it "allows a plain member to leave their own active membership" do
+      expect(described_class.new(membership, account: account).apply(:destroy?)).to be(true)
+    end
+
+    it "denies leaving another account's membership (IDOR)" do
+      expect(described_class.new(membership, account: other).apply(:destroy?)).to be(false)
+    end
+
+    it "forbids the channel owner from leaving (must archive instead)" do
+      owner_membership = channel.memberships.create!(account: owner, display_name: "Owner", role: :admin)
+      expect(described_class.new(owner_membership, account: owner).apply(:destroy?)).to be(false)
+    end
+  end
+
   # Admin actions: rank changes and ban/unban. Actors:
   #   owner  — the channel owner (also an admin membership)
   #   admin  — a non-owner channel admin

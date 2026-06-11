@@ -1,0 +1,41 @@
+<%# Trigger + dialog share one controller scope (my-channels) so the button can
+    open the dialog; list-filter scopes the live search over the frame's rows. %>
+<div class="shrink-0" data-controller="my-channels list-filter">
+  <button type="button" data-action="my-channels#open" aria-haspopup="dialog" title="All my channels"
+          class="group grid place-items-center w-10 h-10 rounded-xl text-text-dark-2 t-fast hover:text-text-dark hover:bg-ink-2 press">
+    <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+      <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+    </svg>
+  </button>
+
+  <%# Native <dialog>: top-layer (escapes the rail's stacking/transform), free
+      Escape + focus trap; we add backdrop-click close. %>
+  <dialog data-my-channels-target="dialog" data-action="click->my-channels#backdrop"
+          class="m-auto w-[440px] max-w-[92vw] max-h-[80vh] rounded-2xl bg-surface shadow-card backdrop:bg-ink/50 backdrop:backdrop-blur-sm p-0">
+    <div class="flex flex-col max-h-[80vh]">
+      <header class="shrink-0 flex items-center justify-between gap-3 px-5 h-[58px] border-b border-border">
+        <h2 class="font-display font-semibold text-[16px] text-text">My channels</h2>
+        <button type="button" data-action="my-channels#close" title="Close" aria-label="Close"
+                class="grid place-items-center w-8 h-8 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+
+      <div class="shrink-0 px-4 py-3 border-b border-border">
+        <div class="flex items-center gap-2.5 h-9 px-3 rounded-lg bg-bg text-text-2 border border-border t-fast focus-within:border-accent">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search your channels" aria-label="Search your channels"
+                 data-action="input->list-filter#filter"
+                 class="bg-transparent text-[13.5px] text-text w-full outline-none placeholder:text-text-2" />
+        </div>
+      </div>
+
+      <%= helpers.turbo_frame_tag "my_channels_frame",
+            data: { "my-channels-target": "frame", src: helpers.my_channels_path },
+            src: nil, class: "flex-1 min-h-0 overflow-y-auto scroll-light p-2" do %>
+        <div class="p-6 text-center text-[13px] text-text-2">Loading…</div>
+      <% end %>
+    </div>
+  </dialog>
+</div>

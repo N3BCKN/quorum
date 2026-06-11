@@ -1,0 +1,12 @@
+<%= turbo_frame_tag "my_channels_frame" do %>
+  <% if @memberships.empty? %>
+    <p class="px-3 py-6 text-center text-[13px] text-text-2">You haven't joined any channels yet.</p>
+  <% else %>
+    <div class="flex flex-col gap-0.5">
+      <% @memberships.each do |membership| %>
+        <%= render MyChannelRowComponent.new(membership: membership, unread: @unread.channel(membership.channel_id)) %>
+      <% end %>
+    </div>
+    <p data-list-filter-target="empty" class="hidden px-3 py-6 text-center text-[13px] text-text-2">No channels match.</p>
+  <% end %>
+<% end %>

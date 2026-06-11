@@ -50,9 +50,9 @@ class ChannelsController < ApplicationController
     # non-member (no roster, sees the join/invite state).
     @current_membership = @channel.memberships.status_active.find_by(account_id: current_account.id)
 
-    # Shell data: channels for the rail and the rooms the current account's rank
-    # can enter in this channel.
-    @channels = authorized_scope(Channel.all).order(:name)
+    # Shell data: the rail's bounded channel set (this channel always included) and
+    # the rooms the current account's rank can enter in this channel.
+    @channels = RailChannels.for(current_account, current: @channel)
     @rooms = authorized_scope(@channel.rooms, scope_options: { channel: @channel })
     # Nav unread badges: rail per-channel + room per-room + the DM-icon total
     # (conversations drive the DM badge that lives on the rail of every page).
@@ -73,6 +73,7 @@ class ChannelsController < ApplicationController
       redirect_to service.channel, notice: "Channel created."
     else
       @channel = service.channel
+      flash.now[:alert] = service.error if service.error.present?
       render :new, status: :unprocessable_entity
     end
   end

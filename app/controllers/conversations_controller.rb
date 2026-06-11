@@ -56,7 +56,7 @@ class ConversationsController < ApplicationController
   # Conversation list (shared by index + show) for the DM sidebar, plus the
   # channels rail. All scoped/eager-loaded to avoid N+1 (see last_messages_for).
   def load_shell
-    @channels = authorized_scope(Channel.all).order(:name)
+    @channels = RailChannels.for(current_account)
     @conversations = authorized_scope(Conversation.all)
                        .includes(conversation_participants: { account: { avatar_attachment: :blob } }).to_a
     @last_messages = last_messages_for(@conversations)

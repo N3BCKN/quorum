@@ -1,0 +1,17 @@
+<%# Stable wrapper id = the live-replace target; the toggle response swaps this
+    whole div for the re-rendered star (favorited <-> not). %>
+<div id="<%= star_id %>" class="shrink-0">
+  <% if favorited? %>
+    <%= button_to membership_favorite_path(@membership), method: :delete,
+          form_class: "shrink-0", aria: { label: "Unfavorite", pressed: true },
+          class: "grid place-items-center w-8 h-8 rounded-lg text-accent t-fast hover:bg-accent-tint press cursor-pointer" do %>
+      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><title>Unfavorite</title><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    <% end %>
+  <% else %>
+    <%= button_to membership_favorite_path(@membership), method: :post,
+          form_class: "shrink-0", aria: { label: "Favorite", pressed: false },
+          class: "grid place-items-center w-8 h-8 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-accent press cursor-pointer" do %>
+      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><title>Favorite</title><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    <% end %>
+  <% end %>
+</div>

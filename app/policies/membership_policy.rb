@@ -5,6 +5,19 @@ class MembershipPolicy < ApplicationPolicy
     account.present? && record.account_id == account.id && record.status_active?
   end
 
+  # Favorite/unfavorite is a per-user property of one's OWN active membership.
+  # Same rule as #update? — never another account's membership.
+  def favorite?
+    update?
+  end
+
+  # Leave the channel (destroy one's OWN active membership). The channel owner may
+  # not leave their own channel — they archive it instead (danger zone) — which
+  # also keeps the owner_id FK valid.
+  def destroy?
+    update? && record.account_id != channel.owner_id
+  end
+
   # Change another member's rank. `record.role` carries the DESIRED role, assigned
   # in-memory by the controller before authorize! (the controller validates it is a
   # real enum value first). Owner has no ceiling; a non-owner actor may only grant

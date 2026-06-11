@@ -20,8 +20,8 @@ class AccountsController < ApplicationController
     @context_membership = context_membership
     @can_dm = allowed_to?(:direct_message?, @account)
     @blocked = current_account.blocking?(@account)
-    # Rail data for the shell (same scope the other shells use).
-    @channels = authorized_scope(Channel.all).order(:name)
+    # Rail data for the shell — the bounded favorites + recents set.
+    @channels = RailChannels.for(current_account)
   end
 
   # Lightweight popover fragment fetched on click from a member row / message

@@ -4,6 +4,8 @@
 # display_name defaults from the account's identity but is a per-channel value,
 # distinct from Account#account_name (the hard naming rule). It is editable.
 class JoinChannel
+  include EnforcesChannelLimit
+
   attr_reader :membership, :error
 
   def initialize(account:, channel:, display_name: nil)
@@ -20,6 +22,11 @@ class JoinChannel
 
     if @channel.memberships.status_banned.exists?(account_id: @account.id)
       @error = "You are banned from this channel."
+      return false
+    end
+
+    if channel_limit_reached?(@account)
+      @error = LIMIT_MESSAGE
       return false
     end
 

@@ -19,7 +19,7 @@ class SavedMessagesController < ApplicationController
   # Channel rail chrome for the global page (rail only, no sidebar) — same shape as
   # SearchesController#load_shell.
   def load_shell
-    @channels = authorized_scope(Channel.all).order(:name)
+    @channels = RailChannels.for(current_account)
     conversations = authorized_scope(Conversation.all).to_a
     @unread = NavUnread.build(account: current_account, channels: @channels, conversations: conversations)
   end

@@ -1,0 +1,9 @@
+<%# Swap just the popup row's star (no re-sort — order restores on next open)… %>
+<%= turbo_stream.replace dom_id(@membership, :star) do %>
+  <%= render MyChannelStarComponent.new(membership: @membership) %>
+<% end %>
+
+<%# …and re-render the rail's channel-list region (favoriting can add/drop a tile). %>
+<%= turbo_stream.replace "rail_channels" do %>
+  <%= render RailChannelListComponent.new(channels: @channels, current_channel: nil, unread: @unread) %>
+<% end %>

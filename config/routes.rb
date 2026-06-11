@@ -63,7 +63,8 @@ Rails.application.routes.draw do
     # (ChannelPolicy#avatar?, same bearer-free pattern as account_avatars); the
     # photo is removed via #destroy (ChannelPolicy#manage?).
     resource :avatar, only: [ :show, :destroy ], controller: "channel_avatars"
-    resources :memberships, only: [ :index, :create, :update ]
+    # :destroy = leave the channel (own active membership; owner can't leave).
+    resources :memberships, only: [ :index, :create, :update, :destroy ]
     # Invitation management panel (owner/admin issues link/email invites).
     resources :invitations, only: [ :index, :create, :destroy ]
     resources :rooms, only: [ :show, :new, :create, :edit, :update, :destroy ] do
@@ -136,6 +137,18 @@ Rails.application.routes.draw do
     # PRIVATE bookmark: POST saves, DELETE unsaves (MessagePolicy#save?). No broadcast.
     resource :save, only: [ :create, :destroy ]
   end
+
+  # Favorite/unfavorite one's OWN membership (per-user star). Top-level, keyed by
+  # membership id — the rail and the My-channels popup both hold membership ids.
+  # POST favorites, DELETE unfavorites (MembershipPolicy#favorite?).
+  resources :memberships, only: [] do
+    resource :favorite, only: [ :create, :destroy ], controller: "membership_favorites"
+  end
+
+  # The current account's "All my channels" panel (turbo-frame body): the full list
+  # of the account's memberships with search + star + unread. Distinct from the
+  # public channel catalogue (channels#index). Access is the account's own data.
+  resource :my_channels, only: :show, controller: "my_channels"
 
   # The current account's PRIVATE "Saved messages" view (spans channels + DMs).
   # Top-level — access is the account's own saves filtered by Message.searchable_by,

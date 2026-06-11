@@ -13,6 +13,8 @@
 # display_name defaults from the account's identity but is a per-channel value,
 # distinct from Account#account_name (the hard naming rule).
 class AcceptInvitation
+  include EnforcesChannelLimit
+
   attr_reader :invitation, :membership, :error
 
   def initialize(token:, account:)
@@ -50,6 +52,13 @@ class AcceptInvitation
     if existing
       @membership = existing
       return true
+    end
+
+    # After the existing-member no-op, before consuming a use: a blocked join must
+    # never burn an invitation use.
+    if channel_limit_reached?(@account)
+      @error = LIMIT_MESSAGE
+      return false
     end
 
     Invitation.transaction do

@@ -98,11 +98,11 @@ class RoomsController < ApplicationController
     @room = @channel.rooms.find_by!(slug: params[:id])
   end
 
-  # Shell data: channels for the rail (ChannelPolicy scope) and the rooms the
-  # current account may enter in this channel (RoomPolicy scope). Role gating
-  # lives entirely in the policies.
+  # Shell data: the rail's bounded channel set (favorites + recents, the current
+  # channel always included) and the rooms the current account may enter in this
+  # channel (RoomPolicy scope). Role gating lives entirely in the policies.
   def load_sidebar
-    @channels = authorized_scope(Channel.all).order(:name)
+    @channels = RailChannels.for(current_account, current: @channel)
     @rooms = authorized_scope(@channel.rooms, scope_options: { channel: @channel })
     # Nav unread badges: rail per-channel + room per-room + the DM-icon total
     # (conversations drive the DM badge that lives on the rail of every page).

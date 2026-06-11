@@ -8,8 +8,6 @@ class ChannelRailComponent < ApplicationComponent
     @unread = unread || NavUnread.empty
   end
 
-  def channel_unread(channel) = @unread.channel(channel.id)
-
   def dms_unread = @unread.dms
 
   def status_color
