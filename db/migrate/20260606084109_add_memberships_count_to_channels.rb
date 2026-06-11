@@ -1,9 +1,6 @@
 class AddMembershipsCountToChannels < ActiveRecord::Migration[8.1]
   def up
     add_column :channels, :memberships_count, :integer, null: false, default: 0
-    # Composite index supports keyset pagination of a channel's member list
-    # (WHERE channel_id = ? AND id > ? ORDER BY id).
-    add_index :memberships, [ :channel_id, :id ]
 
     # Backfill the counter for any existing channels.
     execute <<~SQL.squish
@@ -14,8 +11,9 @@ class AddMembershipsCountToChannels < ActiveRecord::Migration[8.1]
     SQL
   end
 
+  # The keyset-pagination index on memberships (channel_id, id) is built
+  # CONCURRENTLY in a dedicated migration so it never locks the hot table.
   def down
-    remove_index :memberships, [ :channel_id, :id ]
     remove_column :channels, :memberships_count
   end
 end

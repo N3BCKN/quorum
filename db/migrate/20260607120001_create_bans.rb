@@ -12,6 +12,8 @@ class CreateBans < ActiveRecord::Migration[8.1]
     end
 
     add_index :bans, [ :channel_id, :account_id ]
-    add_foreign_key :bans, :accounts, column: :banned_by_id
+    # NOT VALID: skips the full-table scan under ShareRowExclusiveLock at add time;
+    # validated separately in ValidateDeferredConstraints.
+    add_foreign_key :bans, :accounts, column: :banned_by_id, validate: false
   end
 end

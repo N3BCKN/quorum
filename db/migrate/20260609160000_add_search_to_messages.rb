@@ -10,21 +10,21 @@ class AddSearchToMessages < ActiveRecord::Migration[8.1]
   # empty tsvector → never matches (voice/image-only messages don't surface).
   #
   # Note: adding a STORED generated column rewrites the table under an ACCESS
-  # EXCLUSIVE lock. Fine for the current data size; if `messages` ever grows large
-  # this should move to `disable_ddl_transaction!` + `algorithm: :concurrently`.
+  # EXCLUSIVE lock. Fine for the current data size (and instant on a fresh deploy
+  # where `messages` is empty); if `messages` ever needs such a column added on
+  # live data, switch to a plain tsvector column + trigger + batched backfill.
+  #
+  # The GIN index over body_tsv is built CONCURRENTLY in a dedicated migration
+  # (IndexMessagesBodyTsvConcurrently) so it never locks the hot table.
   def up
     execute <<~SQL.squish
       ALTER TABLE messages
       ADD COLUMN body_tsv tsvector
       GENERATED ALWAYS AS (to_tsvector('simple', coalesce(body, ''))) STORED
     SQL
-
-    add_index :messages, :body_tsv, using: :gin,
-              where: "deleted_at IS NULL", name: "index_messages_on_body_tsv"
   end
 
   def down
-    remove_index :messages, name: "index_messages_on_body_tsv"
     remove_column :messages, :body_tsv
   end
 end

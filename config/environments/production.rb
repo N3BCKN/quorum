@@ -66,12 +66,12 @@ Rails.application.configure do
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
-  # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "example.com" }
-
-  # Host for URLs rendered outside a request (e.g. Active Storage image URLs in
-  # BroadcastRoomMessageJob). Set APP_HOST to the real deployed host.
-  config.action_controller.default_url_options = { host: ENV.fetch("APP_HOST", "example.com") }
+  # Host/protocol for links generated outside a request. Set APP_HOST to the real
+  # deployed host; protocol is https since this env forces SSL. Both mailer and
+  # controller (e.g. Active Storage URLs in BroadcastRoomMessageJob) read the same
+  # source so invitation, notification and confirmation links never diverge.
+  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "example.com"), protocol: "https" }
+  config.action_controller.default_url_options = { host: ENV.fetch("APP_HOST", "example.com"), protocol: "https" }
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
   # config.action_mailer.smtp_settings = {
