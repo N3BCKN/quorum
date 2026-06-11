@@ -1,7 +1,8 @@
 <%# Neutral (incoming) variant; .dm-own is added by dm_message_controller when the
     viewer is the author, flipping alignment + bubble colour via the stylesheet. %>
 <div id="<%= row_dom_id %>"
-     data-controller="dm-message message-actions"
+     data-controller="dm-message message-actions reaction-bar"
+     data-reaction-bar-url-value="<%= message_reactions_path(@message) %>"
      data-dm-message-author-id-value="<%= @message.author_id %>"
      data-message-actions-author-id-value="<%= @message.author_id %>"
      data-message-actions-message-id-value="<%= @message.id %>"
@@ -45,6 +46,9 @@
           The real gate is the policy on PATCH/DELETE; hiding here is cosmetic. %>
       <div data-message-actions-target="toolbar"
            class="dm-toolbar absolute -top-3 right-0 z-10 hidden items-center gap-0.5 rounded-lg bg-surface border border-border shadow-card p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100 t-fast">
+        <%# Add reaction — Slack-style, first in the toolbar. Available to either
+            participant (no perm gate), so it isn't hidden like the others. %>
+        <%= render ReactionPickerComponent.new(message: @message) %>
         <%# Private bookmark — available to either participant; "saved" highlight is
             per-viewer (saved_store), never broadcast. %>
         <button type="button" data-message-actions-target="save" data-action="message-actions#toggleSave" title="Save"

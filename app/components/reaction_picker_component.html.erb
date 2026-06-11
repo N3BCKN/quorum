@@ -1,0 +1,31 @@
+<%# Add-reaction control for the message action toolbar. Self-contained emoji-picker
+    unit: the trigger toggles the curated popover; the picker buttons POST through
+    reaction-bar#toggle (the reaction-bar controller lives on the message row). %>
+<div class="relative" data-controller="emoji-picker">
+  <button type="button"
+          data-action="emoji-picker#toggle"
+          aria-label="Add reaction" title="Add reaction"
+          class="grid place-items-center w-7 h-7 rounded-md text-text-2 t-fast hover:bg-bg hover:text-text press">
+    <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+      <circle cx="12" cy="12" r="9"/><path d="M8.5 14s1.2 1.5 3.5 1.5S15.5 14 15.5 14"/>
+      <line x1="9" y1="9.5" x2="9" y2="9.5"/><line x1="15" y1="9.5" x2="15" y2="9.5"/>
+    </svg>
+  </button>
+
+  <%# Curated emoji popover (Reaction::EMOJI). Not the full searchable picker —
+      that belongs to the composer (slice R-3). Hidden until toggled. Plain buttons
+      POST through reaction-bar#toggle (fetch), so no per-emoji <form> bloat. %>
+  <div data-emoji-picker-target="panel"
+       class="hidden absolute bottom-full right-0 mb-1.5 z-30 w-[244px] p-2 rounded-xl bg-surface border border-border shadow-card">
+    <div class="grid grid-cols-8 gap-0.5">
+      <% emoji_choices.each do |emoji| %>
+        <button type="button"
+                data-action="reaction-bar#toggle emoji-picker#pick"
+                data-reaction-bar-emoji-param="<%= emoji %>"
+                class="grid place-items-center w-7 h-7 rounded-lg text-[16px] t-fast hover:bg-accent-tint">
+          <%= emoji %>
+        </button>
+      <% end %>
+    </div>
+  </div>
+</div>

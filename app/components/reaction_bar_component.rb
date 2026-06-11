@@ -31,14 +31,6 @@ class ReactionBarComponent < ApplicationComponent
     end.sort_by { |g| g[:sort_key] }
   end
 
-  def emoji_choices
-    Reaction::EMOJI
-  end
-
-  def reactions_path
-    helpers.message_reactions_path(@message)
-  end
-
   # How many reactor names to spell out in the "who reacted" tooltip before
   # collapsing the rest into "+N" — bounds tooltip/markup size on a hot message.
   TOOLTIP_NAME_LIMIT = 12

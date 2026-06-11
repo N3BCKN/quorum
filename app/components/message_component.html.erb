@@ -1,5 +1,6 @@
 <div id="<%= row_dom_id %>"
-     data-controller="message-actions"
+     data-controller="message-actions reaction-bar"
+     data-reaction-bar-url-value="<%= message_reactions_path(@message) %>"
      data-message-actions-author-id-value="<%= @message.author_id %>"
      data-message-actions-message-id-value="<%= @message.id %>"
      data-message-actions-url-value="<%= message_path %>"
@@ -22,6 +23,9 @@
         policy on PATCH/DELETE; hiding here is cosmetic. %>
     <div data-message-actions-target="toolbar"
          class="absolute -top-3 right-2 z-10 hidden items-center gap-0.5 rounded-lg bg-surface border border-border shadow-card p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100 t-fast">
+      <%# Add reaction — Slack-style, first in the toolbar. Always available to anyone
+          who can read the row (no perm gate), so it isn't hidden like the others. %>
+      <%= render ReactionPickerComponent.new(message: @message) %>
       <%# Private bookmark — available to anyone who can read the row; the "saved"
           highlight is applied per-viewer client-side (saved_store), never broadcast. %>
       <button type="button" data-message-actions-target="save" data-action="message-actions#toggleSave" title="Save"
