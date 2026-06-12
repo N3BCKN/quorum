@@ -99,17 +99,9 @@ RSpec.describe "API V1 channels", type: :request do
     end
   end
 
+  # The happy show (200 + envelope) is covered by the schema-validated contract spec,
+  # channels_doc_spec.rb. Here we keep the anti-enumeration edge it can't express.
   describe "GET /api/v1/channels/:id (show)" do
-    it "returns an accessible channel" do
-      channel = Channel.create!(name: "Public", owner: other)
-      _token, raw = issue_token
-
-      get "/api/v1/channels/#{channel.id}", headers: bearer(raw)
-
-      expect(response).to have_http_status(:ok)
-      expect(json.fetch("data")["id"]).to eq(channel.id)
-    end
-
     it "returns a neutral 404 for a private channel the account is not in" do
       channel = Channel.create!(name: "Secret", owner: other, visibility: :private)
       _token, raw = issue_token
@@ -163,16 +155,7 @@ RSpec.describe "API V1 channels", type: :request do
     end
   end
 
-  describe "scope" do
-    # The require_scope before_action is shared plumbing exercised in me_spec; here we
-    # just confirm a read-scoped token reaches the resource (read is the minimum a GET
-    # needs; write implies read).
-    it "lets a read token list channels" do
-      _token, raw = issue_token(scopes: [ "read" ])
-      get "/api/v1/channels", headers: bearer(raw)
-      expect(response).to have_http_status(:ok)
-    end
-  end
+  # (A read-scoped token reaching a GET is covered by the contract spec's 200s.)
 
   # Counts AR SELECT/INSERT/UPDATE queries (ignoring SCHEMA/TRANSACTION noise) during block.
   def count_queries

@@ -1,0 +1,678 @@
+---
+openapi: 3.0.3
+info:
+  title: Quorum API
+  version: v1
+  description: |
+    JSON API for Quorum (a team-chat application). All endpoints are under `/api/v1`
+    and require a Bearer token (`Authorization: Bearer qrm_…`). Responses are JSON.
+
+    ## Envelopes
+
+    - **Success (single):** `{ "data": { … } }`
+    - **Success (list):** `{ "data": [ … ], "next_cursor": "<opaque>"|null }`
+    - **Error:** `{ "error": { "code": "<machine_token>", "message": "<human text>", "details": [ … ]? } }`
+
+    The error `code` is stable and machine-readable; `message` is for humans and may
+    change. `details` (an array of `{ "field", "code" }`) appears only on validation
+    errors (422).
+
+    ## Authentication & scopes
+
+    Tokens carry a coarse scope: `read` (GET/HEAD) or `write` (mutations). `write`
+    implies `read`. A token lacking the required scope gets `403 forbidden`.
+
+    Inaccessible resources return a neutral `404 not_found` on reads (indistinguishable
+    from a missing resource — no enumeration oracle); denied mutations return `403`.
+
+    ## Pagination
+
+    List endpoints use **opaque keyset cursors**, never offsets. Send `limit`
+    (default 50, max 200) and the `cursor` from the previous page's `next_cursor`.
+    A `next_cursor` of `null` means the last page. Do not parse the cursor — it is opaque.
+
+    ## Rate limiting
+
+    Every authenticated response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
+    and `X-RateLimit-Reset` (Unix epoch). On `429 rate_limited` a `Retry-After`
+    (seconds) header is also set. Budgets are per token, per minute: 300 reads, 60 writes.
+
+    ## Versioning policy
+
+    The API is **path-versioned** (`/api/v1`). The contract distinguishes two kinds of
+    change:
+
+    - **Additive (NON-breaking, no version bump):** a new endpoint, a new optional
+      request parameter, or a new field in a response. **Clients MUST ignore unknown
+      fields** so additive changes don't break them.
+    - **Breaking (new version, `/api/v2`):** removing or renaming a field, changing a
+      field's type or meaning, making an optional parameter required, or changing the
+      error envelope. A breaking change is never shipped into `v1`.
+
+    ## Out of scope for v1 (deliberately deferred)
+
+    - **OAuth2 authorization-code flow** — Bearer personal-access tokens cover v1's
+      programmatic use; third-party delegated auth is a later concern.
+    - **DM / Conversation endpoints** — only Channel Rooms are exposed for now.
+    - **File / image upload** — message bodies are text-only over the API (no
+      Active Storage multipart yet).
+    - **Realtime / WebSocket** — live delivery is Action Cable, a separate transport,
+      not part of this REST contract.
+    - **Granular per-resource scopes** — coarse `read`/`write` only for v1.
+    - **`Idempotency-Key` on writes** — planned (POST message/reaction are already
+      effectively idempotent), but the header is not yet honoured.
+servers:
+- url: http://localhost:3000
+  description: Local development
+security:
+- bearer_auth: []
+components:
+  securitySchemes:
+    bearer_auth:
+      type: http
+      scheme: bearer
+      description: 'API token issued in the app. Send as `Authorization: Bearer qrm_…`.'
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: not_found
+            message:
+              type: string
+              example: Resource not found.
+            details:
+              type: array
+              description: Present only on validation errors (422).
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    example: emoji
+                  code:
+                    type: string
+                    example: not_in
+                required:
+                - field
+                - code
+          required:
+          - code
+          - message
+      required:
+      - error
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        account_name:
+          type: string
+          example: alice
+        email:
+          type: string
+          example: alice@example.com
+        status:
+          type: string
+          enum:
+          - online
+          - away
+          - dnd
+          - offline
+          example: online
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - account_name
+      - email
+      - status
+      - created_at
+      additionalProperties: false
+    Channel:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: General
+        slug:
+          type: string
+          example: general
+        visibility:
+          type: string
+          enum:
+          - public
+          - private
+          example: public
+        description:
+          type: string
+          nullable: true
+          example: Welcome to General!
+        members_count:
+          type: integer
+          example: 42
+      required:
+      - id
+      - name
+      - slug
+      - visibility
+      - description
+      - members_count
+      additionalProperties: false
+    Room:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 5
+        name:
+          type: string
+          example: announcements
+        slug:
+          type: string
+          example: announcements
+        post_policy:
+          type: string
+          enum:
+          - everyone
+          - restricted
+          - locked
+          example: everyone
+        min_role:
+          type: string
+          nullable: true
+          enum:
+          - member
+          - moderator
+          - admin
+          -
+          example:
+      required:
+      - id
+      - name
+      - slug
+      - post_policy
+      - min_role
+      additionalProperties: false
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 99
+        body:
+          type: string
+          description: Raw Markdown (never server-rendered HTML).
+          example: "**hello**"
+        author:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 2
+            account_name:
+              type: string
+              example: alice
+            display_name:
+              type: string
+              nullable: true
+              description: Per-channel Membership name; null if the author left the
+                channel.
+              example: Alice (Dev)
+          required:
+          - id
+          - account_name
+          - display_name
+          additionalProperties: false
+        created_at:
+          type: string
+          format: date-time
+        edited_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - body
+      - author
+      - created_at
+      - edited_at
+      additionalProperties: false
+    Reaction:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        emoji:
+          type: string
+          example: "\U0001F44D"
+        message_id:
+          type: integer
+          example: 99
+        account_id:
+          type: integer
+          example: 2
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - emoji
+      - message_id
+      - account_id
+      - created_at
+      additionalProperties: false
+    AccountEnvelope:
+      type: object
+      properties:
+        data:
+          "$ref": "#/components/schemas/Account"
+      required:
+      - data
+    ChannelEnvelope:
+      type: object
+      properties:
+        data:
+          "$ref": "#/components/schemas/Channel"
+      required:
+      - data
+    ChannelListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Channel"
+        next_cursor:
+          type: string
+          nullable: true
+          description: Opaque cursor for the next page, or null on the last page.
+      required:
+      - data
+      - next_cursor
+    RoomListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Room"
+        next_cursor:
+          type: string
+          nullable: true
+      required:
+      - data
+      - next_cursor
+    MessageEnvelope:
+      type: object
+      properties:
+        data:
+          "$ref": "#/components/schemas/Message"
+      required:
+      - data
+    MessageListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Message"
+        next_cursor:
+          type: string
+          nullable: true
+      required:
+      - data
+      - next_cursor
+    ReactionEnvelope:
+      type: object
+      properties:
+        data:
+          "$ref": "#/components/schemas/Reaction"
+      required:
+      - data
+    MessageInput:
+      type: object
+      properties:
+        message:
+          type: object
+          properties:
+            body:
+              type: string
+              example: hello world
+          required:
+          - body
+      required:
+      - message
+    ReactionInput:
+      type: object
+      properties:
+        emoji:
+          type: string
+          example: "\U0001F44D"
+      required:
+      - emoji
+paths:
+  "/api/v1/channels":
+    get:
+      summary: List channels
+      tags:
+      - Channels
+      description: Public channels plus private channels the token owner is a member
+        of. Keyset-paginated by id.
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+        description: Page size (clamped to 1..200, default 50).
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Opaque cursor from the previous page's next_cursor.
+      responses:
+        '200':
+          description: a page of channels
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ChannelListEnvelope"
+        '400':
+          description: malformed cursor
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/v1/channels/{id}":
+    parameters:
+    - name: id
+      in: path
+      schema:
+        type: integer
+      required: true
+    get:
+      summary: Show a channel
+      tags:
+      - Channels
+      description: A channel the token owner can see. An inaccessible private channel
+        returns a neutral 404.
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: the channel
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ChannelEnvelope"
+        '404':
+          description: not found, or private and not a member (neutral)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/v1/channels/{id}/rooms":
+    parameters:
+    - name: id
+      in: path
+      schema:
+        type: integer
+      required: true
+    get:
+      summary: List a channel's rooms
+      tags:
+      - Channels
+      description: Rooms the token owner may enter (gated by min_role). Bounded set
+        — next_cursor is always null.
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: the channel's accessible rooms
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/RoomListEnvelope"
+        '404':
+          description: private channel the token owner is not in (neutral)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/v1/me":
+    get:
+      summary: Current account
+      tags:
+      - Account
+      description: Returns the account that owns the Bearer token.
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: authenticated owner account
+          headers:
+            X-RateLimit-Limit:
+              schema:
+                type: integer
+              description: Per-minute budget for this token (300 reads / 60 writes).
+            X-RateLimit-Remaining:
+              schema:
+                type: integer
+              description: Requests left in the current window.
+            X-RateLimit-Reset:
+              schema:
+                type: integer
+              description: Unix epoch (seconds) when the window resets.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AccountEnvelope"
+        '401':
+          description: missing or invalid token (neutral envelope)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '429':
+          description: per-token rate limit exceeded
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/v1/rooms/{room_id}/messages":
+    parameters:
+    - name: room_id
+      in: path
+      schema:
+        type: integer
+      required: true
+    get:
+      summary: List a room's messages
+      tags:
+      - Messages
+      description: Newest-first keyset page over the room's (non-deleted) messages.
+        Soft-deleted messages are omitted.
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+        description: Page size (clamped to 1..200, default 50).
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Opaque cursor from the previous page's next_cursor.
+      responses:
+        '200':
+          description: a page of messages
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/MessageListEnvelope"
+        '404':
+          description: room not found or not accessible (neutral)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+    post:
+      summary: Post a message
+      tags:
+      - Messages
+      description: Creates a message as the token owner through the same pipeline
+        as the web composer. Requires the write scope.
+      security:
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: the created message
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/MessageEnvelope"
+        '403':
+          description: read-only token (missing write scope)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '422':
+          description: validation failed (e.g. blank body)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/MessageInput"
+  "/api/v1/messages/{id}":
+    parameters:
+    - name: id
+      in: path
+      schema:
+        type: integer
+      required: true
+    get:
+      summary: Show a message
+      tags:
+      - Messages
+      description: One message the token owner can access. An inaccessible, deleted,
+        or missing message is a neutral 404.
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: the message
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/MessageEnvelope"
+        '404':
+          description: not found or not accessible (neutral)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/v1/messages/{message_id}/reactions":
+    parameters:
+    - name: message_id
+      in: path
+      schema:
+        type: integer
+      required: true
+    post:
+      summary: Add a reaction
+      tags:
+      - Reactions
+      description: Adds an allowlisted emoji as the token owner. Idempotent — a repeat
+        POST is a no-op. Requires the write scope.
+      security:
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: the created (or already-present) reaction
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ReactionEnvelope"
+        '403':
+          description: read-only token (missing write scope)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '422':
+          description: emoji not allowlisted (or per-account cap exceeded)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReactionInput"
+  "/api/v1/messages/{message_id}/reactions/{emoji}":
+    parameters:
+    - name: message_id
+      in: path
+      schema:
+        type: integer
+      required: true
+    - name: emoji
+      in: path
+      schema:
+        type: string
+      description: URL-encoded emoji.
+      required: true
+    delete:
+      summary: Remove a reaction
+      tags:
+      - Reactions
+      description: Removes the token owner's reaction. Idempotent — removing an absent
+        reaction still returns 204. Requires the write scope.
+      security:
+      - bearer_auth: []
+      responses:
+        '204':
+          description: removed (or already absent)
+        '403':
+          description: read-only token (missing write scope)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"

@@ -75,21 +75,9 @@ RSpec.describe "API V1 /me", type: :request do
     end
   end
 
+  # The happy 200 (data envelope + exact field set) is covered by the schema-validated
+  # contract spec, me_doc_spec.rb. Here we keep only what that can't express.
   describe "GET /api/v1/me with a valid token" do
-    it "returns the owner account under a data wrapper" do
-      _token, raw = issue_token
-
-      get "/api/v1/me", headers: bearer(raw)
-
-      expect(response).to have_http_status(:ok)
-      data = JSON.parse(response.body).fetch("data")
-      expect(data["id"]).to eq(account.id)
-      expect(data["account_name"]).to eq("owner")
-      expect(data["email"]).to eq("owner@example.com")
-      expect(data["status"]).to eq("offline")
-      expect(data["created_at"]).to eq(account.created_at.iso8601)
-    end
-
     it "never leaks sensitive fields" do
       _token, raw = issue_token
 
@@ -114,14 +102,6 @@ RSpec.describe "API V1 /me", type: :request do
   end
 
   describe "scope enforcement" do
-    it "lets a read token read" do
-      _token, raw = issue_token(scopes: [ "read" ])
-
-      get "/api/v1/me", headers: bearer(raw)
-
-      expect(response).to have_http_status(:ok)
-    end
-
     it "forbids a write with a read-only token (403 forbidden)" do
       _token, raw = issue_token(scopes: [ "read" ])
 
@@ -149,17 +129,9 @@ RSpec.describe "API V1 /me", type: :request do
     end
   end
 
+  # The success-path X-RateLimit-* headers are declared and validated by the contract
+  # spec (me_doc_spec.rb). Here we keep the limit-boundary behaviours it can't express.
   describe "rate limiting" do
-    it "sets X-RateLimit headers on a successful response" do
-      _token, raw = issue_token
-
-      get "/api/v1/me", headers: bearer(raw)
-
-      expect(response.headers["X-RateLimit-Limit"]).to eq("300")
-      expect(response.headers["X-RateLimit-Remaining"].to_i).to be < 300
-      expect(response.headers["X-RateLimit-Reset"]).to be_present
-    end
-
     it "returns 429 with Retry-After once the per-token budget is exceeded" do
       stub_const("Api::RateLimiting::READ_LIMIT", 2)
       _token, raw = issue_token

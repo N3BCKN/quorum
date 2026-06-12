@@ -66,6 +66,10 @@ group :development, :test do
   # Test framework
   gem "rspec-rails"
 
+  # Generates the OpenAPI document from passing request specs (the doc can't drift
+  # from behaviour). Provides the `path/response/run_test!` DSL and `rake rswag:specs:swaggerize`.
+  gem "rswag-specs"
+
   # Realistic fake data for the large-volume seed generator (db/seeds/large.rb)
   gem "ffaker"
 end
@@ -81,6 +85,12 @@ end
 gem "sidekiq", "~> 8.1"
 
 gem "view_component", "~> 4.12"
+
+# OpenAPI: serve the generated spec (rswag-api) and the browsable Swagger UI
+# (rswag-ui) at /api-docs. The spec itself is GENERATED from request specs by
+# rswag-specs (dev/test) — see spec/swagger_helper.rb and spec/requests/api/v1/*_doc_spec.rb.
+gem "rswag-api"
+gem "rswag-ui"
 
 # Message formatting: server-side Markdown rendering (Redcarpet) with syntax
 # highlighting for fenced code blocks (Rouge). Output is sanitized via the

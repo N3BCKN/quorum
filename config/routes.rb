@@ -1,4 +1,18 @@
 Rails.application.routes.draw do
+  # Public API documentation: rswag-ui renders the Swagger UI and rswag-api serves
+  # the generated OpenAPI document, both under /api-docs. Intentionally unauthenticated
+  # — it exposes only the contract (field names, error codes, rate-limit headers), no
+  # secrets or data, like Stripe/GitHub/Slack public docs. The spec at
+  # swagger/v1/swagger.yaml is GENERATED from request specs (see spec/swagger_helper.rb).
+  mount Rswag::Ui::Engine => "/api-docs"
+
+  # rswag-api would otherwise serve ANY .yaml/.json/.txt under swagger/. Constrain the
+  # public mount to the published versioned spec path(s) only, so a stray draft or an
+  # internal-only spec accidentally dropped under swagger/ can never become public.
+  # (security M1)
+  constraints(->(req) { req.path.match?(%r{\A/api-docs/v\d+/swagger\.yaml\z}) }) do
+    mount Rswag::Api::Engine => "/api-docs"
+  end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
