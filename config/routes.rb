@@ -182,6 +182,18 @@ Rails.application.routes.draw do
   # (spans channels + DMs); access is enforced by Message.searchable_by, not a route.
   resource :search, only: [ :show ]
 
+  # Versioned JSON API (PATH versioning — explicit and visible in logs, like
+  # Slack/GitHub/Stripe). Bearer-token auth only; all plumbing lives in
+  # Api::V1::BaseController. The wildcard returns a JSON 404 envelope for unknown
+  # /api/v1 paths (instead of the HTML error page); format: false keeps a ".json"-style
+  # suffix from being parsed into :path.
+  namespace :api, defaults: { format: :json } do
+    namespace :v1 do
+      get "me", to: "me#show"
+      match "*path", to: "base#not_found", via: :all, format: false
+    end
+  end
+
   # Defines the root path route ("/")
   root "home#show"
 
