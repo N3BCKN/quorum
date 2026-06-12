@@ -1,0 +1,43 @@
+<% content_for :settings_title, "Two-factor auth" %>
+<% grouped_secret = @secret.scan(/.{1,4}/).join(" ") %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <h3 class="font-display font-semibold text-[15px] text-text">Set up your authenticator</h3>
+  <p class="text-[13.5px] text-text-2 mt-0.5 mb-5 max-w-prose">
+    Scan this QR code with an authenticator app (Google Authenticator, 1Password, Authy…), then enter
+    the 6-digit code it shows to confirm.
+  </p>
+
+  <div class="flex flex-col sm:flex-row gap-6">
+    <div class="shrink-0">
+      <div class="w-44 h-44 rounded-xl bg-white border border-border p-2 grid place-items-center">
+        <%= raw @qr_svg %>
+      </div>
+    </div>
+
+    <div class="min-w-0 flex-1">
+      <div class="text-[13px] font-semibold text-text mb-1.5">Can't scan? Enter this key manually</div>
+      <div class="flex items-center gap-2" data-controller="clipboard">
+        <code class="flex-1 min-w-0 break-all rounded-lg bg-bg border border-border px-3 py-2 text-[13px] font-mono text-text"><%= grouped_secret %></code>
+        <input type="hidden" value="<%= @secret %>" data-clipboard-target="source">
+        <button type="button" data-action="clipboard#copy" data-clipboard-target="button"
+                class="shrink-0 h-9 px-3 rounded-lg border border-border text-[13px] font-semibold text-text-2 t-fast hover:border-accent hover:text-accent press cursor-pointer">Copy</button>
+      </div>
+      <p class="text-[12.5px] text-text-2 mt-2">Account: <%= @account.email %> · Issuer: Quorum</p>
+    </div>
+  </div>
+
+  <%= form_with url: settings_two_factor_path, method: :post, class: "mt-6 pt-6 border-t border-border space-y-4 max-w-xs" do %>
+    <div>
+      <%= label_tag :code, "6-digit code", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+      <%= text_field_tag :code, nil, autofocus: true, autocomplete: "one-time-code", inputmode: "numeric",
+            spellcheck: "false", placeholder: "123456",
+            class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[15px] tracking-[0.25em] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+    </div>
+    <div class="flex items-center gap-3">
+      <%= submit_tag "Confirm",
+            class: "h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+      <%= link_to "Cancel", settings_two_factor_path, class: "text-[13.5px] font-semibold text-text-2 hover:text-text" %>
+    </div>
+  <% end %>
+</section>

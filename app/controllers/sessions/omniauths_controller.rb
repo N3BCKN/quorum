@@ -22,6 +22,10 @@ class Sessions::OmniauthsController < ApplicationController
     result = OmniauthAuthenticator.new(auth, current_account: current_account).call
 
     if result.ok?
+      # Intentionally NO TOTP challenge here, even for a 2FA-enabled account: opt-in
+      # 2FA guards ONLY password login. An OAuth sign-in already proves a second
+      # factor at the identity provider, and reaching this callback requires a real,
+      # un-forgeable provider handshake. Do not "fix" this to gate OAuth on TOTP.
       start_new_session_for(result.account)
       redirect_to after_authentication_url, notice: "Signed in."
     else

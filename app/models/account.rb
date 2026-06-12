@@ -1,4 +1,9 @@
 class Account < ApplicationRecord
+  # Opt-in TOTP 2FA for password login (totp_secret/totp_enabled_at/last_totp_step +
+  # recovery_codes). Encrypts the secret, defines two_factor_enabled?, the
+  # :totp_challenge signed token, and the verify helpers.
+  include TwoFactorAuthenticatable
+
   # Avatar attachment rules — mirror Message's image policy (slice 4) but with a
   # smaller cap; an avatar never needs to be as large as a posted image.
   AVATAR_ALLOWED_TYPES = %w[image/png image/jpeg image/gif image/webp].freeze

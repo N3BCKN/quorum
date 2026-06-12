@@ -4,6 +4,7 @@ class Settings::SidebarComponent < ApplicationComponent
   ITEMS = [
     { key: :profile,       group: "Account",     label: "Profile & account",  path: :settings_profile_path },
     { key: :password,      group: "Account",     label: "Password & security", path: :settings_password_path },
+    { key: :two_factor,    group: "Account",     label: "Two-factor auth",    path: :settings_two_factor_path },
     { key: :sessions,      group: "Account",     label: "Active sessions",    path: :settings_sessions_path },
     { key: :notifications, group: "Preferences", label: "Notifications",      path: :settings_notifications_path },
     { key: :appearance,    group: "Preferences", label: "Appearance & theme", path: :settings_appearance_path },

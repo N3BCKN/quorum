@@ -1,0 +1,16 @@
+<h1>A recovery code was used</h1>
+
+<p>
+  One of your two-factor recovery codes was just used to sign in to your Quorum
+  account. You have <%= pluralize(@remaining, "recovery code") %> left.
+</p>
+
+<p>
+  <strong>If this was you</strong>, no action is needed.
+</p>
+
+<p>
+  <strong>If this wasn't you</strong>, your password may be compromised. Change your
+  password right away, and regenerate your recovery codes from
+  <%= link_to "Settings → Two-factor auth", settings_two_factor_url %>.
+</p>

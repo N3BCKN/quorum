@@ -33,6 +33,12 @@ RSpec.describe ChannelWelcomeBannerComponent, type: :component do
       render_inline(described_class.new(channel: channel, membership: nil))
       expect(rendered_content).to be_blank
     end
+
+    it "does not render for a banned membership (defense-in-depth)" do
+      membership.update!(status: :banned)
+      render_inline(component)
+      expect(rendered_content).to be_blank
+    end
   end
 
   describe "guidelines (pinned) link" do

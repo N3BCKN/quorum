@@ -1,0 +1,43 @@
+<% content_for :title, "Quorum — Two-factor authentication" %>
+
+<div class="app-canvas grain relative min-h-screen text-text-dark overflow-hidden">
+  <div class="pointer-events-none absolute -top-40 -right-40 w-[520px] h-[520px] rounded-full border border-accent/10"></div>
+  <div class="pointer-events-none absolute -top-24 -right-24 w-[360px] h-[360px] rounded-full border border-accent/10"></div>
+
+  <div class="relative min-h-screen flex items-center justify-center p-6 sm:p-12">
+    <div class="w-full max-w-[400px] rise">
+      <div class="flex items-center gap-3 mb-8 justify-center">
+        <span class="w-9 h-9 rounded-xl bg-accent text-white font-display font-bold grid place-items-center">Q</span>
+        <span class="font-display font-semibold text-[20px] text-text-dark">Quorum</span>
+      </div>
+
+      <div class="rounded-3xl bg-surface text-text shadow-auth border border-white/[.06] p-8 sm:p-9">
+        <div class="w-11 h-11 rounded-xl bg-accent-tint text-accent grid place-items-center mb-5">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <h2 class="font-display font-semibold text-[22px] tracking-tightest text-text">Two-factor authentication</h2>
+        <p class="text-[14px] text-text-2 mt-1.5">Enter the 6-digit code from your authenticator app. Lost your device? Enter one of your recovery codes instead.</p>
+
+        <% if alert %>
+          <div class="mt-5 rounded-lg bg-dnd/10 border border-dnd/30 px-4 py-3 text-[13.5px] text-dnd"><%= alert %></div>
+        <% end %>
+
+        <%= form_with url: totp_challenge_path, method: :post, class: "space-y-4 mt-6" do %>
+          <div>
+            <%= label_tag :code, "Authentication code", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+            <%= text_field_tag :code, nil, autofocus: true, autocomplete: "one-time-code", inputmode: "text",
+                  spellcheck: "false", placeholder: "123456",
+                  class: "h-12 px-3.5 w-full rounded-xl bg-bg border border-border text-[16px] tracking-[0.3em] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+          </div>
+
+          <%= submit_tag "Verify",
+                class: "flex items-center justify-center gap-2 h-11 w-full rounded-xl bg-accent text-white text-[14.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+        <% end %>
+      </div>
+
+      <p class="text-center text-[14px] text-text-dark-2 mt-6">
+        <%= link_to "Back to sign in", new_session_path, class: "font-semibold text-accent hover:underline" %>
+      </p>
+    </div>
+  </div>
+</div>

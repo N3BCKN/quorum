@@ -1,0 +1,76 @@
+<% content_for :settings_title, "Two-factor auth" %>
+<% has_password = @account.password_digest.present? %>
+<% enabled = @account.two_factor_enabled? %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <h3 class="font-display font-semibold text-[15px] text-text">Two-factor authentication</h3>
+      <p class="text-[13.5px] text-text-2 mt-0.5 max-w-prose">
+        Add a one-time code from an authenticator app to your password sign-in. This protects only
+        password login — connected accounts (Google, LinkedIn) are unaffected.
+      </p>
+    </div>
+    <% if enabled %>
+      <span class="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-accent-tint text-accent text-[12px] font-semibold">
+        <span class="w-1.5 h-1.5 rounded-full bg-accent"></span> On
+      </span>
+    <% else %>
+      <span class="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-bg border border-border text-text-2 text-[12px] font-semibold">Off</span>
+    <% end %>
+  </div>
+
+  <% unless enabled %>
+    <div class="mt-5 pt-5 border-t border-border">
+      <% if has_password %>
+        <%= link_to "Enable two-factor authentication", new_settings_two_factor_path,
+              class: "inline-flex items-center h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+      <% else %>
+        <div class="rounded-lg bg-bg border border-border px-4 py-3 text-[13.5px] text-text-2">
+          You sign in with a connected account and have no password yet. Two-factor authentication
+          guards password login, so
+          <%= link_to "set a password first", settings_password_path, class: "font-semibold text-accent hover:underline" %>.
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<% if enabled %>
+  <%# Recovery codes — regenerate (re-auth) %>
+  <section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+    <h3 class="font-display font-semibold text-[15px] text-text">Recovery codes</h3>
+    <p class="text-[13.5px] text-text-2 mt-0.5 mb-4">
+      <%= pluralize(@account.unused_recovery_codes.count, "unused code") %> remaining. Each lets you sign in once
+      if you lose your authenticator. Regenerating replaces all of them.
+    </p>
+    <%= form_with url: settings_recovery_codes_path, method: :post, class: "flex flex-wrap items-end gap-3 max-w-md" do %>
+      <div class="flex-1 min-w-[200px]">
+        <%= label_tag "regen_current_password", "Current password", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= password_field_tag "account[current_password]", nil, id: "regen_current_password", autocomplete: "current-password",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      </div>
+      <%= submit_tag "Regenerate codes",
+            class: "h-11 px-4 rounded-lg border border-border text-[13.5px] font-semibold text-text-2 t-fast hover:border-accent hover:text-accent press cursor-pointer" %>
+    <% end %>
+  </section>
+
+  <%# Danger zone — disable (re-auth) %>
+  <section class="rounded-2xl bg-surface border border-dnd/30 shadow-card p-6">
+    <h3 class="font-display font-semibold text-[15px] text-text">Disable two-factor authentication</h3>
+    <p class="text-[13.5px] text-text-2 mt-0.5 mb-4">
+      Turning this off removes your authenticator secret and recovery codes. Password sign-in will no
+      longer ask for a code.
+    </p>
+    <%= form_with url: settings_two_factor_path, method: :delete, class: "flex flex-wrap items-end gap-3 max-w-md",
+          data: { turbo_confirm: "Disable two-factor authentication for your account?" } do %>
+      <div class="flex-1 min-w-[200px]">
+        <%= label_tag "disable_current_password", "Current password", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= password_field_tag "account[current_password]", nil, id: "disable_current_password", autocomplete: "current-password",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-dnd focus:bg-surface focus:shadow-[0_0_0_4px_rgba(193,74,74,0.1)]" %>
+      </div>
+      <%= submit_tag "Disable",
+            class: "h-11 px-4 rounded-lg bg-dnd text-white text-[13.5px] font-semibold shadow-card t-fast hover:opacity-90 press cursor-pointer" %>
+    <% end %>
+  </section>
+<% end %>

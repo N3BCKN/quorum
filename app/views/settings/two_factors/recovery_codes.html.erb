@@ -1,0 +1,40 @@
+<% content_for :settings_title, "Two-factor auth" %>
+<% activating = !@account.two_factor_enabled? %>
+<% codes_text = @recovery_codes.join("\n") %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <h3 class="font-display font-semibold text-[15px] text-text">Save your recovery codes</h3>
+  <p class="text-[13.5px] text-text-2 mt-0.5 mb-5 max-w-prose">
+    Store these somewhere safe. Each code works <strong>once</strong> to sign in if you lose your
+    authenticator. <strong>This is the only time they're shown</strong> — you won't be able to see them again.
+  </p>
+
+  <div data-controller="clipboard">
+    <div class="grid grid-cols-2 gap-x-8 gap-y-2 rounded-xl bg-bg border border-border px-5 py-4 font-mono text-[14px] text-text max-w-md">
+      <% @recovery_codes.each do |code| %>
+        <div class="tracking-wider"><%= code[0..4] %>-<%= code[5..9] %></div>
+      <% end %>
+    </div>
+    <textarea class="sr-only" data-clipboard-target="source" readonly><%= codes_text %></textarea>
+
+    <div class="flex items-center gap-3 mt-4">
+      <button type="button" data-action="clipboard#copy" data-clipboard-target="button"
+              class="h-9 px-3.5 rounded-lg border border-border text-[13px] font-semibold text-text-2 t-fast hover:border-accent hover:text-accent press cursor-pointer">Copy</button>
+      <%= link_to "Download .txt", "data:text/plain;charset=utf-8,#{u(codes_text)}", download: "quorum-recovery-codes.txt",
+            class: "h-9 px-3.5 inline-flex items-center rounded-lg border border-border text-[13px] font-semibold text-text-2 t-fast hover:border-accent hover:text-accent press" %>
+    </div>
+  </div>
+
+  <div class="mt-6 pt-6 border-t border-border">
+    <% if activating %>
+      <p class="text-[13.5px] text-text-2 mb-4">Two-factor authentication isn't active yet. Confirm you've saved your codes to turn it on.</p>
+      <%= form_with url: activate_settings_two_factor_path, method: :patch do %>
+        <%= submit_tag "I've saved my codes — turn on 2FA",
+              class: "h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+      <% end %>
+    <% else %>
+      <%= link_to "Done", settings_two_factor_path,
+            class: "inline-flex items-center h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+    <% end %>
+  </div>
+</section>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_12_004050) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_12_010001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -24,12 +24,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_12_004050) do
     t.string "email", null: false
     t.datetime "email_confirmed_at"
     t.string "github_url"
+    t.bigint "last_totp_step"
     t.string "linkedin_url"
     t.string "location"
     t.jsonb "notification_preferences", default: {}, null: false
     t.string "password_digest"
     t.integer "status", default: 3, null: false
     t.string "timezone"
+    t.datetime "totp_enabled_at"
+    t.string "totp_secret"
     t.datetime "updated_at", null: false
     t.string "website_url"
     t.index ["account_name"], name: "index_accounts_on_account_name", unique: true
@@ -221,6 +224,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_12_004050) do
     t.index ["message_id"], name: "index_reactions_on_message_id"
   end
 
+  create_table "recovery_codes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "code_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "used_at"
+    t.index ["account_id"], name: "index_recovery_codes_on_account_id"
+  end
+
   create_table "room_reads", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "last_read_message_id"
@@ -290,6 +302,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_12_004050) do
   add_foreign_key "pinned_messages", "messages"
   add_foreign_key "reactions", "accounts"
   add_foreign_key "reactions", "messages"
+  add_foreign_key "recovery_codes", "accounts"
   add_foreign_key "room_reads", "memberships"
   add_foreign_key "room_reads", "rooms"
   add_foreign_key "rooms", "channels"

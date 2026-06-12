@@ -19,7 +19,8 @@ class ChannelWelcomeBannerComponent < ApplicationComponent
   end
 
   def render?
-    @channel.welcome_message.present? && @membership && @membership.welcomed_at.nil?
+    @channel.welcome_message.present? &&
+      @membership&.status_active? && !@membership.welcomed?
   end
 
   private

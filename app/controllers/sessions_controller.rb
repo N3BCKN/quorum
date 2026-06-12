@@ -1,15 +1,13 @@
 class SessionsController < ApplicationController
+  include LoginThrottling
+
   allow_unauthenticated_access only: [ :new, :create ]
   skip_verify_authorized # session lifecycle, no record to authorize
   layout "plain" # full-bleed sign-in screen, no app chrome
 
-  # Per-email failure budget (the tight brute-force gate). Counts ONLY failed
-  # attempts and is GLOBAL per email — so it stops slow, IP-rotating guessing that
-  # the per-IP limit below can't (an attacker rotating IPs evades anything keyed by
-  # IP). A valid credential always bypasses it (see #create), so a flood of failed
-  # guesses can never lock the real owner out.
-  MAX_LOGIN_FAILURES = 5
-  LOGIN_FAILURE_WINDOW = 15.minutes
+  # Namespaces the per-email failure budget for the PASSWORD step (kept distinct from
+  # the TOTP step's budget — see TotpChallengesController).
+  LOGIN_FAILURE_SCOPE = "login-failures".freeze
 
   # Per-IP limit (the coarse credential-stuffing gate). A hard pre-action block is
   # safe here because it's keyed by source IP, not by a victim's email, so it can't
@@ -28,13 +26,20 @@ class SessionsController < ApplicationController
     account = Account.find_by(email: email)
 
     if account&.password_digest.present? && account.authenticate(params[:password])
-      # A valid credential ALWAYS wins — never let failed guesses on this email lock
-      # the real owner out. Reset the budget so a prior attacker's count is cleared.
-      clear_login_failures(email)
-      start_new_session_for(account)
-      redirect_to after_authentication_url
+      # A valid credential ALWAYS wins the FIRST factor — never let failed guesses on
+      # this email lock the real owner out. Clear the password budget HERE (before any
+      # 2FA branch), so a 2FA-enabled user's correct-password attempts never count
+      # against it. The TOTP step keeps its own separate budget.
+      clear_failures(LOGIN_FAILURE_SCOPE, email)
+
+      if account.two_factor_enabled?
+        begin_totp_challenge(account)
+      else
+        start_new_session_for(account)
+        redirect_to after_authentication_url
+      end
     else
-      count = register_login_failure(email) # nil if the store is unavailable (fail open)
+      count = register_failure(LOGIN_FAILURE_SCOPE, email) # nil if the store is unavailable (fail open)
       if count && count > MAX_LOGIN_FAILURES
         too_many_sign_in_attempts
       else
@@ -51,28 +56,21 @@ class SessionsController < ApplicationController
 
   private
 
+  # Correct password but 2FA is on: do NOT start a full session. Hand out a short-
+  # lived, signed pending token (no Session row, no :session_id cookie ⇒ zero app
+  # access) and send the user to the TOTP challenge. Rotate the Rails session at this
+  # anonymous→pending privilege change too (fixation defense), preserving the
+  # post-auth return target exactly like start_new_session_for does.
+  def begin_totp_challenge(account)
+    return_to = session[:return_to_after_authenticating]
+    reset_session
+    session[:return_to_after_authenticating] = return_to if return_to
+    session[:pending_2fa_token] = account.generate_token_for(:totp_challenge)
+    redirect_to new_totp_challenge_path
+  end
+
   def too_many_sign_in_attempts
     flash.now[:alert] = "Too many sign-in attempts. Please wait a few minutes and try again."
     render :new, status: :too_many_requests
-  end
-
-  # Keyed by normalized email so case/whitespace variants share one budget; blank
-  # email (never a real account) falls back to IP so it can't pool into one bucket.
-  def login_failure_key(email)
-    "login-failures:#{email.presence || request.remote_ip}"
-  end
-
-  # Fixed window: the store sets the TTL when the counter is first created and keeps
-  # it across increments. Returns the new count, or nil if the store errored.
-  def register_login_failure(email)
-    rate_limit_store.increment(login_failure_key(email), 1, expires_in: LOGIN_FAILURE_WINDOW)
-  end
-
-  def clear_login_failures(email)
-    rate_limit_store.delete(login_failure_key(email))
-  end
-
-  def rate_limit_store
-    Rails.application.config.x.rate_limit_store
   end
 end

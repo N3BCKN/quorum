@@ -18,6 +18,11 @@ Rails.application.routes.draw do
   get "/auth/:provider/callback", to: "sessions/omniauths#create"
   get "/auth/failure", to: "sessions/omniauths#failure"
 
+  # TOTP second-factor challenge for password login. Unauthenticated (the user has
+  # passed the password step but holds no session yet) — the signed pending token in
+  # the Rails session is the only authorization. Top-level like /confirm-email.
+  resource :totp_challenge, only: [ :new, :create ]
+
   # Account profile & settings (self-service). Multi-page, one route per section.
   get "/settings", to: redirect("/settings/profile")
   namespace :settings do
@@ -25,6 +30,13 @@ Rails.application.routes.draw do
     resource :avatar,        only: [ :destroy ]          # remove avatar photo
     resource :banner,        only: [ :destroy ]          # remove profile banner
     resource :password,      only: [ :show, :update ]    # set/change password
+    # Two-factor (TOTP) enrollment & management. show=status, new=begin enrollment
+    # (QR), create=confirm first code + reveal recovery codes, activate=acknowledge
+    # codes & turn on, destroy=disable (re-auth). recovery_codes#create=regenerate.
+    resource :two_factor, only: [ :show, :new, :create, :destroy ] do
+      patch :activate
+    end
+    resource :recovery_codes, only: [ :create ]
     resource :notifications, only: [ :show, :update ]    # notification toggles
     resource :appearance,    only: [ :show, :update ]    # per-device color theme (cookie-only)
     resources :identities,   only: [ :index, :destroy ]  # connected OAuth accounts

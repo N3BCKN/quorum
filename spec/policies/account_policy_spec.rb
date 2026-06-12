@@ -8,7 +8,7 @@ RSpec.describe AccountPolicy, type: :policy do
     described_class.new(record, account: as)
   end
 
-  %i[update_profile? update_password? update_notifications? manage_identities? manage_sessions?].each do |rule|
+  %i[update_profile? update_password? update_notifications? manage_identities? manage_sessions? manage_two_factor?].each do |rule|
     describe "##{rule}" do
       it "allows the owner acting on their own account" do
         expect(policy_for(account, as: account).apply(rule)).to be(true)
