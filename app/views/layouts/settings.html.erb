@@ -25,7 +25,7 @@
       <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] rounded-lg bg-surface border border-dnd/40 shadow-float px-4 py-2 text-[13.5px] text-dnd"><%= alert %></div>
     <% end %>
 
-    <% active = { "profiles" => :profile, "passwords" => :password, "two_factors" => :two_factor, "recovery_codes" => :two_factor, "sessions" => :sessions, "notifications" => :notifications, "appearances" => :appearance, "identities" => :identities, "blocked_users" => :blocked_users }[controller_name] %>
+    <% active = { "profiles" => :profile, "passwords" => :password, "two_factors" => :two_factor, "recovery_codes" => :two_factor, "sessions" => :sessions, "api_tokens" => :api_tokens, "notifications" => :notifications, "appearances" => :appearance, "identities" => :identities, "blocked_users" => :blocked_users }[controller_name] %>
 
     <div class="flex h-screen w-screen overflow-hidden" data-controller="drawer">
       <!-- mobile drawer backdrop -->

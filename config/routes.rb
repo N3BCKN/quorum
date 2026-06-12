@@ -40,6 +40,9 @@ Rails.application.routes.draw do
     resource :notifications, only: [ :show, :update ]    # notification toggles
     resource :appearance,    only: [ :show, :update ]    # per-device color theme (cookie-only)
     resources :identities,   only: [ :index, :destroy ]  # connected OAuth accounts
+    # Personal API tokens (GitHub-PAT pattern). create = mint (re-auth gated, shown
+    # once); destroy = soft-revoke (sets revoked_at, row stays with a status badge).
+    resources :api_tokens,   only: [ :index, :new, :create, :destroy ]
     resources :blocked_users, only: [ :index ]           # view/unblock your block list
     # Active sessions: list own devices, revoke one, or revoke all but the current.
     resources :sessions, only: [ :index, :destroy ] do

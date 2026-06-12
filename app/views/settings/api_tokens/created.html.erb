@@ -1,0 +1,24 @@
+<% content_for :settings_title, "API tokens" %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <h3 class="font-display font-semibold text-[15px] text-text">Your new token is ready</h3>
+  <p class="text-[13.5px] text-text-2 mt-0.5 mb-5 max-w-prose">
+    Copy <strong><%= @api_token.name %></strong> now and store it somewhere safe.
+    <strong>This is the only time it's shown</strong> — once you leave this page you won't be able to
+    see it again. If you lose it, revoke it and generate a new one.
+  </p>
+
+  <div data-controller="clipboard">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl bg-bg border border-border px-5 py-4">
+      <code class="flex-1 min-w-0 font-mono text-[13.5px] text-text break-all"><%= @raw_token %></code>
+      <button type="button" data-action="clipboard#copy" data-clipboard-target="button"
+              class="shrink-0 self-start sm:self-auto h-9 px-3.5 rounded-lg border border-border text-[13px] font-semibold text-text-2 t-fast hover:border-accent hover:text-accent press cursor-pointer">Copy</button>
+    </div>
+    <textarea class="sr-only" data-clipboard-target="source" readonly><%= @raw_token %></textarea>
+  </div>
+
+  <div class="mt-6 pt-6 border-t border-border">
+    <%= link_to "Done", settings_api_tokens_path,
+          class: "inline-flex items-center h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+  </div>
+</section>

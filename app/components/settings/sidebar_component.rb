@@ -6,6 +6,7 @@ class Settings::SidebarComponent < ApplicationComponent
     { key: :password,      group: "Account",     label: "Password & security", path: :settings_password_path },
     { key: :two_factor,    group: "Account",     label: "Two-factor auth",    path: :settings_two_factor_path },
     { key: :sessions,      group: "Account",     label: "Active sessions",    path: :settings_sessions_path },
+    { key: :api_tokens,    group: "Account",     label: "API tokens",         path: :settings_api_tokens_path },
     { key: :notifications, group: "Preferences", label: "Notifications",      path: :settings_notifications_path },
     { key: :appearance,    group: "Preferences", label: "Appearance & theme", path: :settings_appearance_path },
     { key: :identities,    group: "Preferences", label: "Connected accounts", path: :settings_identities_path },

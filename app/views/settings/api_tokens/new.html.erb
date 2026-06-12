@@ -1,0 +1,76 @@
+<% content_for :settings_title, "API tokens" %>
+<% has_password = @account.password_digest.present? %>
+<% selected_scopes = Array(@api_token.scopes) %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <div class="flex items-start justify-between gap-4 mb-5">
+    <div>
+      <h3 class="font-display font-semibold text-[15px] text-text">Generate a new API token</h3>
+      <p class="text-[13.5px] text-text-2 mt-0.5 max-w-prose">
+        Give it a name you'll recognize and the access it needs. You'll see the token once.
+      </p>
+    </div>
+    <%= link_to "Cancel", settings_api_tokens_path,
+          class: "shrink-0 text-[13.5px] font-semibold text-text-2 t-fast hover:text-text" %>
+  </div>
+
+  <% unless has_password %>
+    <div class="rounded-lg bg-bg border border-border px-4 py-3 text-[13.5px] text-text-2">
+      You sign in with a connected account and have no password yet. Creating a token requires
+      confirming your password, so
+      <%= link_to "set a password first", settings_password_path, class: "font-semibold text-accent hover:underline" %>.
+    </div>
+  <% else %>
+    <%# turbo:false — a successful create renders the show-once page with HTTP 200;
+        Turbo Drive rejects a non-redirect 200 on a form POST ("must redirect"), so
+        this is a classic full-page submit. It also keeps the one-time raw token off
+        any redirect/flash path (it never touches the session cookie). %>
+    <%= form_with model: @api_token, url: settings_api_tokens_path, scope: :api_token, method: :post, data: { turbo: false }, class: "space-y-5 max-w-md" do |f| %>
+      <div>
+        <%= f.label :name, "Token name", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= f.text_field :name, autocomplete: "off", placeholder: "e.g. CI bot, my script",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      </div>
+
+      <fieldset>
+        <legend class="block text-[13px] font-semibold text-text mb-2">Scopes</legend>
+        <div class="space-y-2">
+          <label class="flex items-start gap-3 cursor-pointer">
+            <%= check_box_tag "api_token[scopes][]", "read", selected_scopes.include?("read"),
+                  class: "mt-0.5 w-4 h-4 rounded border-border text-accent focus:ring-accent" %>
+            <span>
+              <span class="block text-[13.5px] font-medium text-text">read</span>
+              <span class="block text-[12.5px] text-text-2">View channels, rooms, and messages you can access.</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-3 cursor-pointer">
+            <%= check_box_tag "api_token[scopes][]", "write", selected_scopes.include?("write"),
+                  class: "mt-0.5 w-4 h-4 rounded border-border text-accent focus:ring-accent" %>
+            <span>
+              <span class="block text-[13.5px] font-medium text-text">write</span>
+              <span class="block text-[12.5px] text-text-2">Send messages and make changes on your behalf.</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div>
+        <%= label_tag "api_token_expires_in", "Expiration", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= select_tag "api_token[expires_in]",
+              options_for_select([ [ "30 days", "30" ], [ "60 days", "60" ], [ "90 days (recommended)", "90" ], [ "No expiration", "never" ] ], "90"),
+              id: "api_token_expires_in",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+      </div>
+
+      <div class="pt-5 border-t border-border">
+        <%= label_tag "api_token_current_password", "Confirm your password", class: "block text-[13px] font-semibold text-text mb-1.5" %>
+        <%= password_field_tag "api_token[current_password]", nil, id: "api_token_current_password", autocomplete: "current-password",
+              class: "h-11 px-3.5 w-full rounded-xl bg-bg border border-border text-[14px] text-text outline-none t-fast focus:border-accent focus:bg-surface focus:shadow-[0_0_0_4px_rgba(46,139,111,0.1)]" %>
+        <p class="text-[12.5px] text-text-2 mt-1.5">Required to create a token.</p>
+      </div>
+
+      <%= f.submit "Generate token",
+            class: "h-11 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+    <% end %>
+  <% end %>
+</section>

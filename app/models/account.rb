@@ -64,6 +64,9 @@ class Account < ApplicationRecord
 
   has_many :identities, dependent: :destroy
   has_many :sessions, dependent: :destroy
+  # Personal API tokens (GitHub-PAT pattern). Each acts with THIS account's
+  # permissions; the DB holds only a digest + prefix, never the raw token.
+  has_many :api_tokens, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :channels, through: :memberships
   has_many :owned_channels, class_name: "Channel", foreign_key: :owner_id, dependent: :destroy, inverse_of: :owner

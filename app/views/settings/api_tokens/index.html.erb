@@ -1,0 +1,27 @@
+<% content_for :settings_title, "API tokens" %>
+
+<section class="rounded-2xl bg-surface border border-border shadow-card p-6">
+  <div class="flex items-start justify-between gap-4 mb-5">
+    <div class="min-w-0">
+      <h3 class="font-display font-semibold text-[15px] text-text">API tokens</h3>
+      <p class="text-[13.5px] text-text-2 mt-0.5 max-w-prose">
+        Personal tokens authenticate API requests as you, with your permissions. Treat them like
+        passwords — a token is shown only once when created.
+      </p>
+    </div>
+    <%= link_to "Generate new token", new_settings_api_token_path,
+          class: "shrink-0 whitespace-nowrap inline-flex items-center h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+  </div>
+
+  <% if @api_tokens.any? %>
+    <div class="divide-y divide-border">
+      <% @api_tokens.each do |token| %>
+        <%= render Settings::ApiTokenRowComponent.new(token: token) %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="rounded-xl bg-bg border border-border px-5 py-8 text-center">
+      <p class="text-[13.5px] text-text-2">You don't have any API tokens yet.</p>
+    </div>
+  <% end %>
+</section>

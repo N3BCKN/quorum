@@ -6,6 +6,7 @@ class AccountPolicy < ApplicationPolicy
   def manage_identities? = own_record?
   def manage_sessions? = own_record?
   def manage_two_factor? = own_record?
+  def manage_api_tokens? = own_record?
 
   # Blocking acts on the viewer's OWN list (the controller only ever touches
   # current_account.blocks_made — self-only is structural). You may block/unblock
