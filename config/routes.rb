@@ -74,6 +74,9 @@ Rails.application.routes.draw do
       resources :mentionables, only: [ :index ]
       # Shared "Pinned messages" panel for this room (turbo-frame, RoomPolicy#show?).
       resource :pinned, only: :show, controller: "room_pinned_messages"
+      # "Files & resources" — a read-only library of this room's message attachments
+      # (a projection of the messages table, same access gate as RoomPolicy#show?).
+      resource :files, only: :show, controller: "room_files"
     end
 
     # Channel administration (owner/admin only — gated by ChannelPolicy#manage?).

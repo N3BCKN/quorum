@@ -1,0 +1,15 @@
+<%# Keyset-pagination sentinel for the files grid. Replaced (with a fresh cursor or
+    emptied) by the show turbo_stream after each load-more. Mirrors messages/_cursor.
+    Locals: channel, room, has_more, before_time, before_id, filter. %>
+<div id="room_files_cursor">
+  <% if has_more %>
+    <div data-room-files-target="sentinel"
+         data-url="<%= channel_room_files_path(channel, room) %>"
+         data-before-time="<%= before_time.iso8601(6) %>"
+         data-before-id="<%= before_id %>"
+         data-type="<%= filter unless filter == "all" %>"
+         class="py-5 text-center text-[12px] text-text-2">
+      <span class="opacity-60">Loading more…</span>
+    </div>
+  <% end %>
+</div>

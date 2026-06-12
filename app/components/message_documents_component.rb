@@ -20,21 +20,9 @@ class MessageDocumentsComponent < ApplicationComponent
     helpers.number_to_human_size(doc.blob.byte_size)
   end
 
-  def kind(doc)
-    Message.document_kind(doc.blob.content_type)
-  end
-
   # Short uppercase type tag for the file-card icon (PDF / DOCX-style). Keeps the
-  # icon legible without an icon library.
+  # icon legible without an icon library. Shared with the Files & resources tiles.
   def badge(doc)
-    case kind(doc)
-    when :pdf then "PDF"
-    when :word then "DOC"
-    when :excel then "XLS"
-    when :powerpoint then "PPT"
-    when :csv then "CSV"
-    when :text then "TXT"
-    else "FILE"
-    end
+    Message.document_badge(doc.blob.content_type)
   end
 end

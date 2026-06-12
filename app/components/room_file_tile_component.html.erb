@@ -1,0 +1,58 @@
+<div class="group relative flex flex-col rounded-xl border border-border bg-surface shadow-card overflow-hidden t-fast hover:border-accent/40">
+  <%# Visual area — image thumbnail or file-type icon. Holds a full-area jump link
+      and a corner action that sits on top of it (siblings, never nested anchors). %>
+  <div class="relative w-full aspect-square bg-bg">
+    <% if image? %>
+      <%= image_tag image_src, alt: filename, loading: "lazy",
+            class: "absolute inset-0 w-full h-full object-cover" %>
+    <% elsif document? %>
+      <span class="absolute inset-0 grid place-items-center text-text-2 group-hover:text-accent t-fast">
+        <span class="relative grid place-items-center">
+          <svg class="w-14 h-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke-linejoin="round"/>
+            <path d="M14 2v6h6" stroke-linejoin="round"/>
+          </svg>
+          <span class="absolute bottom-3 text-[10px] font-semibold leading-none tracking-tight"><%= badge %></span>
+        </span>
+      </span>
+    <% else %>
+      <span class="absolute inset-0 grid place-items-center text-text-2 group-hover:text-accent t-fast">
+        <svg class="w-14 h-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 18.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 00-7 0v9a3.5 3.5 0 003.5 3.5z"/>
+          <path d="M19 11a7 7 0 01-14 0M12 22v-3.5"/>
+        </svg>
+      </span>
+    <% end %>
+
+    <%# Primary action: jump to the source message in the chat. Breaks out of the
+        files turbo-frame (_top) for a full-page visit — the room page has no such
+        frame, so a frame-scoped navigation would be silently dropped. %>
+    <%= link_to jump_path, title: "Go to message", data: { turbo_frame: "_top" },
+          class: "absolute inset-0 z-10 t-fast hover:bg-ink/5 focus:bg-ink/5 focus:outline-none" do %>
+      <span class="sr-only">Go to message</span>
+    <% end %>
+
+    <%# Corner action (on top of the jump link): lightbox for images, download for files. %>
+    <% if image? %>
+      <button type="button" data-action="click->lightbox#open"
+              data-lightbox-url-param="<%= image_src %>" title="Open image" aria-label="Open image"
+              class="absolute top-1.5 right-1.5 z-20 grid place-items-center w-8 h-8 rounded-lg bg-surface/90 backdrop-blur border border-border shadow-card text-text-2 t-fast hover:text-accent press">
+        <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+    <% else %>
+      <%= link_to (document? ? document_download_path : voice_note_download_path),
+            download: filename, title: "Download", "aria-label": "Download",
+            class: "absolute top-1.5 right-1.5 z-20 grid place-items-center w-8 h-8 rounded-lg bg-surface/90 backdrop-blur border border-border shadow-card text-text-2 t-fast hover:text-accent press" do %>
+        <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%# Footer: filename + author · date (+ size for non-images). %>
+  <div class="p-2.5 border-t border-border">
+    <p class="truncate text-[13px] font-medium text-text" title="<%= filename %>"><%= filename %></p>
+    <p class="mt-0.5 truncate text-[12px] text-text-2">
+      <%= author_name %> · <%= posted_at %><% unless image? %> · <%= human_size %><% end %>
+    </p>
+  </div>
+</div>

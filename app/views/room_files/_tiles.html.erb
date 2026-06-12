@@ -1,0 +1,23 @@
+<%# Renders one tile per attachment of each message, in the active families. A
+    message can contribute several tiles (e.g. multiple images). Shared by the full
+    page and the load-more turbo_stream so the markup lives in one place.
+    Locals: messages, families, author_names, channel, room. %>
+<% messages.each do |message| %>
+  <% name = author_names[message.author_id] || message.author.account_name %>
+  <% if families.include?("images") %>
+    <% message.images.each do |image| %>
+      <%= render RoomFileTileComponent.new(message: message, attachment: image, kind: :image,
+            channel: channel, room: room, author_name: name) %>
+    <% end %>
+  <% end %>
+  <% if families.include?("documents") %>
+    <% message.documents.each do |doc| %>
+      <%= render RoomFileTileComponent.new(message: message, attachment: doc, kind: :document,
+            channel: channel, room: room, author_name: name) %>
+    <% end %>
+  <% end %>
+  <% if families.include?("voice_note") && message.voice_note.attached? %>
+    <%= render RoomFileTileComponent.new(message: message, attachment: message.voice_note, kind: :audio,
+          channel: channel, room: room, author_name: name) %>
+  <% end %>
+<% end %>

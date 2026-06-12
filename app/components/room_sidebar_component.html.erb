@@ -12,14 +12,25 @@
     </span>
   <% end %>
 
-  <%# Quick actions — placeholders for future slices (DMs, Files). %>
+  <%# Quick actions — Direct messages + the open room's Files & resources library. %>
   <div class="px-3 pt-3 pb-1 space-y-0.5">
     <%= link_to conversations_path, class: "flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press" do %>
       <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Direct messages
     <% end %>
-    <a href="#" class="flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2 text-[14px] t-fast hover:bg-ink-3 hover:text-text-dark press">
-      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>Files &amp; resources
-    </a>
+    <%# Per-room library — only meaningful when a room is open. Active state when the
+        Files page itself is showing (gated by RoomPolicy#show? at the controller). %>
+    <% if @current_room %>
+      <% files_active = helpers.controller_name == "room_files" %>
+      <%= link_to channel_room_files_path(@channel, @current_room),
+            class: "flex items-center gap-3 px-2.5 h-9 rounded-lg text-[14px] t-fast press #{files_active ? "bg-ink-3 text-text-dark" : "text-text-dark-2 hover:bg-ink-3 hover:text-text-dark"}",
+            "aria-current": (files_active ? "page" : nil) do %>
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>Files &amp; resources
+      <% end %>
+    <% else %>
+      <span class="flex items-center gap-3 px-2.5 h-9 rounded-lg text-text-dark-2/50 text-[14px] cursor-default" title="Open a room to see its files">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>Files &amp; resources
+      </span>
+    <% end %>
   </div>
 
   <%# Channel management — owner/admin only, gated by ChannelPolicy#manage?.

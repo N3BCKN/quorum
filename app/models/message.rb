@@ -68,6 +68,21 @@ class Message < ApplicationRecord
     end
   end
 
+  # Short uppercase type tag for the file-card icon (PDF / DOC / XLS …). Derived from
+  # #document_kind so the mapping lives in one place — shared by the message document
+  # cards and the Files & resources library tiles (keeps it out of the templates).
+  def self.document_badge(content_type)
+    case document_kind(content_type)
+    when :pdf then "PDF"
+    when :word then "DOC"
+    when :excel then "XLS"
+    when :powerpoint then "PPT"
+    when :csv then "CSV"
+    when :text then "TXT"
+    else "FILE"
+    end
+  end
+
   # Polymorphic: Room now, Conversation (DM) later with no migration.
   belongs_to :messageable, polymorphic: true
   belongs_to :author, class_name: "Account"

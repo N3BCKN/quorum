@@ -1,0 +1,56 @@
+<% content_for :title, "Quorum — ##{@room.name} files" %>
+
+<%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account, current_room: @room, unread: @unread) do %>
+  <main class="flex-1 min-w-0 flex flex-col bg-bg">
+    <%= render ShellTopbarComponent.new(title: "Files & resources", glyph: "") do |topbar| %>
+      <span class="hidden sm:flex items-center gap-1 text-[12px] text-text-2 px-2 py-0.5 rounded-full bg-bg border border-border">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+        #<%= @room.name %>
+      </span>
+
+      <% topbar.with_actions do %>
+        <%= link_to channel_room_path(@channel, @room), class: "flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium text-text-2 t-fast hover:bg-bg hover:text-text press", title: "Back to ##{@room.name}" do %>
+          <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          <span class="hidden sm:inline">Back to room</span>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-light" data-controller="room-files">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5">
+        <%= turbo_frame_tag "room_files" do %>
+          <%# Type filter — segmented control (All / Images / Documents / Audio). Links
+              inside the frame, so switching swaps the grid without leaving the page. %>
+          <% tabs = [["all", "All"], ["images", "Images"], ["documents", "Documents"], ["audio", "Audio"]] %>
+          <div class="flex items-center gap-1 mb-4 p-0.5 rounded-lg bg-bg border border-border w-fit" role="tablist" aria-label="Filter files by type">
+            <% tabs.each do |key, label| %>
+              <% active = @page.filter == key %>
+              <%= link_to label, channel_room_files_path(@channel, @room, (key == "all" ? {} : { type: key })),
+                    role: "tab", "aria-selected": active.to_s,
+                    class: "grid place-items-center h-7 px-3 rounded-md text-[12.5px] font-medium t-fast #{active ? "bg-surface text-text shadow-card" : "text-text-2 hover:text-text"}" %>
+            <% end %>
+          </div>
+
+          <% if @page.messages.any? %>
+            <div id="room_files_grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              <%= render "room_files/tiles", messages: @page.messages, families: @page.families,
+                    author_names: @page.author_names, channel: @channel, room: @room %>
+            </div>
+            <%= render "room_files/sentinel", channel: @channel, room: @room, has_more: @page.has_more,
+                  before_time: @page.before_time, before_id: @page.before_id, filter: @page.filter %>
+          <% else %>
+            <div class="grid place-items-center text-center py-20 px-4">
+              <span class="grid place-items-center w-12 h-12 rounded-xl bg-bg border border-border text-text-2 mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+              </span>
+              <p class="text-[14px] font-medium text-text">No files yet</p>
+              <p class="mt-1 text-[13px] text-text-2 max-w-xs">
+                <%= @page.filter == "all" ? "Files shared in ##{@room.name} will appear here." : "No #{@page.filter} shared in this room yet." %>
+              </p>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </main>
+<% end %>

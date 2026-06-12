@@ -1,0 +1,12 @@
+<%# Load-more: append the next (older) keyset page of tiles to the grid, then refresh
+    the cursor sentinel. Driven by room_files_controller.js when the sentinel scrolls
+    into view. Mirrors messages/index.turbo_stream. %>
+<%= turbo_stream.append "room_files_grid" do %>
+  <%= render "room_files/tiles", messages: @page.messages, families: @page.families,
+        author_names: @page.author_names, channel: @channel, room: @room %>
+<% end %>
+
+<%= turbo_stream.replace "room_files_cursor" do %>
+  <%= render "room_files/sentinel", channel: @channel, room: @room, has_more: @page.has_more,
+        before_time: @page.before_time, before_id: @page.before_id, filter: @page.filter %>
+<% end %>
