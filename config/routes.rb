@@ -190,6 +190,17 @@ Rails.application.routes.draw do
   namespace :api, defaults: { format: :json } do
     namespace :v1 do
       get "me", to: "me#show"
+
+      # Read resources. Addressed by numeric id (matches the serializer `id`, not the
+      # web app's slugs). Access is enforced by the existing policies in each action.
+      resources :channels, only: %i[index show] do
+        member { get :rooms }
+      end
+      resources :rooms, only: [] do
+        resources :messages, only: %i[index]
+      end
+      resources :messages, only: %i[show]
+
       match "*path", to: "base#not_found", via: :all, format: false
     end
   end

@@ -11,6 +11,7 @@ module Api
       include Api::Authentication
       include Api::RateLimiting
       include Api::ScopeAuthorization
+      include Api::CursorPagination
 
       # Reuse the EXISTING policies unchanged: they authorize against :account, which we
       # source from the token owner via #current_account below — no session involved.
