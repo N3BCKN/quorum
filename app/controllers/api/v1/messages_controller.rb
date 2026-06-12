@@ -50,7 +50,38 @@ module Api
         render json: { data: MessageSerializer.new(message, display_name: display_name_for(message)).as_json }
       end
 
+      # POST /api/v1/rooms/:room_id/messages — post a message AS the token owner, through
+      # the SAME CreateRoomMessage pipeline as the composer (mentions, broadcast, unread
+      # fan-out, offline notify). Requires the "write" scope (any non-GET is a write —
+      # require_scope rejects a read-only token with 403 before this runs) and the same
+      # MessagePolicy#create? gate as the UI (restricted/locked room, archived channel,
+      # non-member, rank-below-min_role → 403). @everyone stays gated by mention_everyone?.
+      #
+      # === EXTENSION POINT (v1.1): Idempotency-Key ===============================
+      # A future slice reads request.headers["Idempotency-Key"], looks it up in a
+      # Redis store keyed by (token, key), and on a hit returns the original message
+      # instead of creating a duplicate (bots retry after a network timeout). Not built
+      # now — a correct version needs a race-safe store, which shouldn't gate this slice.
+      # ===========================================================================
+      def create
+        room = Room.find(params[:room_id])
+        message = room.messages.new(body: message_params[:body], author: current_account)
+        authorize! message, to: :create?
+
+        unless CreateRoomMessage.call(message: message, can_everyone: allowed_to?(:mention_everyone?, room))
+          raise ActiveRecord::RecordInvalid, message # → existing 422 envelope (field, code)
+        end
+
+        render json: { data: MessageSerializer.new(message, display_name: display_name_for(message)).as_json },
+               status: :created
+      end
+
       private
+
+      # Body only — the API does not accept uploads (images/voice/documents) in this slice.
+      def message_params
+        params.require(:message).permit(:body)
+      end
 
       # ONE membership query for the whole page: { account_id => per-channel display_name }.
       # Mirrors RoomMessagePage#author_names. An author who has left the channel is absent

@@ -191,15 +191,21 @@ Rails.application.routes.draw do
     namespace :v1 do
       get "me", to: "me#show"
 
-      # Read resources. Addressed by numeric id (matches the serializer `id`, not the
-      # web app's slugs). Access is enforced by the existing policies in each action.
+      # Resources addressed by numeric id (matches the serializer `id`, not the web app's
+      # slugs). Access is enforced by the existing policies in each action; writes
+      # additionally require the "write" token scope (BaseController#require_scope).
       resources :channels, only: %i[index show] do
         member { get :rooms }
       end
       resources :rooms, only: [] do
-        resources :messages, only: %i[index]
+        resources :messages, only: %i[index create]
       end
-      resources :messages, only: %i[show]
+      resources :messages, only: %i[show] do
+        # POST adds an emoji, DELETE /:emoji removes it (explicit verbs, not a toggle —
+        # see Api::V1::ReactionsController). The emoji is URL-encoded by the client and
+        # contains no "/" or ".", so the default route segment parses it safely.
+        resources :reactions, only: %i[create destroy], param: :emoji
+      end
 
       match "*path", to: "base#not_found", via: :all, format: false
     end

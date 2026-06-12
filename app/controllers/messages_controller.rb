@@ -24,32 +24,12 @@ class MessagesController < ApplicationController
 
   def create
     @message = @room.messages.new(message_params.merge(author: current_account))
-    # Persist :pending so the row broadcasts with a "processing" player until the
-    # transcode finishes (mirrors lazy image variants).
-    @message.voice_note_status = :pending if @message.voice_note.attached?
     authorize! @message, to: :create?
 
-    if @message.save
-      # Resolve the COLLECTIVE scope (@everyone / @here) first — authorization comes
-      # from RoomPolicy via allowed_to? (never an inline rank check); a member's
-      # @everyone is silently downgraded. The scope drives the @-badge fan-out below.
-      ResolveMentionScope.call(@message, can_everyone: allowed_to?(:mention_everyone?, @room))
-      # Persist individual @-mentions before fan-out/broadcast so both read the durable
-      # rows: the broadcast highlights them and FanOutUnreadJob flags the mention badge.
-      ResolveMentions.call(@message)
-      # Variants off the request path — never inline (scalability/CLAUDE.md).
-      ProcessMessageImagesJob.perform_later(@message.id) if @message.images.attached?
-      # Voice-note transcode is heavy → `default` queue, NOT `realtime`: it must not
-      # block delivery. The message is already broadcast with a "processing" player.
-      TranscodeVoiceNoteJob.perform_later(@message.id) if @message.voice_note.attached?
-      # Live delivery: the message is appended for every subscriber (sender
-      # included) via the broadcast, so the POST response only resets the composer.
-      BroadcastRoomMessageJob.perform_later(@message.id)
-      # Increment unread counters at recipients (never the author) + push badges.
-      FanOutUnreadJob.perform_later(@message.id)
-      # Email the OFFLINE mentioned recipients (badge only reaches the connected).
-      # 60s grace: re-checks presence at delivery, so a brief reload isn't emailed.
-      NotifyOfflineRecipientsJob.set(wait: 60.seconds).perform_later(@message.id)
+    # The whole creation pipeline (save + mentions + broadcast + fan-out + notify)
+    # lives in CreateRoomMessage, shared verbatim with the JSON API — so an API
+    # message travels the exact same path as one typed into the composer.
+    if CreateRoomMessage.call(message: @message, can_everyone: allowed_to?(:mention_everyone?, @room))
       respond_to(&:turbo_stream)
     else
       respond_to do |format|
