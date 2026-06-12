@@ -74,7 +74,16 @@
 
       <div data-message-actions-target="display" class="dm-bubble rounded-2xl rounded-tl-md bg-surface border border-border shadow-card px-3.5 py-2.5">
         <% if @message.body.present? %>
-          <div class="message-prose text-[14.5px] text-text leading-relaxed break-words"><%= render_message_body(@message, @mentioned_accounts) %></div>
+          <% if @message.action? %>
+            <%# /me action: italic, muted, author name inline. Action text still flows
+                through the sanitizing render_message_body — no raw HTML. %>
+            <div class="message-prose flex items-baseline gap-1.5 text-[14.5px] italic text-text-2 break-words">
+              <span class="font-semibold not-italic text-text"><%= @author_name %></span>
+              <%= render_message_body(@message, @mentioned_accounts) %>
+            </div>
+          <% else %>
+            <div class="message-prose text-[14.5px] text-text leading-relaxed break-words"><%= render_message_body(@message, @mentioned_accounts) %></div>
+          <% end %>
         <% end %>
 
         <% if @message.images.attached? %>

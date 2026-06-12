@@ -66,8 +66,12 @@
       </button>
       <div class="min-w-0 flex-1">
         <div class="flex items-baseline gap-2">
-          <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author) %>"
-                  class="font-display font-semibold text-[14px] text-text text-left t-fast hover:underline"><%= @display_name %></button>
+          <%# An action (/me) carries the name inline in its body line, so the header
+              name is suppressed to avoid showing it twice. %>
+          <% unless @message.action? %>
+            <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author) %>"
+                    class="font-display font-semibold text-[14px] text-text text-left t-fast hover:underline"><%= @display_name %></button>
+          <% end %>
           <% if @message.author.bot? %>
             <span class="shrink-0 text-[11px] px-1.5 py-px rounded bg-bg border border-border text-text-2 font-semibold uppercase tracking-wide">Bot</span>
           <% end %>
@@ -80,7 +84,16 @@
         <%# Display body — hidden by the controller while the inline editor is open. %>
         <div data-message-actions-target="display">
           <% if @message.body.present? %>
-            <div class="message-prose text-[14.5px] text-text leading-relaxed mt-0.5 break-words"><%= render_message_body(@message, @mentioned_accounts, scope: @message.mention_scope) %></div>
+            <% if @message.action? %>
+              <%# /me action: italic, muted, name inline ("alice waves"). The action text
+                  still flows through the sanitizing render_message_body — no raw HTML. %>
+              <div class="message-prose flex items-baseline gap-1.5 text-[14.5px] italic text-text-2 mt-0.5 break-words">
+                <span class="font-semibold not-italic text-text"><%= @display_name %></span>
+                <%= render_message_body(@message, @mentioned_accounts, scope: @message.mention_scope) %>
+              </div>
+            <% else %>
+              <div class="message-prose text-[14.5px] text-text leading-relaxed mt-0.5 break-words"><%= render_message_body(@message, @mentioned_accounts, scope: @message.mention_scope) %></div>
+            <% end %>
           <% end %>
         </div>
 

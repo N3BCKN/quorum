@@ -26,7 +26,19 @@ class ConversationMessagesController < ApplicationController
   end
 
   def create
-    @message = @conversation.messages.new(message_params.merge(author: current_account))
+    # Built-in slash commands, intercepted at the front of the pipeline (same shared
+    # dispatcher as rooms/API). Action commands (/away etc.) work in a DM too — they
+    # change only the sender's own presence and create no message; /shrug and /me
+    # produce a normal DM message via the path below.
+    result = SlashCommandDispatcher.call(body: message_params[:body], account: current_account)
+    case result.kind
+    when :handled, :error
+      return render_command_result(result)
+    when :content
+      @message = @conversation.messages.new(message_params.merge(body: result.body, action: result.action, author: current_account))
+    else # :passthrough
+      @message = @conversation.messages.new(message_params.merge(author: current_account))
+    end
     # Persist :pending so the bubble broadcasts with a "processing" player until the
     # transcode finishes (mirrors lazy image variants).
     @message.voice_note_status = :pending if @message.voice_note.attached?
@@ -90,6 +102,19 @@ class ConversationMessagesController < ApplicationController
   end
 
   private
+
+  # Ephemeral, sender-only feedback for an action/unknown command: reset the composer
+  # and toast via the flash container (flash.now — one-shot Turbo Stream, no redirect).
+  # Gate on the conversation's show? (participant-only) — this both authorizes command
+  # use to a participant and satisfies the verify_authorized after_action on this early
+  # return (no message is built/authorized here).
+  def render_command_result(result)
+    authorize! @conversation, to: :show?
+    flash.now[result.error ? :alert : :notice] = result.error || result.notice
+    respond_to do |format|
+      format.turbo_stream { render :command }
+    end
+  end
 
   def set_conversation
     @conversation = Conversation.find(params[:conversation_id])

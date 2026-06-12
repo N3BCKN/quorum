@@ -1,0 +1,9 @@
+<%# Response to an ACTION/unknown slash command in a DM: no message is created.
+    Reset the composer and toast the SENDER only via the flash container — a direct
+    Turbo Stream response, never a broadcast. %>
+<%= turbo_stream.replace "#{dom_id(@conversation)}_composer" do %>
+  <%= render ConversationComposerComponent.new(conversation: @conversation, placeholder: "Message #{@conversation.title_for(current_account)}") %>
+<% end %>
+<%= turbo_stream.update "flash" do %>
+  <%= render "layouts/shell_flash", notice: flash.now[:notice], alert: flash.now[:alert] %>
+<% end %>

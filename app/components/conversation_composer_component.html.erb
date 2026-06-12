@@ -1,8 +1,12 @@
 <div id="<%= composer_id %>" class="px-4 sm:px-6 pb-4 sm:pb-5 pt-1"
-     data-controller="composer mention voice-recorder markdown"
+     data-controller="composer slash mention voice-recorder markdown"
      data-voice-recorder-max-seconds-value="120"
+     data-slash-url-value="<%= slash_commands_path %>"
      data-mention-url-value="<%= conversation_mentionables_path(@conversation) %>">
   <div class="relative max-w-4xl w-full mx-auto">
+    <div data-slash-target="menu" role="listbox"
+         class="hidden absolute left-0 right-0 bottom-full mb-2 z-30 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface shadow-float py-1"></div>
+
     <div data-mention-target="menu" role="listbox"
          class="hidden absolute left-0 right-0 bottom-full mb-2 z-30 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface shadow-float py-1"></div>
 
@@ -21,8 +25,8 @@
         <div class="px-4 py-3 pt-2">
           <%= f.text_area :body, rows: 1,
                 placeholder: @placeholder,
-                data: { composer_target: "input", mention_target: "input", markdown_target: "input",
-                        action: "keydown->mention#keydown keydown->composer#keydown keydown->markdown#keydown input->mention#input input->composer#resize input->typing#keystroke" },
+                data: { composer_target: "input", slash_target: "input", mention_target: "input", markdown_target: "input",
+                        action: "keydown->slash#keydown keydown->mention#keydown keydown->composer#keydown keydown->markdown#keydown input->slash#input input->mention#input input->composer#resize input->typing#keystroke" },
                 class: "w-full resize-none bg-transparent outline-none text-[14.5px] text-text placeholder:text-text-2/70 leading-relaxed max-h-40" %>
         </div>
 

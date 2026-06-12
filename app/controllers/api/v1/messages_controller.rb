@@ -65,7 +65,29 @@ module Api
       # ===========================================================================
       def create
         room = Room.find(params[:room_id])
-        message = room.messages.new(body: message_params[:body], author: current_account)
+
+        # Built-in slash commands run through the SAME shared dispatcher as the UI, so a
+        # bot posting "/shrug" or "/away" behaves identically to a human in the composer.
+        # Action/unknown commands never build a message (handled below); content commands
+        # (/shrug, /me) supply a transformed body + action flag and post normally.
+        result = SlashCommandDispatcher.call(body: message_params[:body], account: current_account)
+        case result.kind
+        when :handled, :error
+          # Action/unknown commands build no message. Gate on the room's show? (read
+          # access, NOT post?) — an action command works even in a locked room, and this
+          # also satisfies verify_authorized for these no-message branches.
+          authorize! room, to: :show?, with: RoomPolicy
+          if result.error
+            return render_api_error(code: "unknown_command", status: :unprocessable_entity, message: result.error)
+          end
+
+          return render json: { data: { type: "command_result", detail: result.notice } }, status: :ok
+        when :content
+          message = room.messages.new(body: result.body, action: result.action, author: current_account)
+        else # :passthrough
+          message = room.messages.new(body: message_params[:body], author: current_account)
+        end
+
         authorize! message, to: :create?
 
         unless CreateRoomMessage.call(message: message, can_everyone: allowed_to?(:mention_everyone?, room))

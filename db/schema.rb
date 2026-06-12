@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_12_010004) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_12_172704) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -203,6 +203,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_12_010004) do
   end
 
   create_table "messages", force: :cascade do |t|
+    t.boolean "action", default: false, null: false
     t.bigint "author_id", null: false
     t.text "body"
     t.virtual "body_tsv", type: :tsvector, as: "to_tsvector('simple'::regconfig, COALESCE(body, ''::text))", stored: true

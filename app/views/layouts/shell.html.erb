@@ -24,12 +24,13 @@
   </head>
 
   <body class="bg-bg text-text font-sans antialiased">
-    <% if notice %>
-      <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] rounded-lg bg-surface border border-border shadow-float px-4 py-2 text-[13.5px] text-text"><%= notice %></div>
-    <% end %>
-    <% if alert %>
-      <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] rounded-lg bg-surface border border-dnd/40 shadow-float px-4 py-2 text-[13.5px] text-dnd"><%= alert %></div>
-    <% end %>
+    <%# Addressable flash container: rendered on initial load AND targeted by
+        `turbo_stream.update "flash"` so a slash-command result (e.g. "You're now
+        away") can toast the SENDER only — a direct Turbo Stream response, never a
+        broadcast. The partial wraps each toast in an auto-dismiss controller. %>
+    <div id="flash" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none">
+      <%= render "layouts/shell_flash", notice: notice, alert: alert %>
+    </div>
 
     <div data-controller="lightbox">
       <%= yield %>

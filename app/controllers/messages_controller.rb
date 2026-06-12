@@ -23,7 +23,22 @@ class MessagesController < ApplicationController
   end
 
   def create
-    @message = @room.messages.new(message_params.merge(author: current_account))
+    # Built-in slash commands are intercepted at the FRONT of the pipeline (shared
+    # with the API, server-side). An ACTION/unknown command short-circuits to an
+    # ephemeral notice and creates NO message; a CONTENT command (/shrug, /me) just
+    # supplies a transformed body + action flag and then flows through the normal
+    # path below — so post_policy etc. still apply (e.g. /me in a locked room is
+    # rejected like any post).
+    result = SlashCommandDispatcher.call(body: message_params[:body], account: current_account)
+    case result.kind
+    when :handled, :error
+      return render_command_result(result)
+    when :content
+      @message = @room.messages.new(message_params.merge(body: result.body, action: result.action, author: current_account))
+    else # :passthrough
+      @message = @room.messages.new(message_params.merge(author: current_account))
+    end
+
     authorize! @message, to: :create?
 
     # The whole creation pipeline (save + mentions + broadcast + fan-out + notify)
@@ -71,6 +86,22 @@ class MessagesController < ApplicationController
   end
 
   private
+
+  # Ephemeral, sender-only feedback for an action/unknown command: reset the composer
+  # and toast via the flash container. flash.now (not flash) — this is a one-shot
+  # Turbo Stream response, not a redirect.
+  #
+  # Gate on the room's show? (read access), NOT post?: an action command isn't a post,
+  # so it should work even in a locked room (show? passes, post? doesn't) — matching
+  # "actions work everywhere". This also satisfies the verify_authorized after_action,
+  # which would otherwise 500 on this early return (no message is built/authorized here).
+  def render_command_result(result)
+    authorize! @room, to: :show?
+    flash.now[result.error ? :alert : :notice] = result.error || result.notice
+    respond_to do |format|
+      format.turbo_stream { render :command }
+    end
+  end
 
   def edit_params
     params.require(:message).permit(:body)

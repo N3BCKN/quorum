@@ -196,6 +196,11 @@ Rails.application.routes.draw do
   # (spans channels + DMs); access is enforced by Message.searchable_by, not a route.
   resource :search, only: [ :show ]
 
+  # Built-in slash-command autocomplete (cosmetic hint for the composer). Top-level +
+  # static: the command set is the same closed, in-code list everywhere, so it needs no
+  # room/conversation scoping. Recognition/enforcement is server-side (SlashCommandDispatcher).
+  resources :slash_commands, only: [ :index ]
+
   # Versioned JSON API (PATH versioning — explicit and visible in logs, like
   # Slack/GitHub/Stripe). Bearer-token auth only; all plumbing lives in
   # Api::V1::BaseController. The wildcard returns a JSON 404 envelope for unknown
