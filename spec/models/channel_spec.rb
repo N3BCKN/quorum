@@ -96,6 +96,13 @@ RSpec.describe Channel, type: :model do
     end
   end
 
+  describe "allow_bots" do
+    it "defaults to true (bots allowed unless an admin/owner opts out)" do
+      channel = Channel.create!(name: "Open", owner: owner)
+      expect(channel.allow_bots?).to be(true)
+    end
+  end
+
   describe "archiving" do
     let!(:active)   { Channel.create!(name: "Active", owner: owner) }
     let!(:archived) { Channel.create!(name: "Archived", owner: owner).tap { |c| c.update!(archived_at: Time.current) } }

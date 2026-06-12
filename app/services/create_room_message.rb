@@ -23,11 +23,19 @@ module CreateRoomMessage
     # attaches a voice note), but keeping it here centralizes "create correctly".
     message.voice_note_status = :pending if message.voice_note.attached?
 
-    # === EXTENSION POINT (future slice): per-channel allow_bots gate ===========
-    # There is no concept of a bot account today, so nothing is blocked. When bot
-    # accounts arrive, reject here when message.author is a bot and the channel
-    # disallows bots. Keep it a single early `return false` so the future slice is
-    # a line, not a rebuild.
+    # === Per-channel allow_bots gate (server-side, EVERY path) =================
+    # We block the actor TYPE (a bot account), not the access path (API). A human
+    # with their own token posts normally here because they are bot=false. Routed
+    # through this shared service, the guard covers both the UI composer and the
+    # JSON API in one place. Adding to message.errors (not raising) keeps the
+    # Boolean contract: the UI re-renders the 422 turbo stream and the API turns the
+    # same RecordInvalid into its standard 422 envelope. is_a?(Room) is defensive —
+    # this service only ever creates room messages.
+    if message.author.bot? && message.messageable.is_a?(Room) &&
+       !message.messageable.channel.allow_bots?
+      message.errors.add(:base, "This channel does not allow bot accounts.")
+      return false
+    end
     # ===========================================================================
 
     return false unless message.save

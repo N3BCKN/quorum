@@ -89,6 +89,19 @@
       <p class="text-[12px] text-text-2 mt-1">A short bio for your profile. Up to <%= Account::BIO_MAX_LENGTH %> characters.</p>
     </div>
 
+    <%# ── Bot account: self-declared automation label. Drives the BOT badge others
+        see and the per-channel allow_bots gate. A human with an API token stays
+        bot=false and posts normally everywhere. ── %>
+    <div class="mt-6">
+      <label class="flex items-start gap-2.5 cursor-pointer">
+        <%= f.check_box :bot, class: "mt-0.5 w-4 h-4 rounded border-border text-accent focus:ring-accent" %>
+        <span>
+          <span class="block text-[13px] font-semibold text-text">Bot / automated account</span>
+          <span class="block text-[12px] text-text-2 mt-0.5">Mark this account as an automation. Others see a <span class="font-semibold">BOT</span> badge next to your name, and channels set to humans-only won't accept its messages.</span>
+        </span>
+      </label>
+    </div>
+
     <div class="grid sm:grid-cols-3 gap-4 mt-6">
       <div>
         <%= f.label :location, "Location", class: "block text-[13px] font-semibold text-text mb-1.5" %>

@@ -8,6 +8,9 @@
         Personal tokens authenticate API requests as you, with your permissions. Treat them like
         passwords — a token is shown only once when created.
       </p>
+      <p class="text-[12.5px] text-text-2 mt-2 max-w-prose">
+        Using this account for automation? <%= link_to "Mark it as a bot", settings_profile_path, class: "font-semibold text-accent hover:underline" %> in your profile.
+      </p>
     </div>
     <%= link_to "Generate new token", new_settings_api_token_path,
           class: "shrink-0 whitespace-nowrap inline-flex items-center h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>

@@ -10,6 +10,9 @@
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2">
         <span class="text-[14px] font-semibold text-text truncate"><%= @membership.display_name %></span>
+        <% if @membership.account.bot? %>
+          <span class="shrink-0 text-[11px] px-1.5 py-px rounded bg-bg border border-border text-text-2 font-semibold uppercase tracking-wide">Bot</span>
+        <% end %>
         <% if @membership.account_id == @channel.owner_id %>
           <span class="shrink-0 text-[11px] px-1.5 py-px rounded bg-accent-tint text-accent font-semibold uppercase tracking-wide">Owner</span>
         <% end %>

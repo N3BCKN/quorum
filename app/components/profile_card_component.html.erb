@@ -12,7 +12,12 @@
     </div>
 
     <%# GLOBAL identity — account_name, never a per-channel display_name. %>
-    <h3 class="font-display font-semibold text-[16px] text-text truncate"><%= @account.account_name %></h3>
+    <div class="flex items-center gap-1.5">
+      <h3 class="font-display font-semibold text-[16px] text-text truncate"><%= @account.account_name %></h3>
+      <% if @account.bot? %>
+        <span class="shrink-0 text-[10px] px-1 py-px rounded bg-bg border border-border text-text-2 font-semibold uppercase tracking-wide">Bot</span>
+      <% end %>
+    </div>
     <%# User-set custom_status (free text) — shown ONLY when filled, and never
         conflated with the technical status enum below. Auto-escaped (plain text). %>
     <% if @account.custom_status.present? %>

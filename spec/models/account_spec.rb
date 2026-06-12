@@ -9,6 +9,13 @@ RSpec.describe Account, type: :model do
     end
   end
 
+  describe "#bot?" do
+    it "defaults to false so a normal account is never treated as an automation" do
+      account = Account.create!(email: "person@example.com", password: "password123")
+      expect(account.bot?).to be(false)
+    end
+  end
+
   describe "validations" do
     it "is valid with email and a password (account_name set later)" do
       account = Account.new(email: "alice@example.com", password: "password123")

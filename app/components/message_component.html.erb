@@ -68,6 +68,9 @@
         <div class="flex items-baseline gap-2">
           <button type="button" data-action="click->profile-card#open" data-profile-card-url-param="<%= card_account_path(@message.author) %>"
                   class="font-display font-semibold text-[14px] text-text text-left t-fast hover:underline"><%= @display_name %></button>
+          <% if @message.author.bot? %>
+            <span class="shrink-0 text-[11px] px-1.5 py-px rounded bg-bg border border-border text-text-2 font-semibold uppercase tracking-wide">Bot</span>
+          <% end %>
           <span class="text-[12px] text-text-2"><%= timestamp %></span>
           <% if @message.edited? %>
             <span data-message-actions-target="editedMarker" class="text-[12px] text-text-2">(edited)</span>

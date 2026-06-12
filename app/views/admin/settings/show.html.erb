@@ -71,6 +71,19 @@
           <p class="text-[12px] text-text-2 mt-1">Private channels are hidden from search and require an invitation to join.</p>
         </div>
 
+        <%# Bot accounts: when off, accounts marked as bots can't post in this channel's
+            rooms ("humans only"). Enforced server-side in CreateRoomMessage on every path
+            (UI and API). People using API tokens are unaffected — only bot accounts are. %>
+        <div class="mb-6">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <%= f.check_box :allow_bots, class: "mt-0.5 w-4 h-4 rounded border-border text-accent focus:ring-accent" %>
+            <span>
+              <span class="block text-[13px] font-semibold text-text">Allow bot accounts</span>
+              <span class="block text-[12px] text-text-2 mt-0.5">When off, automated (bot) accounts can't post in this channel's rooms. People using API tokens are unaffected.</span>
+            </span>
+          </label>
+        </div>
+
         <%= f.submit "Save changes", class: "h-9 px-4 rounded-lg bg-accent text-white text-[13.5px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
       <% end %>
 

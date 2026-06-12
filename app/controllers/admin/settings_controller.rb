@@ -30,6 +30,6 @@ class Admin::SettingsController < Admin::BaseController
 
   # :name is intentionally NOT permitted here — renaming is a danger-zone operation.
   def settings_params
-    params.require(:channel).permit(:description, :visibility, :avatar, :welcome_message)
+    params.require(:channel).permit(:description, :visibility, :avatar, :welcome_message, :allow_bots)
   end
 end

@@ -25,7 +25,7 @@ class Settings::ProfilesController < Settings::BaseController
 
   def profile_params
     params.require(:account).permit(
-      :account_name, :status, :avatar, :banner,
+      :account_name, :status, :avatar, :banner, :bot,
       :bio, :custom_status, :birth_year, :location, :timezone,
       :website_url, :github_url, :linkedin_url
     )
