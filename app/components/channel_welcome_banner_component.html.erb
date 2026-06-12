@@ -1,0 +1,31 @@
+<div id="<%= banner_id %>" class="mx-4 sm:mx-6 mt-4 rounded-2xl bg-accent-tint border border-accent/20 shadow-card">
+  <div class="flex items-start gap-3 p-4 sm:p-5">
+    <div class="w-9 h-9 shrink-0 rounded-xl bg-accent text-white grid place-items-center">
+      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+    </div>
+
+    <div class="min-w-0 flex-1">
+      <h3 class="font-display font-semibold text-[15px] text-text">Welcome to <%= @channel.name %></h3>
+      <div class="message-prose text-[14px] text-text-2 leading-relaxed mt-1 break-words"><%= body_html %></div>
+
+      <div class="flex flex-wrap items-center gap-2 mt-3">
+        <% if show_guidelines? %>
+          <button type="button" data-action="pinned-panel#toggle" title="Pinned messages"
+                  class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-surface border border-border text-[13px] font-semibold text-text t-fast hover:border-accent hover:text-accent press">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 3v2h10v-2l-2-3V4"/><path d="M12 17v4"/><path d="M8 4h8"/></svg>
+            View channel guidelines
+          </button>
+        <% end %>
+
+        <%= button_to "Got it", channel_welcome_path(@channel), method: :patch, form_class: "inline",
+              class: "h-8 px-3.5 rounded-lg bg-accent text-white text-[13px] font-semibold shadow-card t-fast hover:bg-accent-hover press cursor-pointer" %>
+      </div>
+    </div>
+
+    <%# Corner dismiss — same self-service PATCH as "Got it". %>
+    <%= button_to channel_welcome_path(@channel), method: :patch, form_class: "shrink-0", title: "Dismiss",
+          class: "grid place-items-center w-8 h-8 rounded-lg text-text-2 t-fast hover:bg-surface hover:text-text press cursor-pointer" do %>
+      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    <% end %>
+  </div>
+</div>

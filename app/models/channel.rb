@@ -35,6 +35,9 @@ class Channel < ApplicationRecord
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true, format: { with: /\A[a-z0-9-]+\z/ }
   validates :description, length: { maximum: 500 }, allow_blank: true
+  # Optional one-time greeting for new members (NULL/blank = disabled). Rendered
+  # through MessageFormatter (same safe Markdown pipeline as messages).
+  validates :welcome_message, length: { maximum: 2000 }, allow_blank: true
   validate :avatar_is_image
   validate :avatar_within_size
 

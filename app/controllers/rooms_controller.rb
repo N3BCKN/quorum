@@ -22,6 +22,9 @@ class RoomsController < ApplicationController
     @page = RoomMessagePage.new(room: @room, viewer: current_account, around_id: params[:message_id]).call
     # Pinned count for the header badge (kept-only, matches the Pinned panel). One COUNT.
     @pinned_count = @room.messages.joins(:pin).where(messages: { deleted_at: nil }).count
+    # One indexed lookup (unique account_id, channel_id) for the welcome banner's
+    # show/hide — reads welcomed_at off this row, no per-message query.
+    @current_membership = @channel.memberships.status_active.find_by(account_id: current_account.id)
     # Entering the room marks it read (idempotent, background) — zeroes the badge.
     MarkReadJob.perform_later(current_account.id, "Room", @room.id)
   end

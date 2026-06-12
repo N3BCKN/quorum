@@ -29,6 +29,9 @@ class Membership < ApplicationRecord
 
   def favorited? = favorited_at.present?
 
+  # Has this member dismissed the channel welcome? (welcomed_at NULL = not yet).
+  def welcomed? = welcomed_at.present?
+
   private
 
   def access_reduced?

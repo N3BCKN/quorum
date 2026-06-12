@@ -29,6 +29,24 @@ RSpec.describe Channel, type: :model do
     end
   end
 
+  describe "welcome_message validation" do
+    it "accepts a welcome message up to 2000 characters" do
+      channel = Channel.new(name: "General", owner: owner, welcome_message: "a" * 2000)
+      expect(channel).to be_valid
+    end
+
+    it "rejects a welcome message over 2000 characters" do
+      channel = Channel.new(name: "General", owner: owner, welcome_message: "a" * 2001)
+      expect(channel).not_to be_valid
+      expect(channel.errors[:welcome_message]).to be_present
+    end
+
+    it "allows a blank welcome message (disabled)" do
+      channel = Channel.new(name: "General", owner: owner, welcome_message: "")
+      expect(channel).to be_valid
+    end
+  end
+
   describe "avatar validation" do
     let(:channel) { Channel.new(name: "General", owner: owner) }
 

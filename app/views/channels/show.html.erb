@@ -12,6 +12,14 @@
 
     <div class="flex-1 min-h-0 flex">
       <div class="flex-1 min-w-0 overflow-y-auto scroll-light px-4 sm:px-6 py-8">
+        <%# Soft welcome for a brand-new member (no room selected yet); no guidelines
+            button here — the pinned panel is per-room. Captured so the spacing wrapper
+            and negative margins (which cancel the column padding) only apply when the
+            banner actually renders. %>
+        <% welcome = capture { render ChannelWelcomeBannerComponent.new(channel: @channel, membership: @current_membership) } %>
+        <% if welcome.present? %>
+          <div class="-mx-4 sm:-mx-6 -mt-8 mb-6"><%= welcome %></div>
+        <% end %>
         <% if @current_membership.nil? %>
           <%= render EmptyStateComponent.new(title: "Welcome to #{@channel.name}", subtitle: @channel.visibility_public? ? "Join this channel to see its rooms and start collaborating." : "This channel is invite-only.") do %>
             <% if @channel.visibility_public? %>

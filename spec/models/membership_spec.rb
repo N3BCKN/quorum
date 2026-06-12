@@ -62,4 +62,13 @@ RSpec.describe Membership, type: :model do
       expect(theirs.reload.favorited?).to be(false)
     end
   end
+
+  describe "welcome (per-user, one-time)" do
+    it "#welcomed? reflects welcomed_at presence" do
+      m = channel.memberships.create!(account: account, display_name: "Mem")
+      expect(m.welcomed?).to be(false)
+      m.update!(welcomed_at: Time.current)
+      expect(m.welcomed?).to be(true)
+    end
+  end
 end

@@ -65,6 +65,9 @@ Rails.application.routes.draw do
     resource :avatar, only: [ :show, :destroy ], controller: "channel_avatars"
     # :destroy = leave the channel (own active membership; owner can't leave).
     resources :memberships, only: [ :index, :create, :update, :destroy ]
+    # Dismiss the one-time channel welcome — self-service, sets welcomed_at on the
+    # requester's OWN membership (scoped to current_account, no cross-member access).
+    resource :welcome, only: :update, controller: "channel_welcomes"
     # Invitation management panel (owner/admin issues link/email invites).
     resources :invitations, only: [ :index, :create, :destroy ]
     resources :rooms, only: [ :show, :new, :create, :edit, :update, :destroy ] do
@@ -90,6 +93,8 @@ Rails.application.routes.draw do
       resources :rooms, only: [ :index ]
       # Channel settings tab (manage? — owner OR admin).
       resource :settings, only: [ :show, :update ]
+      # Re-show the welcome banner to all members (resets welcomed_at). manage?-gated.
+      patch "settings/reset_welcome", to: "settings#reset_welcome", as: :settings_reset_welcome
       # Danger zone — OWNER-ONLY, each op re-authenticated (password + channel name).
       resource :danger_zone, only: [ :show ], controller: "danger_zone"
       patch "danger_zone/rename",    to: "danger_zone#rename",    as: :danger_zone_rename

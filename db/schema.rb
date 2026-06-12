@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_11_130002) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_12_004050) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -93,6 +93,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_11_130002) do
     t.string "slug", null: false
     t.datetime "updated_at", null: false
     t.integer "visibility", default: 0, null: false
+    t.text "welcome_message"
     t.index ["archived_at"], name: "index_channels_on_archived_at"
     t.index ["memberships_count"], name: "index_channels_on_popular", order: :desc, where: "((visibility = 0) AND (archived_at IS NULL))"
     t.index ["name"], name: "index_channels_on_name_trgm", opclass: :gin_trgm_ops, where: "((visibility = 0) AND (archived_at IS NULL))", using: :gin
@@ -161,6 +162,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_11_130002) do
     t.integer "role", default: 0, null: false
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.datetime "welcomed_at"
     t.index ["account_id", "channel_id"], name: "index_memberships_on_account_id_and_channel_id", unique: true
     t.index ["account_id", "favorited_at"], name: "index_memberships_on_account_id_and_favorited_at", where: "(favorited_at IS NOT NULL)"
     t.index ["account_id"], name: "index_memberships_on_account_id"
