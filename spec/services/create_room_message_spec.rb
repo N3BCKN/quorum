@@ -45,4 +45,48 @@ RSpec.describe CreateRoomMessage do
       expect(message).to be_persisted
     end
   end
+
+  describe "thread replies (THREADS-1)" do
+    include ActiveJob::TestHelper
+
+    let(:root) { room.messages.create!(author: human, body: "root") }
+
+    def build_reply(body: "reply")
+      room.messages.new(author: human, body: body, parent_message: root)
+    end
+
+    it "increments the root's replies_count and sets last_reply_at (atomic, in the pipeline)" do
+      reply = build_reply
+
+      expect(described_class.call(message: reply, can_everyone: false)).to be(true)
+
+      root.reload
+      expect(root.replies_count).to eq(1)
+      expect(root.last_reply_at).to be_within(2.seconds).of(reply.created_at)
+    end
+
+    it "does NOT broadcast a reply to the main timeline" do
+      reply = build_reply
+
+      expect {
+        described_class.call(message: reply, can_everyone: false)
+      }.not_to have_enqueued_job(BroadcastRoomMessageJob)
+    end
+
+    it "still fans out unread (so @mentions in a reply notify via the existing pipeline)" do
+      reply = build_reply
+
+      expect {
+        described_class.call(message: reply, can_everyone: false)
+      }.to have_enqueued_job(FanOutUnreadJob)
+    end
+
+    it "still broadcasts a normal (parent-less) message — regression guard" do
+      message = room.messages.new(author: human, body: "top-level")
+
+      expect {
+        described_class.call(message: message, can_everyone: false)
+      }.to have_enqueued_job(BroadcastRoomMessageJob)
+    end
+  end
 end

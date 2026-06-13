@@ -42,6 +42,25 @@ class MessageComponent < ApplicationComponent
     helpers.channel_room_message_path(room.channel, room, @message)
   end
 
+  # Thread panel for THIS message as a root (THREADS-1). Derived from the room, like
+  # message_path, so the row stays a pure render.
+  def thread_path
+    room = @message.messageable
+    helpers.channel_room_message_thread_path(room.channel, room, @message)
+  end
+
+  # The "N replies" indicator shows only on the live-timeline copy of a ROOT message
+  # that has replies — never inside a panel (dom_id_prefix set) and never on a reply.
+  # Deleted roots still show it (tombstone stays reachable) — placed outside the
+  # tombstone block in the template.
+  def show_thread_indicator?
+    @dom_id_prefix.nil? && @message.parent_message_id.nil? && @message.replies_count.to_i.positive?
+  end
+
+  def last_reply_timestamp
+    @message.last_reply_at&.strftime("%l:%M %p")&.strip
+  end
+
   # Toggle endpoints for the shared pin / private save (message-polymorphic).
   def pin_path
     helpers.message_pin_path(@message)

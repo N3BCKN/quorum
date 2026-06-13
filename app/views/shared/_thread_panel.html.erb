@@ -1,0 +1,26 @@
+<%# Slide-in "Thread" panel overlay (THREADS-1). Rendered once per room page INSIDE the
+    thread-panel controller scope. Unlike the Pinned panel (one fixed src), a thread loads
+    a DIFFERENT root each time: the controller sets the frame `src` from the clicked
+    indicator's data-url every open, so switching threads re-fetches. The frame body comes
+    from room_threads#show. Replies appear after open/reopen (no realtime this phase). %>
+<div data-thread-panel-target="backdrop" data-action="click->thread-panel#close"
+     class="hidden fixed inset-0 z-40 bg-ink/30"></div>
+<aside data-thread-panel-target="panel"
+       class="hidden fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] max-w-[92vw] bg-surface border-l border-border shadow-card flex flex-col">
+  <header class="h-[60px] shrink-0 flex items-center justify-between gap-3 px-5 border-b border-border">
+    <div>
+      <h2 class="font-display font-semibold text-[15px] text-text">Thread</h2>
+      <span class="text-[12px] text-text-2">#<%= room.name %></span>
+    </div>
+    <button type="button" data-action="thread-panel#close" title="Close" aria-label="Close thread"
+            class="grid place-items-center w-8 h-8 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press">
+      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </header>
+  <%# No initial src — the controller sets it from the clicked indicator on first open. %>
+  <%= turbo_frame_tag "thread_panel",
+        data: { "thread-panel-target": "frame" },
+        class: "flex-1 min-h-0 flex flex-col" do %>
+    <div class="p-6 text-center text-[13px] text-text-2">Loading…</div>
+  <% end %>
+</aside>

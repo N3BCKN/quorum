@@ -40,6 +40,15 @@ module CreateRoomMessage
 
     return false unless message.save
 
+    # Thread reply (THREADS-1): bump the ROOT's denormalized counters in ONE atomic
+    # statement (race-safe, no read-modify-write) — drives the "N replies · last reply"
+    # indicator without COUNT(*) on the timeline. Soft-delete never decrements (tombstone
+    # replies still render), so the count stays truthful for this phase.
+    if message.parent_message_id
+      Message.where(id: message.parent_message_id)
+             .update_all([ "replies_count = replies_count + 1, last_reply_at = ?", message.created_at ])
+    end
+
     # Resolve the COLLECTIVE scope (@everyone / @here) first — authorization comes
     # from RoomPolicy via the can_everyone flag (never an inline rank check); a
     # member's @everyone is silently downgraded. The scope drives the @-badge fan-out.
@@ -51,7 +60,10 @@ module CreateRoomMessage
     ProcessMessageImagesJob.perform_later(message.id) if message.images.attached?
     TranscodeVoiceNoteJob.perform_later(message.id)   if message.voice_note.attached?
     # Live delivery: appended for every subscriber (sender included) via the broadcast.
-    BroadcastRoomMessageJob.perform_later(message.id)
+    # Thread replies are NOT broadcast to the main timeline — they must not leak into the
+    # room stream (their realtime delivery to the thread panel is phase 2). The reply's
+    # OWN turbo_stream response appends it to the open thread panel for the poster.
+    BroadcastRoomMessageJob.perform_later(message.id) unless message.parent_message_id
     # Increment unread counters at recipients (never the author) + push badges.
     FanOutUnreadJob.perform_later(message.id)
     # Email the OFFLINE mentioned recipients; 60s grace re-checks presence at delivery.

@@ -42,7 +42,7 @@ class RoomMessagePage
       before_time: oldest&.created_at,
       before_id: oldest&.id,
       anchor_dom_id: (target && "message_#{target.id}"),
-      has_newer: (target ? @room.messages.after_cursor(target.created_at, target.id).exists? : false),
+      has_newer: (target ? @room.messages.where(parent_message_id: nil).after_cursor(target.created_at, target.id).exists? : false),
       author_names: author_names(messages),
       reactor_names: reactor_names(messages),
       mentioned_accounts: mentioned_accounts(messages),
@@ -59,7 +59,11 @@ class RoomMessagePage
   # message). Reactor display names are resolved separately in one query — rooms show
   # the per-channel name, which isn't on Account.
   def page_rows(target)
-    scope = @room.messages
+    # Root messages only — thread replies (parent_message_id set) never appear in the
+    # main timeline (THREADS-1). Served by the partial index
+    # index_messages_on_root_messageable_cursor. Applied to the shared scope so the
+    # target / cursor / first-paint branches below all inherit it.
+    scope = @room.messages.where(parent_message_id: nil)
                  .includes(:reactions, author: { avatar_attachment: :blob }, mentions: :account)
                  .with_attached_images.with_attached_voice_note
                  .order(created_at: :desc, id: :desc)

@@ -48,6 +48,19 @@ RSpec.describe "API V1 messages", type: :request do
       expect(response.body).not_to include("gone")
     end
 
+    it "excludes thread replies from the room timeline (THREADS-1)" do
+      root  = create_message(body: "root")
+      reply = root.replies.new(author: author, body: "reply", messageable: room)
+      reply.save!(validate: false)
+      _token, raw = issue_token
+
+      get "/api/v1/rooms/#{room.id}/messages", headers: bearer(raw)
+
+      expect(response).to have_http_status(:ok)
+      expect(data_ids).to eq([ root.id ])
+      expect(response.body).not_to include("reply")
+    end
+
     it "returns the minimal author projection with the per-channel display_name" do
       create_message(body: "hello")
       _token, raw = issue_token

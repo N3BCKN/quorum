@@ -18,7 +18,9 @@ module Api
         room = Room.find(params[:room_id])
         authorize! room, to: :show?, with: RoomPolicy
 
-        scope = room.messages.kept.includes(:author)
+        # Root messages only — thread replies (parent_message_id set) are not part of
+        # the room timeline and have no API surface this phase (THREADS-1).
+        scope = room.messages.kept.where(parent_message_id: nil).includes(:author)
 
         if (cursor = decoded_cursor(arity: 2))
           scope = scope.before_cursor(Time.iso8601(cursor[0]), Integer(cursor[1]))

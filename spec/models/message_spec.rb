@@ -243,4 +243,42 @@ RSpec.describe Message, type: :model do
       expect(Message.reflect_on_association(:author).options[:class_name]).to eq("Account")
     end
   end
+
+  describe "thread replies (THREADS-1, flat / single-level)" do
+    let(:root) { room.messages.create!(author: author, body: "root") }
+
+    it "is valid as a reply to a root message in the same room" do
+      reply = room.messages.new(author: author, body: "reply", parent_message: root)
+      expect(reply).to be_valid
+    end
+
+    it "cannot reply to a reply (enforces single-level)" do
+      reply = room.messages.create!(author: author, body: "reply", parent_message: root)
+      nested = room.messages.new(author: author, body: "nested", parent_message: reply)
+
+      expect(nested).not_to be_valid
+      expect(nested.errors[:parent_message_id]).to be_present
+    end
+
+    it "rejects a parent in a different room (messageable mismatch)" do
+      other_room = channel.rooms.create!(name: "Other")
+      reply = other_room.messages.new(author: author, body: "reply", parent_message: root)
+
+      expect(reply).not_to be_valid
+      expect(reply.errors[:parent_message_id]).to be_present
+    end
+
+    it "cannot reply to a soft-deleted root" do
+      root.soft_delete!
+      reply = room.messages.new(author: author, body: "reply", parent_message: root)
+
+      expect(reply).not_to be_valid
+      expect(reply.errors[:parent_message_id]).to be_present
+    end
+
+    it "exposes replies through the has_many association" do
+      reply = room.messages.create!(author: author, body: "reply", parent_message: root)
+      expect(root.replies).to include(reply)
+    end
+  end
 end

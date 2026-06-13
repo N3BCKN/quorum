@@ -1,7 +1,7 @@
 <% content_for :title, "Quorum — ##{@room.name}" %>
 
 <%= render AppShellComponent.new(channels: @channels, current_channel: @channel, rooms: @rooms, current_account: current_account, current_room: @room, unread: @unread) do %>
-  <main class="flex-1 min-w-0 flex flex-col bg-bg" data-controller="pinned-panel">
+  <main class="flex-1 min-w-0 flex flex-col bg-bg" data-controller="pinned-panel thread-panel">
     <%= render ShellTopbarComponent.new(title: @room.name) do |topbar| %>
       <% topbar.with_search do %>
         <%= render "searches/modal", scope_type: "room", scope_record: @room %>
@@ -90,5 +90,6 @@
     </div>
 
     <%= render "shared/pinned_panel", src: channel_room_pinned_path(@channel, @room) %>
+    <%= render "shared/thread_panel", room: @room %>
   </main>
 <% end %>

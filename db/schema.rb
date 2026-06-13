@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_12_172704) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_13_190405) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -210,9 +210,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_12_172704) do
     t.datetime "created_at", null: false
     t.datetime "deleted_at"
     t.datetime "edited_at"
+    t.datetime "last_reply_at"
     t.integer "mention_scope", default: 0, null: false
     t.bigint "messageable_id", null: false
     t.string "messageable_type", null: false
+    t.bigint "parent_message_id"
+    t.integer "replies_count", default: 0, null: false
     t.datetime "updated_at", null: false
     t.integer "voice_note_duration_ms"
     t.integer "voice_note_status"
@@ -220,6 +223,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_12_172704) do
     t.index ["body_tsv"], name: "index_messages_on_body_tsv", where: "(deleted_at IS NULL)", using: :gin
     t.index ["deleted_at"], name: "index_messages_on_deleted_at"
     t.index ["messageable_type", "messageable_id", "created_at", "id"], name: "index_messages_on_messageable_and_cursor"
+    t.index ["messageable_type", "messageable_id", "created_at", "id"], name: "index_messages_on_root_messageable_cursor", where: "(parent_message_id IS NULL)"
+    t.index ["parent_message_id", "created_at", "id"], name: "index_messages_on_parent_and_cursor"
     t.check_constraint "voice_note_status = ANY (ARRAY[0, 1, 2])", name: "messages_voice_note_status_range"
   end
 
@@ -318,6 +323,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_12_172704) do
   add_foreign_key "mentions", "accounts"
   add_foreign_key "mentions", "messages"
   add_foreign_key "messages", "accounts", column: "author_id"
+  add_foreign_key "messages", "messages", column: "parent_message_id"
   add_foreign_key "pinned_messages", "accounts", column: "pinned_by_id"
   add_foreign_key "pinned_messages", "messages"
   add_foreign_key "reactions", "accounts"

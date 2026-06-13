@@ -8,6 +8,9 @@ class BroadcastRoomMessageJob < ApplicationJob
   def perform(message_id)
     message = Message.find_by(id: message_id)
     return unless message
+    # Thread replies never append to the main timeline (THREADS-1) — defensive guard
+    # mirroring the enqueue gate in CreateRoomMessage; their realtime delivery is phase 2.
+    return if message.parent_message_id
 
     room = message.messageable
     return unless room.is_a?(Room) # rooms only; DM delivery is a later slice

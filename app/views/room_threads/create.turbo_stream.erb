@@ -1,0 +1,21 @@
+<% if @reply.persisted? %>
+  <%# The poster's OWN response (NOT a broadcast — replies don't broadcast to the main
+      timeline this phase). Append the new reply to the open thread panel, refresh the
+      reply count, and reset the thread composer. %>
+  <% display_name = @room.channel.memberships.find_by(account_id: @reply.author_id)&.display_name || @reply.author.account_name %>
+  <%= turbo_stream.append "thread_#{dom_id(@root)}_replies_list" do %>
+    <%= render MessageComponent.new(message: @reply, display_name: display_name, dom_id_prefix: "thread") %>
+  <% end %>
+
+  <%= turbo_stream.update "thread_#{dom_id(@root)}_count" do %>
+    <%= @root.replies_count %> <%= "reply".pluralize(@root.replies_count) %>
+  <% end %>
+
+  <%= turbo_stream.replace "#{dom_id(@room)}_thread_#{@root.id}_composer" do %>
+    <%= render MessageComposerComponent.new(channel: @channel, room: @room, parent_message: @root) %>
+  <% end %>
+<% else %>
+  <%= turbo_stream.replace "#{dom_id(@room)}_thread_#{@root.id}_composer" do %>
+    <%= render MessageComposerComponent.new(channel: @channel, room: @room, parent_message: @root, message: @reply) %>
+  <% end %>
+<% end %>

@@ -24,7 +24,7 @@
   </div>
 
   <%= form_with model: [ @channel, @room, @message ],
-        url: channel_room_messages_path(@channel, @room),
+        url: form_url,
         html: { multipart: true, data: { composer_target: "form", voice_recorder_target: "form", action: "submit->mention-confirm#check turbo:submit-end->composer#submitEnd turbo:submit-end->typing#sent" } } do |f| %>
 
     <% if @message.errors.any? %>
@@ -37,7 +37,7 @@
       <%= render MarkdownToolbarComponent.new %>
       <div class="px-4 py-3 pt-2">
         <%= f.text_area :body, rows: 1,
-              placeholder: "Message ##{@room.name}",
+              placeholder: thread? ? "Reply…" : "Message ##{@room.name}",
               data: { composer_target: "input", slash_target: "input", mention_target: "input", mention_confirm_target: "input", markdown_target: "input",
                       action: "keydown->slash#keydown keydown->mention#keydown keydown->composer#keydown keydown->markdown#keydown input->slash#input input->mention#input input->composer#resize input->typing#keystroke" },
               class: "w-full resize-none bg-transparent outline-none text-[14.5px] text-text placeholder:text-text-2/70 leading-relaxed max-h-40" %>

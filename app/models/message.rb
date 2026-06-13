@@ -87,6 +87,15 @@ class Message < ApplicationRecord
   belongs_to :messageable, polymorphic: true
   belongs_to :author, class_name: "Account"
 
+  # Threads (THREADS-1) — FLAT, single-level. A reply is an ordinary Message whose
+  # parent_message points at its ROOT (NULL = a root/main-stream message). Replies live
+  # in the SAME messageable (Room) as their root. replies_count / last_reply_at are
+  # denormalized counters on the root, maintained in CreateRoomMessage (never COUNT(*)).
+  # The reply set is bounded by validation to ONE level deep — no nesting.
+  belongs_to :parent_message, class_name: "Message", optional: true
+  has_many :replies, class_name: "Message", foreign_key: :parent_message_id,
+                     inverse_of: :parent_message, dependent: :restrict_with_exception
+
   # Display variant is preprocessed in a background job (never inline) — see
   # ProcessMessageImagesJob. The component references this same named variant.
   has_many_attached :images do |attachable|
@@ -144,6 +153,9 @@ class Message < ApplicationRecord
   validate :documents_are_allowed
   validate :documents_within_size
   validate :documents_count_within_limit
+  validate :thread_reply_is_single_level, if: -> { parent_message_id.present? }
+  validate :thread_reply_in_same_messageable, if: -> { parent_message_id.present? }
+  validate :thread_reply_parent_not_deleted, if: -> { parent_message_id.present? }
 
   # Soft delete: keep the row (audit trail) and show a tombstone, never purge.
   scope :kept, -> { where(deleted_at: nil) }
@@ -217,6 +229,36 @@ class Message < ApplicationRecord
   end
 
   private
+
+  # Single-level enforcement: you may reply to a ROOT message, never to a reply. The
+  # parent must itself be a root (parent_message_id IS NULL). This is the server-side
+  # guard that prevents accidental nesting (the UI offers no reply-to-reply affordance,
+  # but the API/any path must not be able to build a tree).
+  def thread_reply_is_single_level
+    return if parent_message.nil?
+    return if parent_message.parent_message_id.nil?
+
+    errors.add(:parent_message_id, "cannot reply to a reply (threads are one level deep)")
+  end
+
+  # A reply inherits its root's context: it lives in the SAME messageable (Room). Guards
+  # against pointing a reply at a root in another room (or a DM).
+  def thread_reply_in_same_messageable
+    return if parent_message.nil?
+    return if parent_message.messageable_type == messageable_type &&
+              parent_message.messageable_id == messageable_id
+
+    errors.add(:parent_message_id, "must be in the same room as the message it replies to")
+  end
+
+  # Cannot reply to a tombstone — the root soft-delete keeps existing replies readable
+  # (audit trail) but freezes the thread to new replies (THREADS-1 product decision).
+  def thread_reply_parent_not_deleted
+    return if parent_message.nil?
+    return if parent_message.deleted_at.nil?
+
+    errors.add(:parent_message_id, "cannot reply to a deleted message")
+  end
 
   def body_or_attachment_present
     return if body.present? || images.attached? || voice_note.attached? || documents.attached?

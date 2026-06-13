@@ -71,4 +71,36 @@ RSpec.describe RoomMessagePage, type: :service do
 
     expect(page.author_names[message.author_id]).to eq("Channel Persona")
   end
+
+  describe "thread replies excluded from the main stream (THREADS-1)" do
+    it "shows only root messages, never thread replies" do
+      root  = room.messages.create!(author: author, body: "root")
+      reply = room.messages.create!(author: author, body: "reply", parent_message: root)
+
+      page = described_class.new(room: room).call
+
+      expect(page.messages).to include(root)
+      expect(page.messages).not_to include(reply)
+    end
+
+    it "ignores a newer reply when computing has_newer for a deep link" do
+      root = room.messages.create!(author: author, body: "root")
+      # A reply created AFTER the deep-link target must not trip 'Jump to latest'.
+      room.messages.create!(author: author, body: "later reply", parent_message: root)
+
+      page = described_class.new(room: room, around_id: root.id).call
+
+      expect(page.has_newer).to be(false)
+    end
+
+    it "excludes replies from the deep-link (<= target) window too" do
+      root  = room.messages.create!(author: author, body: "root")
+      reply = room.messages.create!(author: author, body: "reply", parent_message: root)
+
+      page = described_class.new(room: room, around_id: root.id).call
+
+      expect(page.messages).to eq([ root ])
+      expect(page.messages).not_to include(reply)
+    end
+  end
 end

@@ -1,0 +1,60 @@
+<%# Turbo-frame contents for the "Thread" panel (THREADS-1). Loaded/reloaded by
+    thread_panel_controller when an "N replies" indicator is clicked. Root message on
+    top, a flat chronological list of replies, and a reply composer at the bottom. Rows
+    render via messages/_cross_context_row with dom_id_prefix "thread" so they don't
+    collide with the same messages in the live timeline underneath (and broadcasts keep
+    targeting the timeline copy). %>
+<%= turbo_frame_tag "thread_panel", class: "flex-1 min-h-0 flex flex-col" do %>
+  <div data-viewer-id="<%= current_account.id %>"
+       data-viewer-can-moderate="<%= @viewer_can_moderate %>"
+       class="flex-1 overflow-y-auto scroll-light px-5 py-4">
+    <%# Root message — the start of the thread. %>
+    <div class="pb-2 border-b border-border">
+      <%= render "messages/cross_context_row",
+            message: @panel.root,
+            display_name: @panel.author_names[@panel.root.author_id] || @panel.root.author.account_name,
+            reactor_names: @panel.reactor_names,
+            mentioned_accounts: @panel.mentioned_accounts[@panel.root.id] || {},
+            pinned: @panel.root.pinned?,
+            saved: @panel.saved_ids.include?(@panel.root.id),
+            dom_id_prefix: "thread" %>
+    </div>
+
+    <div class="flex items-center gap-3 py-3">
+      <span id="thread_<%= dom_id(@panel.root) %>_count" class="text-[12px] font-semibold text-text-2">
+        <%= @panel.replies.size %> <%= "reply".pluralize(@panel.replies.size) %>
+      </span>
+      <div class="h-px bg-border flex-1"></div>
+    </div>
+
+    <div id="thread_<%= dom_id(@panel.root) %>_replies_list" class="space-y-1.5">
+      <% @panel.replies.each do |reply| %>
+        <%= render "messages/cross_context_row",
+              message: reply,
+              display_name: @panel.author_names[reply.author_id] || reply.author.account_name,
+              reactor_names: @panel.reactor_names,
+              mentioned_accounts: @panel.mentioned_accounts[reply.id] || {},
+              pinned: reply.pinned?,
+              saved: @panel.saved_ids.include?(reply.id),
+              dom_id_prefix: "thread" %>
+      <% end %>
+    </div>
+  </div>
+
+  <%# Reply composer — only when the viewer can post AND the root is not a tombstone
+      (a deleted root freezes the thread to new replies; the server validation enforces
+      this too). UX layer on top of MessagePolicy#create?. %>
+  <% if @panel.root.deleted? %>
+    <div class="px-5 py-3 border-t border-border bg-surface text-[13px] text-text-2 text-center">
+      This message was deleted — you can't reply to it.
+    </div>
+  <% elsif allowed_to?(:post?, @room) %>
+    <div class="border-t border-border">
+      <%= render MessageComposerComponent.new(channel: @channel, room: @room, parent_message: @panel.root) %>
+    </div>
+  <% else %>
+    <div class="px-5 py-3 border-t border-border bg-surface text-[13px] text-text-2 text-center">
+      <%= @room.post_policy_locked? ? "This room is closed." : "Only moderators and admins can post here." %>
+    </div>
+  <% end %>
+<% end %>

@@ -1,0 +1,9 @@
+<%# Response to an ACTION/unknown slash command in a thread: no reply is created. Reset
+    the THREAD composer (clear the "/command" text) and toast the sender via the flash
+    container — a direct Turbo Stream response, never a broadcast. %>
+<%= turbo_stream.replace "#{dom_id(@room)}_thread_#{@root.id}_composer" do %>
+  <%= render MessageComposerComponent.new(channel: @channel, room: @room, parent_message: @root) %>
+<% end %>
+<%= turbo_stream.update "flash" do %>
+  <%= render "layouts/shell_flash", notice: flash.now[:notice], alert: flash.now[:alert] %>
+<% end %>
