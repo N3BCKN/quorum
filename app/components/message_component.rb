@@ -42,23 +42,19 @@ class MessageComponent < ApplicationComponent
     helpers.channel_room_message_path(room.channel, room, @message)
   end
 
-  # Thread panel for THIS message as a root (THREADS-1). Derived from the room, like
-  # message_path, so the row stays a pure render.
+  # Thread panel for THIS message as a root (THREADS-1/2). Derived from the room, like
+  # message_path, so the row stays a pure render. Drives the "Reply in thread" toolbar
+  # button (opens the panel for a root that may have zero replies yet).
   def thread_path
     room = @message.messageable
     helpers.channel_room_message_thread_path(room.channel, room, @message)
   end
 
-  # The "N replies" indicator shows only on the live-timeline copy of a ROOT message
-  # that has replies — never inside a panel (dom_id_prefix set) and never on a reply.
-  # Deleted roots still show it (tombstone stays reachable) — placed outside the
-  # tombstone block in the template.
-  def show_thread_indicator?
-    @dom_id_prefix.nil? && @message.parent_message_id.nil? && @message.replies_count.to_i.positive?
-  end
-
-  def last_reply_timestamp
-    @message.last_reply_at&.strftime("%l:%M %p")&.strip
+  # A root message on the live timeline can START a thread — the toolbar shows the
+  # "Reply in thread" affordance only there (not on a reply, not inside a panel, and
+  # only for room messages, which is the only place threads exist this phase).
+  def can_start_thread?
+    @dom_id_prefix.nil? && @message.parent_message_id.nil? && @message.messageable.is_a?(Room)
   end
 
   # Toggle endpoints for the shared pin / private save (message-polymorphic).

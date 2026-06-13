@@ -2,7 +2,7 @@
     viewer is the author, flipping alignment + bubble colour via the stylesheet. %>
 <div id="<%= row_dom_id %>"
      data-controller="dm-message message-actions reaction-bar"
-     data-reaction-bar-url-value="<%= message_reactions_path(@message) %>"
+     data-reaction-bar-url-value="<%= helpers.message_reactions_path(@message) %>"
      data-dm-message-author-id-value="<%= @message.author_id %>"
      data-message-actions-author-id-value="<%= @message.author_id %>"
      data-message-actions-message-id-value="<%= @message.id %>"

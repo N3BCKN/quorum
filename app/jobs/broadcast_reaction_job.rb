@@ -27,14 +27,7 @@ class BroadcastReactionJob < ApplicationJob
 
     case messageable
     when Room
-      component = MessageComponent.new(
-        message: message,
-        display_name: author_display_name(messageable, message),
-        reactor_names: room_reactor_names(messageable, message),
-        mentioned_accounts: mentioned_accounts,
-        pinned: pinned
-      )
-      stream = "room:#{messageable.id}"
+      broadcast_room_replace(messageable, message, mentioned_accounts, pinned)
     when Conversation
       component = DmMessageComponent.new(
         message: message,
@@ -43,23 +36,56 @@ class BroadcastReactionJob < ApplicationJob
         mentioned_accounts: mentioned_accounts,
         pinned: pinned
       )
-      stream = "conversation:#{messageable.id}"
-    else
-      return
+      # layout: false is required for renderable: with the StreamsChannel class
+      # method (it does NOT auto-suppress the layout like Turbo::Broadcastable) —
+      # without it the client drops the broadcast. Same as the message jobs.
+      Turbo::StreamsChannel.broadcast_replace_to(
+        "conversation:#{messageable.id}",
+        target: ActionView::RecordIdentifier.dom_id(message),
+        renderable: component,
+        layout: false
+      )
     end
-
-    # layout: false is required for renderable: with the StreamsChannel class
-    # method (it does NOT auto-suppress the layout like Turbo::Broadcastable) —
-    # without it the client drops the broadcast. Same as the message jobs.
-    Turbo::StreamsChannel.broadcast_replace_to(
-      stream,
-      target: ActionView::RecordIdentifier.dom_id(message),
-      renderable: component,
-      layout: false
-    )
   end
 
   private
+
+  # Re-render a room message row and replace it in place. A message can live in up to
+  # two places (THREADS-2): the main room timeline (roots only — a reply never appears
+  # there) and an OPEN thread panel (a reply, or a root that has replies). The panel
+  # copy carries the "thread" id prefix and goes to the narrow per-thread stream, so a
+  # reply's reaction/edit/delete updates the panel without leaking to the room timeline.
+  # layout: false is required for renderable: with the StreamsChannel class method (it
+  # does NOT auto-suppress the layout like Turbo::Broadcastable) — without it the client
+  # drops the broadcast.
+  def broadcast_room_replace(room, message, mentioned_accounts, pinned)
+    base = {
+      message: message,
+      display_name: author_display_name(room, message),
+      reactor_names: room_reactor_names(room, message),
+      mentioned_accounts: mentioned_accounts,
+      pinned: pinned
+    }
+
+    if message.parent_message_id.nil?
+      Turbo::StreamsChannel.broadcast_replace_to(
+        "room:#{room.id}",
+        target: ActionView::RecordIdentifier.dom_id(message),
+        renderable: MessageComponent.new(**base),
+        layout: false
+      )
+    end
+
+    if message.parent_message_id || message.replies_count.to_i.positive?
+      root_id = message.parent_message_id || message.id
+      Turbo::StreamsChannel.broadcast_replace_to(
+        "thread:#{root_id}",
+        target: "thread_#{ActionView::RecordIdentifier.dom_id(message)}",
+        renderable: MessageComponent.new(**base, dom_id_prefix: "thread"),
+        layout: false
+      )
+    end
+  end
 
   # Author's per-channel display_name (never account_name), same resolution as
   # BroadcastRoomMessageJob, falling back to the global handle if no membership.

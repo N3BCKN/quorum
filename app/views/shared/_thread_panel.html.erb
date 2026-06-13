@@ -12,9 +12,9 @@
       <h2 class="font-display font-semibold text-[15px] text-text">Thread</h2>
       <span class="text-[12px] text-text-2">#<%= room.name %></span>
     </div>
-    <button type="button" data-action="thread-panel#close" title="Close" aria-label="Close thread"
-            class="grid place-items-center w-8 h-8 rounded-lg text-text-2 t-fast hover:bg-bg hover:text-text press">
-      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    <button type="button" data-action="thread-panel#close" title="Close thread" aria-label="Close thread"
+            class="grid place-items-center w-10 h-10 rounded-lg bg-bg border border-border text-text-2 shadow-card t-fast hover:bg-dnd/10 hover:text-dnd hover:border-dnd/40 press">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
     </button>
   </header>
   <%# No initial src — the controller sets it from the clicked indicator on first open. %>

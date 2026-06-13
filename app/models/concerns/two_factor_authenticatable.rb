@@ -1,3 +1,9 @@
+# rotp is an external gem (not Zeitwerk-autoloaded) and this concern dereferences
+# ROTP at load time (INTERVAL below), so require it explicitly here rather than
+# relying on Bundler load order — otherwise a worker that loads Account before the
+# gem is required (Sidekiq) blows up with `uninitialized constant ...::ROTP`.
+require "rotp"
+
 # Opt-in TOTP (RFC 6238) second factor for an Account's PASSWORD login.
 #
 # State lives in three columns (see AddTotpToAccounts): totp_secret (encrypted),

@@ -5,8 +5,18 @@
     collide with the same messages in the live timeline underneath (and broadcasts keep
     targeting the timeline copy). %>
 <%= turbo_frame_tag "thread_panel", class: "flex-1 min-h-0 flex flex-col" do %>
+  <%# thread-channel subscribes this open panel to "thread:#{root.id}" (THREADS-2) for
+      live replies. Mounted inside the frame body, so switching threads (frame reload)
+      disconnects this subscription and connects one for the new root.
+      messages: reuses the timeline scroll controller — pins to the bottom on open and
+      keeps a newly-appended reply (own or broadcast) in view when already near the
+      bottom. No sentinel/anchor here (the full thread is loaded), so it degrades to
+      scroll-to-bottom only. %>
   <div data-viewer-id="<%= current_account.id %>"
        data-viewer-can-moderate="<%= @viewer_can_moderate %>"
+       data-controller="thread-channel messages"
+       data-thread-channel-room-id-value="<%= @room.id %>"
+       data-thread-channel-message-id-value="<%= @panel.root.id %>"
        class="flex-1 overflow-y-auto scroll-light px-5 py-4">
     <%# Root message — the start of the thread. %>
     <div class="pb-2 border-b border-border">

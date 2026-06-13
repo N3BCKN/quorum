@@ -1,0 +1,14 @@
+<%# Stable wrapper — always present on the live timeline so BroadcastThreadReplyJob can
+    fill/refresh it live, even on the first reply (0→1). Empty until the root has replies. %>
+<div id="<%= wrapper_id %>">
+  <% if show? %>
+    <button type="button" data-action="thread-panel#open" data-thread-panel-url-param="<%= thread_path %>"
+            class="mt-1.5 ml-[52px] flex items-center gap-2 h-8 pl-2 pr-3 rounded-lg t-fast hover:bg-surface hover:shadow-card border border-transparent hover:border-border press">
+      <svg class="w-4 h-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      <span class="text-[12.5px] font-semibold text-accent"><%= @message.replies_count %> <%= "reply".pluralize(@message.replies_count) %></span>
+      <% if last_reply_timestamp %>
+        <span class="text-[12px] text-text-2">last reply <%= last_reply_timestamp %></span>
+      <% end %>
+    </button>
+  <% end %>
+</div>

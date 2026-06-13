@@ -59,11 +59,15 @@ module CreateRoomMessage
     # Variants/transcode off the request path — never inline (scalability/CLAUDE.md).
     ProcessMessageImagesJob.perform_later(message.id) if message.images.attached?
     TranscodeVoiceNoteJob.perform_later(message.id)   if message.voice_note.attached?
-    # Live delivery: appended for every subscriber (sender included) via the broadcast.
-    # Thread replies are NOT broadcast to the main timeline — they must not leak into the
-    # room stream (their realtime delivery to the thread panel is phase 2). The reply's
-    # OWN turbo_stream response appends it to the open thread panel for the poster.
-    BroadcastRoomMessageJob.perform_later(message.id) unless message.parent_message_id
+    # Live delivery (sender included via the broadcast, so the POST response only resets
+    # the composer — DM-2 lesson). A thread reply must NOT reach the main room timeline:
+    # it goes to the narrow per-thread stream (open panels only) and bumps the root's
+    # "N replies" indicator on the room stream — never the reply itself (THREADS-2).
+    if message.parent_message_id
+      BroadcastThreadReplyJob.perform_later(message.id)
+    else
+      BroadcastRoomMessageJob.perform_later(message.id)
+    end
     # Increment unread counters at recipients (never the author) + push badges.
     FanOutUnreadJob.perform_later(message.id)
     # Email the OFFLINE mentioned recipients; 60s grace re-checks presence at delivery.
