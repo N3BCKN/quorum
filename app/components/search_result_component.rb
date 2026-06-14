@@ -21,15 +21,29 @@ class SearchResultComponent < ApplicationComponent
     @message.created_at.strftime("%b %-d, %Y · %l:%M %p").squeeze(" ")
   end
 
+  # A thread REPLY hit (THREADS-3): the reply lives in the thread panel, NOT the main
+  # timeline (RoomMessagePage filters parent_message_id IS NULL), so a `message_id` deep
+  # link would land on an absent anchor. Route it to open the thread panel for its root and
+  # scroll to the reply instead. Roots and ordinary messages keep the timeline deep link.
+  def reply?
+    @context&.target.is_a?(Room) && @message.parent_message_id.present?
+  end
+
   # Deep link to the message: the room/conversation it lives in, with `message_id`
   # so the page loads the window ENDING at this message (RoomMessagePage/
   # ConversationMessagePage `around_id`) and the timeline scrolls to + flashes it —
-  # wherever it sits in history, not just within the newest-50 window.
+  # wherever it sits in history, not just within the newest-50 window. A reply instead
+  # opens the room with the thread panel pre-opened on its root, anchored to the reply.
   def message_path
     target = @context&.target
     case target
     when Room
-      helpers.channel_room_path(target.channel, target, message_id: @message.id)
+      if reply?
+        helpers.channel_room_path(target.channel, target,
+                                  open_thread_id: @message.parent_message_id, anchor_reply_id: @message.id)
+      else
+        helpers.channel_room_path(target.channel, target, message_id: @message.id)
+      end
     when Conversation
       helpers.conversation_path(target, message_id: @message.id)
     end

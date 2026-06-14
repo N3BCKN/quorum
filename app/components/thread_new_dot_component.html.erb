@@ -1,0 +1,11 @@
+<%# Stable wrapper — always present so the per-account broadcast can fill/clear it live,
+    including the 0→new transition. Empty until the viewer has unseen replies. Aligned to
+    the thread indicator (avatar 40px + gap 12px = ml-[52px]). %>
+<div id="<%= wrapper_id %>">
+  <% if show? %>
+    <span class="mt-1 ml-[52px] inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-accent-tint text-accent text-[11.5px] font-semibold">
+      <span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
+      New replies
+    </span>
+  <% end %>
+</div>

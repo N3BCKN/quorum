@@ -53,6 +53,18 @@ RSpec.describe FanOutUnreadJob, type: :job do
       expect(unread(recipient, Unread.room_scope(room.id))[:count]).to eq(1)
     end
 
+    # THREADS-3 invariant: a thread reply must NEVER touch the room's main unread —
+    # it carries its own "new replies" signal instead. The cold-path twin of this guard
+    # is NavUnread#backfill (see nav_unread excludes-replies spec).
+    it "does NOT bump the room counter for a thread reply" do
+      root = room.messages.create!(author: author, body: "thread root")
+      reply = room.messages.create!(author: author, body: "a reply", parent_message: root)
+
+      described_class.perform_now(reply.id)
+
+      expect(unread(recipient, Unread.room_scope(room.id))[:count]).to eq(0)
+    end
+
     describe "collective mentions (mention_scope, no per-person rows)" do
       it "flags every recipient as mentioned from the scope alone" do
         # No Mention row for the recipient — the channel scope is the only source.

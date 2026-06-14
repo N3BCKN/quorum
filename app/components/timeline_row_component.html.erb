@@ -1,0 +1,6 @@
+<%# Relative wrapper: the message row replaces in place (target message_<id>) without
+    touching the per-viewer new-dot sibling beneath it. %>
+<div id="timeline_row_<%= @message.id %>" class="relative">
+  <%= render MessageComponent.new(message: @message, **@message_args) %>
+  <%= render ThreadNewDotComponent.new(message: @message, new: @thread_new) %>
+</div>

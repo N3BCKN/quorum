@@ -14,7 +14,7 @@
             subtitle: "No messages yet. The conversation will appear here.") %>
     <% else %>
       <% @messages.each do |message| %>
-        <%= render MessageComponent.new(message: message, display_name: display_name_for(message), reactor_names: @reactor_names, mentioned_accounts: mentioned_accounts_for(message), pinned: pinned?(message), saved: saved?(message)) %>
+        <%= render TimelineRowComponent.new(message: message, thread_new: thread_new?(message), display_name: display_name_for(message), reactor_names: @reactor_names, mentioned_accounts: mentioned_accounts_for(message), pinned: pinned?(message), saved: saved?(message)) %>
       <% end %>
     <% end %>
   </div>

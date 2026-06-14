@@ -30,6 +30,47 @@ RSpec.describe RoomMessagePage, type: :service do
     expect(page.before_id).to eq(page.messages.first.id)
   end
 
+  describe "thread_new_ids (THREADS-3 per-viewer 'new replies' dot)" do
+    let(:viewer) { Account.create!(email: "viewer@example.com", password: "password123") }
+
+    before { channel.memberships.create!(account: viewer, display_name: "Viewer", role: :member) }
+
+    # A reply + the denormalized root counters the CreateRoomMessage pipeline maintains
+    # (raw create! doesn't bump them). last_reply_at is fixed in the past so the marker
+    # comparison is deterministic.
+    def thread(root_author:, last_reply_at: 1.minute.ago)
+      root = room.messages.create!(author: root_author, body: "thread root")
+      room.messages.create!(author: author, body: "reply", parent_message: root)
+      root.update!(replies_count: 1, last_reply_at: last_reply_at)
+      root
+    end
+
+    it "flags a root the viewer authored once it has replies (never peeked)" do
+      root = thread(root_author: viewer)
+
+      page = described_class.new(room: room, viewer: viewer).call
+
+      expect(page.thread_new_ids).to include(root.id)
+    end
+
+    it "clears the flag once the viewer's marker is newer than the last reply" do
+      root = thread(root_author: viewer, last_reply_at: 2.minutes.ago)
+      ThreadRead.create!(account: viewer, root_message: root, last_read_at: 1.minute.ago)
+
+      page = described_class.new(room: room, viewer: viewer).call
+
+      expect(page.thread_new_ids).not_to include(root.id)
+    end
+
+    it "does not flag a thread the viewer neither authored nor opened (no noise)" do
+      root = thread(root_author: author)
+
+      page = described_class.new(room: room, viewer: viewer).call
+
+      expect(page.thread_new_ids).not_to include(root.id)
+    end
+  end
+
   describe "around_id (deep link into history)" do
     it "loads the window ending at the target (target is newest in the page) with older context" do
       messages = Array.new(10) { |i| room.messages.create!(author: author, body: "msg #{i}") }

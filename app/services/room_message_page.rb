@@ -8,6 +8,7 @@ class RoomMessagePage
 
   Result = Struct.new(:messages, :has_more, :before_time, :before_id, :anchor_dom_id, :has_newer,
                       :author_names, :reactor_names, :mentioned_accounts, :pinned_ids, :saved_ids,
+                      :thread_new_ids,
                       keyword_init: true)
 
   # `around_id` (optional): load the window ENDING at that message (the target is
@@ -47,7 +48,8 @@ class RoomMessagePage
       reactor_names: reactor_names(messages),
       mentioned_accounts: mentioned_accounts(messages),
       pinned_ids: pinned_ids(messages),
-      saved_ids: saved_ids(messages)
+      saved_ids: saved_ids(messages),
+      thread_new_ids: thread_new_ids(messages)
     )
   end
 
@@ -129,5 +131,26 @@ class RoomMessagePage
     return Set.new if ids.empty?
 
     SavedMessage.where(account_id: @viewer.id, message_id: ids).pluck(:message_id).to_set
+  end
+
+  # THREADS-3 — root ids with UNSEEN thread replies for this viewer (drives the per-viewer
+  # "new replies" dot). One query: the viewer's ThreadRead markers for the roots on this
+  # page that actually have replies. A root is "new" when its denormalized last_reply_at is
+  # newer than the viewer's marker — or, with no marker yet, when the viewer is the root
+  # author (their own thread they haven't peeked at). Someone who is neither author nor a
+  # prior visitor sees no dot (no noise). last_reply_at is denormalized, so no extra query.
+  def thread_new_ids(messages)
+    return Set.new if @viewer.nil?
+
+    roots = messages.select { |m| m.replies_count.to_i.positive? && m.last_reply_at.present? }
+    return Set.new if roots.empty?
+
+    markers = ThreadRead.where(account_id: @viewer.id, root_message_id: roots.map(&:id))
+                        .pluck(:root_message_id, :last_read_at).to_h
+    roots.each_with_object(Set.new) do |root, set|
+      read_at = markers[root.id]
+      seen = read_at ? root.last_reply_at > read_at : root.author_id == @viewer.id
+      set << root.id if seen
+    end
   end
 end

@@ -19,9 +19,13 @@ class MessageListComponent < ApplicationComponent
   # flash), and `has_newer` drives the "Jump to latest" pill back to the present.
   # `pinned_ids` / `saved_ids` are Sets resolved once by the page service (one query
   # each, no N+1) — the shared pin state and the viewer's private saved set for the page.
+  # `thread_new_ids` (THREADS-3) is a Set of root message ids that have unseen thread
+  # replies for THIS viewer (resolved once by the page service, one query). Drives the
+  # per-viewer "new replies" dot, rendered as a sibling of the row by TimelineRowComponent.
   def initialize(messages:, room:, author_names:, has_more:, before_time:, before_id:, current_account:,
                  reactor_names: {}, mentioned_accounts: {}, viewer_can_moderate: false,
-                 pinned_ids: Set.new, saved_ids: Set.new, anchor_dom_id: nil, has_newer: false)
+                 pinned_ids: Set.new, saved_ids: Set.new, anchor_dom_id: nil, has_newer: false,
+                 thread_new_ids: Set.new)
     @messages = messages
     @room = room
     @author_names = author_names
@@ -36,6 +40,11 @@ class MessageListComponent < ApplicationComponent
     @saved_ids = saved_ids
     @anchor_dom_id = anchor_dom_id
     @has_newer = has_newer
+    @thread_new_ids = thread_new_ids
+  end
+
+  def thread_new?(message)
+    @thread_new_ids.include?(message.id)
   end
 
   def pinned?(message)

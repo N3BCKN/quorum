@@ -26,6 +26,11 @@ class RoomThreadsController < ApplicationController
     authorize! @room, to: :show?
     @panel = ThreadPanel.new(root: @root, viewer: current_account).call
     @viewer_can_moderate = allowed_to?(:moderate?, @room)
+    # THREADS-3: opening the panel marks this thread read for the viewer (their "new
+    # replies" dot is now caught up) and the deep-link anchor (from a search hit / email)
+    # tells the reused messages_controller which reply row to scroll to + flash.
+    mark_thread_read
+    @anchor_dom_id = "thread_message_#{params[:anchor].to_i}" if params[:anchor].present?
     render layout: false
   end
 
@@ -60,6 +65,25 @@ class RoomThreadsController < ApplicationController
   end
 
   private
+
+  # Upsert the viewer's per-thread read marker to "now" (idempotent on the unique
+  # (account_id, root_message_id) index — concurrent opens collapse to one row) and clear
+  # their "new replies" dot live on their own signed stream, so an open room in another tab
+  # updates too. The dot carries no content; the clear is viewer-private (THREADS-3).
+  def mark_thread_read
+    now = Time.current
+    ThreadRead.upsert(
+      { account_id: current_account.id, root_message_id: @root.id,
+        last_read_at: now, created_at: now, updated_at: now },
+      unique_by: %i[account_id root_message_id]
+    )
+    Turbo::StreamsChannel.broadcast_replace_to(
+      "account:#{current_account.id}:unread",
+      target: "thread_newdot_#{@root.id}",
+      renderable: ThreadNewDotComponent.new(message: @root, new: false),
+      layout: false
+    )
+  end
 
   def build_reply(attrs)
     @room.messages.new(attrs.merge(parent_message: @root, author: current_account))

@@ -132,6 +132,7 @@ module NavUnread
     counts = Message.kept.where(messageable_type: type, messageable_id: ids)
                     .joins(cursor_join)
                     .where("messages.id > COALESCE(cur.last_read_message_id, 0)")
+                    .merge(thread_filter(type))
                     .group(:messageable_id).count
     latest = Message.where(messageable_type: type, messageable_id: ids)
                     .group(:messageable_id).maximum(:id)
@@ -141,6 +142,15 @@ module NavUnread
       Unread.seed(account.id, Unread.public_send(scope_for, id), count: count, seen: latest[id] || 0)
       yield id, { count: count, mentions: 0 }
     end
+  end
+
+  # THREADS-3: room thread replies are excluded from the room's main unread, so the
+  # cold-key backfill COUNT must match the hot-path guard in FanOutUnreadJob (which
+  # skips replies). Rooms → only roots (parent_message_id IS NULL); Conversations have
+  # no threads this phase, so no filter. Keeping both sides identical prevents the badge
+  # from drifting when a Redis key is evicted and rebuilt from the DB.
+  def thread_filter(type)
+    type == "Room" ? Message.where(parent_message_id: nil) : Message.all
   end
 
   def read_scopes(account_id, scopes)

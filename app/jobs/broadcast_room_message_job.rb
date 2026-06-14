@@ -29,11 +29,17 @@ class BroadcastRoomMessageJob < ApplicationJob
     # concern), the StreamsChannel class method does NOT auto-suppress the layout
     # for renderable:, so without it the component renders wrapped in the full
     # application HTML document and the client drops the broadcast.
+    # Append the TimelineRowComponent wrapper (not the bare row) so a freshly-appended
+    # root already carries its per-viewer thread new-dot target (thread_newdot_<id>) —
+    # otherwise a later reply's per-account dot push would hit a missing element and the
+    # dot would only appear on reload (THREADS-3). thread_new is false at birth (no replies
+    # yet); the dot is filled later by BroadcastThreadReplyJob's per-account fan-out.
     Turbo::StreamsChannel.broadcast_append_to(
       "room:#{room.id}",
       target: "#{ActionView::RecordIdentifier.dom_id(room)}_messages_list",
-      renderable: MessageComponent.new(message: message, display_name: display_name,
-                                       mentioned_accounts: mentioned_accounts),
+      renderable: TimelineRowComponent.new(message: message, thread_new: false,
+                                           display_name: display_name,
+                                           mentioned_accounts: mentioned_accounts),
       layout: false
     )
   end

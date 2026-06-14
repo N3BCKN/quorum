@@ -16,6 +16,9 @@
       <%= render ToggleComponent.new(form: f, scope: "notification_preferences", key: "mentions",
             title: "Mentions & keywords", description: "Email me when someone @mentions me and I'm offline",
             checked: @account.notification_pref?(:mentions)) %>
+      <%= render ToggleComponent.new(form: f, scope: "notification_preferences", key: "thread_replies",
+            title: "Thread replies", description: "Email me when someone replies to a thread I started and I'm offline",
+            checked: @account.notification_pref?(:thread_replies)) %>
     </div>
 
     <div class="pt-5">

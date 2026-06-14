@@ -2,11 +2,14 @@
     thread-panel controller scope. Unlike the Pinned panel (one fixed src), a thread loads
     a DIFFERENT root each time: the controller sets the frame `src` from the clicked
     indicator's data-url every open, so switching threads re-fetches. The frame body comes
-    from room_threads#show. Replies appear after open/reopen (no realtime this phase). %>
+    from room_threads#show.
+    THREADS-3: `open_src` (optional) pre-opens the panel server-side for a search/email deep
+    link to a reply — the frame eager-loads that src and the overlay starts visible. %>
+<% open_src = local_assigns[:open_src] %>
 <div data-thread-panel-target="backdrop" data-action="click->thread-panel#close"
-     class="hidden fixed inset-0 z-40 bg-ink/30"></div>
+     class="<%= "hidden" unless open_src %> fixed inset-0 z-40 bg-ink/30"></div>
 <aside data-thread-panel-target="panel"
-       class="hidden fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] max-w-[92vw] bg-surface border-l border-border shadow-card flex flex-col">
+       class="<%= "hidden" unless open_src %> fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] max-w-[92vw] bg-surface border-l border-border shadow-card flex flex-col">
   <header class="h-[60px] shrink-0 flex items-center justify-between gap-3 px-5 border-b border-border">
     <div>
       <h2 class="font-display font-semibold text-[15px] text-text">Thread</h2>
@@ -17,8 +20,9 @@
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
     </button>
   </header>
-  <%# No initial src — the controller sets it from the clicked indicator on first open. %>
-  <%= turbo_frame_tag "thread_panel",
+  <%# No initial src for a normal load — the controller sets it from the clicked indicator
+      on first open. A deep link (open_src) eager-loads the panel body immediately. %>
+  <%= turbo_frame_tag "thread_panel", src: open_src,
         data: { "thread-panel-target": "frame" },
         class: "flex-1 min-h-0 flex flex-col" do %>
     <div class="p-6 text-center text-[13px] text-text-2">Loading…</div>

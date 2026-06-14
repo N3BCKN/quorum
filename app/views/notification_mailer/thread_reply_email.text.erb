@@ -1,0 +1,10 @@
+<%= @author_name %> replied to your thread in #<%= @room.name %>
+
+<%= @author_name %> replied to a thread you started in #<%= @room.name %> (<%= @channel.name %>) on Quorum.
+<% if @preview %>
+  "<%= @preview %>"
+<% end %>
+Open the thread:
+<%= @url %>
+
+You're receiving this because thread-reply emails are on. Manage this in your notification settings.

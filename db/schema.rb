@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_13_190405) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_14_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -303,6 +303,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_13_190405) do
     t.index ["account_id"], name: "index_sessions_on_account_id"
   end
 
+  create_table "thread_reads", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "last_read_at", null: false
+    t.bigint "root_message_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "root_message_id"], name: "index_thread_reads_on_account_id_and_root_message_id", unique: true
+    t.index ["account_id"], name: "index_thread_reads_on_account_id"
+    t.index ["root_message_id"], name: "index_thread_reads_on_root_message_id"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "api_tokens", "accounts"
@@ -335,4 +346,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_13_190405) do
   add_foreign_key "saved_messages", "accounts"
   add_foreign_key "saved_messages", "messages"
   add_foreign_key "sessions", "accounts"
+  add_foreign_key "thread_reads", "accounts"
+  add_foreign_key "thread_reads", "messages", column: "root_message_id"
 end

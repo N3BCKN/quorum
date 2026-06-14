@@ -33,6 +33,14 @@ class FanOutUnreadJob < ApplicationJob
   private
 
   def fan_out_room(message, room)
+    # THREADS-3: a thread reply NEVER touches the room's main unread counter (count OR
+    # mention) — it would inflate the room badge with messages that don't live in the
+    # main stream and break the meaning of last_read_message_id. The thread carries its
+    # OWN "new replies" signal (ThreadRead / new-dot, fanned out by BroadcastThreadReplyJob)
+    # and offline mentions still email (NotifyOfflineRecipientsJob). The cold-path twin of
+    # this guard is NavUnread#backfill (parent_message_id IS NULL) — the two MUST agree.
+    return if message.parent_message_id
+
     recipients = MessageRecipients.for(message)
     # A collective scope (@everyone / @here) flags EVERY recipient as mentioned — no
     # per-person Mention row exists, the scope IS the source. `none` falls back to the

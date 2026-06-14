@@ -27,6 +27,11 @@ class RoomsController < ApplicationController
     @current_membership = @channel.memberships.status_active.find_by(account_id: current_account.id)
     # Entering the room marks it read (idempotent, background) — zeroes the badge.
     MarkReadJob.perform_later(current_account.id, "Room", @room.id)
+    # THREADS-3: a search hit / email link to a thread REPLY opens the room with the
+    # thread panel pre-opened on its root and scrolled to the reply. We validate the root
+    # inside this room's roots (access already enforced by authorize! @room above) and hand
+    # the panel its eager frame src; an unknown id simply leaves the panel closed.
+    @open_thread_src = thread_panel_src
   end
 
   def new
@@ -76,6 +81,19 @@ class RoomsController < ApplicationController
   end
 
   private
+
+  # Eager thread-panel frame src for a deep link to a reply (open_thread_id = the root,
+  # anchor_reply_id = the reply to flash). Returns nil unless the root is a real root
+  # message in THIS room — so a forged/foreign id can never widen access past the room.
+  def thread_panel_src
+    root_id = params[:open_thread_id]
+    return if root_id.blank?
+
+    root = @room.messages.where(parent_message_id: nil).find_by(id: root_id)
+    return unless root
+
+    channel_room_message_thread_path(@channel, @room, root, anchor: params[:anchor_reply_id])
+  end
 
   def room_record_not_found(_error)
     if @channel

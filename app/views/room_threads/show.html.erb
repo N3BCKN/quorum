@@ -12,11 +12,14 @@
       keeps a newly-appended reply (own or broadcast) in view when already near the
       bottom. No sentinel/anchor here (the full thread is loaded), so it degrades to
       scroll-to-bottom only. %>
+  <%# data-anchor-id (THREADS-3): set when arriving from a search hit / email deep link to
+      a reply — the reused messages_controller scrolls to + flashes #thread_message_<id>. %>
   <div data-viewer-id="<%= current_account.id %>"
        data-viewer-can-moderate="<%= @viewer_can_moderate %>"
        data-controller="thread-channel messages"
        data-thread-channel-room-id-value="<%= @room.id %>"
        data-thread-channel-message-id-value="<%= @panel.root.id %>"
+       data-anchor-id="<%= @anchor_dom_id %>"
        class="flex-1 overflow-y-auto scroll-light px-5 py-4">
     <%# Root message — the start of the thread. %>
     <div class="pb-2 border-b border-border">

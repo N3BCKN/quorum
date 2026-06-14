@@ -33,7 +33,12 @@ class NotifyOfflineRecipientsJob < ApplicationJob
     return unless message && !message.deleted?
 
     case message.messageable
-    when Room         then notify_mentions(message, message.messageable)
+    when Room
+      notify_mentions(message, message.messageable)
+      # THREADS-3: a thread reply also signals the ROOT author (their thread got activity),
+      # even without an @-mention. Mentions are handled above and take precedence (dedup
+      # inside), so the root author never gets two emails for one reply.
+      notify_thread_author(message) if message.parent_message_id
     when Conversation then notify_dm(message, message.messageable)
     end
   end
@@ -46,6 +51,39 @@ class NotifyOfflineRecipientsJob < ApplicationJob
     recipients = MessageRecipients.for(message)
     eligible = message.mention_scope_none? ? message.mentions.pluck(:account_id) : recipients
     deliver(eligible, pref: :mentions, source: "room#{room.id}", mailer: :mention_email, message: message)
+  end
+
+  # Thread reply → the ROOT author only (UPROSZCZONE: not every thread participant — that
+  # would be a follow/unfollow feature). Skip when the root author IS the replier (no
+  # self-notify) or is already covered by notify_mentions (the @-mention email is higher
+  # signal — dedup so one reply never sends two emails). Reuses the SAME offline gate,
+  # per-source throttle and global cap as every other notification.
+  def notify_thread_author(reply)
+    root = reply.parent_message
+    return unless root
+
+    author_id = root.author_id
+    # Access boundary: only email the root author if they are STILL an authorized recipient
+    # of this reply — MessageRecipients enforces active (non-banned) membership, the room's
+    # min_role gate, and blocker exclusion, and already drops the replier (so this also
+    # covers "no self-notify"). Without this, a root author who started the thread and was
+    # later banned / demoted / removed would receive the reply's preview by email (leak).
+    # Same boundary the badge / mention / new-dot fan-out uses.
+    recipients = MessageRecipients.for(reply)
+    return unless recipients.include?(author_id)
+    # Dedup: if the reply ALSO @-mentions the root author, notify_mentions already emails
+    # them (higher signal) — don't send twice.
+    return if mentioned_author_ids(reply, recipients).include?(author_id)
+
+    deliver([ author_id ], pref: :thread_replies, source: "thread#{root.id}",
+            mailer: :thread_reply_email, message: reply)
+  end
+
+  # The account ids notify_mentions would already email for this reply (individual @handle,
+  # or every recipient under a collective @everyone/@here) — used to dedup the root author.
+  # Takes the already-computed recipients so the collective case doesn't re-query.
+  def mentioned_author_ids(reply, recipients)
+    reply.mention_scope_none? ? reply.mentions.pluck(:account_id) : recipients
   end
 
   # Conversation: every other participant of the DM.

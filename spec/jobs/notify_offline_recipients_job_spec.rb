@@ -86,6 +86,57 @@ RSpec.describe NotifyOfflineRecipientsJob, type: :job do
     end
   end
 
+  describe "thread replies (root-author signal, THREADS-3)" do
+    # author started the thread; recipient (Bob) replies into it.
+    let(:root) { room.messages.create!(author: author, body: "let's discuss") }
+
+    def reply_from(account, body: "good point")
+      room.messages.create!(author: account, body: body, parent_message: root)
+    end
+
+    it "emails the offline root author about a reply (no @-mention needed)" do
+      expect { described_class.perform_now(reply_from(recipient).id) }
+        .to have_enqueued_mail(NotificationMailer, :thread_reply_email).once
+    end
+
+    it "does NOT email the root author when they are online" do
+      allow(Presence).to receive(:offline?).with(author.id).and_return(false)
+      expect { described_class.perform_now(reply_from(recipient).id) }
+        .not_to have_enqueued_mail(NotificationMailer, :thread_reply_email)
+    end
+
+    it "does NOT email a root author who has lost room access since starting the thread (boundary)" do
+      # author started `root` while a member; now their membership is banned. A reply must
+      # not leak its preview to someone who can no longer read the room.
+      reply = reply_from(recipient)
+      author.memberships.find_by(channel: channel).update!(status: :banned)
+
+      expect { described_class.perform_now(reply.id) }
+        .not_to have_enqueued_mail(NotificationMailer, :thread_reply_email)
+    end
+
+    it "does NOT email when the replier IS the root author (no self-notify)" do
+      expect { described_class.perform_now(reply_from(author).id) }
+        .not_to have_enqueued_mail(NotificationMailer, :thread_reply_email)
+    end
+
+    it "respects the thread_replies preference toggle" do
+      author.update!(notification_preferences: { "thread_replies" => false })
+      expect { described_class.perform_now(reply_from(recipient).id) }
+        .not_to have_enqueued_mail(NotificationMailer, :thread_reply_email)
+    end
+
+    it "dedups: a reply that ALSO @-mentions the root author sends only the mention email" do
+      msg = reply_from(recipient, body: "ping @author look")
+      ResolveMentions.call(msg)
+      expect { described_class.perform_now(msg.id) }
+        .to have_enqueued_mail(NotificationMailer, :mention_email).once
+      # The thread-author branch defers to the higher-signal mention email.
+      expect { described_class.perform_now(msg.id) }
+        .not_to have_enqueued_mail(NotificationMailer, :thread_reply_email)
+    end
+  end
+
   describe "direct messages" do
     let(:conversation) do
       FindOrCreateDirectConversation.new(account: author, other: recipient).tap(&:call).conversation

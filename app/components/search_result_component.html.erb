@@ -10,6 +10,14 @@
       <div class="flex items-center gap-1.5 text-[12px] text-text-2 truncate mb-0.5">
         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg>
         <span class="truncate"><%= context_label %></span>
+        <%# THREADS-3: this hit is a thread reply — flag it so the user knows the click
+            opens the thread panel (where the reply lives), not the main stream. %>
+        <% if reply? %>
+          <span class="shrink-0 inline-flex items-center gap-1 text-accent">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            in thread
+          </span>
+        <% end %>
       </div>
     <% end %>
 

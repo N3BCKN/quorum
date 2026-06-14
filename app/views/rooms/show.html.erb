@@ -69,7 +69,8 @@
               current_account: current_account, viewer_can_moderate: allowed_to?(:moderate?, @room),
               pinned_ids: @page.pinned_ids, saved_ids: @page.saved_ids,
               has_more: @page.has_more, before_time: @page.before_time, before_id: @page.before_id,
-              anchor_dom_id: @page.anchor_dom_id, has_newer: @page.has_newer) %>
+              anchor_dom_id: @page.anchor_dom_id, has_newer: @page.has_newer,
+              thread_new_ids: @page.thread_new_ids) %>
 
         <% if allowed_to?(:post?, @room) %>
           <%= render TypingIndicatorComponent.new %>
@@ -90,6 +91,6 @@
     </div>
 
     <%= render "shared/pinned_panel", src: channel_room_pinned_path(@channel, @room) %>
-    <%= render "shared/thread_panel", room: @room %>
+    <%= render "shared/thread_panel", room: @room, open_src: @open_thread_src %>
   </main>
 <% end %>

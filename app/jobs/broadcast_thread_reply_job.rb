@@ -66,5 +66,34 @@ class BroadcastThreadReplyJob < ApplicationJob
       renderable: ThreadIndicatorComponent.new(message: root),
       layout: false
     )
+
+    # 4. THREADS-3 — per-VIEWER "new replies" dot. The indicator above is viewer-agnostic;
+    #    this dot is personal, so it goes to each participant's OWN signed stream
+    #    (account:#{id}:unread, already subscribed by the nav on every room page), targeting
+    #    the sibling element TimelineRowComponent renders OUTSIDE the row.
+    fan_out_new_dots(reply, root)
+  end
+
+  private
+
+  # The dot reaches the thread's PARTICIPANTS: people who previously opened it
+  # (ThreadRead) plus the root author — minus the replier (no self-notify, handled by
+  # MessageRecipients excluding the author). Intersected with MessageRecipients.for(reply)
+  # (the SAME access boundary as the badge / mention fan-out) so the dot can never reach
+  # someone who lost access / was banned, and it carries no message content (just a signal).
+  # Capped like FanOutUnreadJob; anyone dropped self-heals on the next room load.
+  def fan_out_new_dots(reply, root)
+    authorized = MessageRecipients.for(reply).to_set
+    engaged = ThreadRead.where(root_message_id: root.id).pluck(:account_id)
+    participants = (engaged << root.author_id).uniq.select { |id| authorized.include?(id) }
+
+    participants.first(FanOutUnreadJob::MAX_RECIPIENTS).each do |account_id|
+      Turbo::StreamsChannel.broadcast_replace_to(
+        "account:#{account_id}:unread",
+        target: "thread_newdot_#{root.id}",
+        renderable: ThreadNewDotComponent.new(message: root, new: true),
+        layout: false
+      )
+    end
   end
 end

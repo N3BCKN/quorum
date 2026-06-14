@@ -18,6 +18,22 @@ class NotificationMailer < ApplicationMailer
     mail(to: @recipient.email, subject: "#{@author_name} mentioned you in ##{@room.name}")
   end
 
+  # THREADS-3: a reply landed in a thread this recipient started. @message is the reply;
+  # the URL deep-links into the room with the thread panel pre-opened on the root and
+  # scrolled to this reply (same params RoomsController#show consumes).
+  def thread_reply_email
+    @recipient = params[:recipient]
+    @message = params[:message]
+    @root = @message.parent_message
+    @room = @message.messageable
+    @channel = @room.channel
+    @author_name = author_display_name(@channel, @message.author)
+    @preview = preview_of(@message)
+    @url = channel_room_url(@channel, @room, open_thread_id: @root.id, anchor_reply_id: @message.id)
+
+    mail(to: @recipient.email, subject: "#{@author_name} replied to your thread in ##{@room.name}")
+  end
+
   def direct_message_email
     @recipient = params[:recipient]
     @message = params[:message]

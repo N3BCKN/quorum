@@ -68,8 +68,11 @@ module CreateRoomMessage
     else
       BroadcastRoomMessageJob.perform_later(message.id)
     end
-    # Increment unread counters at recipients (never the author) + push badges.
-    FanOutUnreadJob.perform_later(message.id)
+    # Increment unread counters at recipients (never the author) + push badges. Thread
+    # replies are EXCLUDED from the main room unread (THREADS-3) — they carry their own
+    # "new" signal via BroadcastThreadReplyJob, so we skip the enqueue here (and the job
+    # keeps a defensive guard for any other caller).
+    FanOutUnreadJob.perform_later(message.id) unless message.parent_message_id
     # Email the OFFLINE mentioned recipients; 60s grace re-checks presence at delivery.
     NotifyOfflineRecipientsJob.set(wait: 60.seconds).perform_later(message.id)
     true

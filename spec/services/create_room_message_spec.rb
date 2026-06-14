@@ -73,12 +73,20 @@ RSpec.describe CreateRoomMessage do
       }.not_to have_enqueued_job(BroadcastRoomMessageJob)
     end
 
-    it "still fans out unread (so @mentions in a reply notify via the existing pipeline)" do
+    it "does NOT fan out the room unread for a reply (THREADS-3: replies have their own 'new' signal)" do
       reply = build_reply
 
       expect {
         described_class.call(message: reply, can_everyone: false)
-      }.to have_enqueued_job(FanOutUnreadJob)
+      }.not_to have_enqueued_job(FanOutUnreadJob)
+    end
+
+    it "still enqueues offline notifications for a reply (reply @mentions + the root-author signal)" do
+      reply = build_reply
+
+      expect {
+        described_class.call(message: reply, can_everyone: false)
+      }.to have_enqueued_job(NotifyOfflineRecipientsJob)
     end
 
     it "still broadcasts a normal (parent-less) message — regression guard" do

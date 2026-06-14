@@ -28,10 +28,15 @@ class Account < ApplicationRecord
   # reads :direct_messages and :mentions. (The in-app unread badge is independent and
   # always on — it reads no preference.) Keys without a backend are intentionally NOT
   # listed here, so they can never be saved as a working preference.
-  NOTIFICATION_KEYS = %w[direct_messages mentions].freeze
+  # thread_replies (THREADS-3): email me when someone replies to a thread I started,
+  # even without an @-mention. Delivered by NotifyOfflineRecipientsJob#notify_thread_author
+  # (offline-gated + throttled like the others); the in-app signal is the thread new-dot,
+  # which is always on (reads no preference, like the unread badge).
+  NOTIFICATION_KEYS = %w[direct_messages mentions thread_replies].freeze
   NOTIFICATION_DEFAULTS = {
     "direct_messages" => true,
-    "mentions" => true
+    "mentions" => true,
+    "thread_replies" => true
   }.freeze
 
   # validations: false — OAuth-only accounts legitimately have no password.
