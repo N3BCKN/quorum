@@ -50,7 +50,9 @@ RSpec.describe "API V1 messages", type: :request do
 
     it "excludes thread replies from the room timeline (THREADS-1)" do
       root  = create_message(body: "root")
-      reply = root.replies.new(author: author, body: "reply", messageable: room)
+      # Sentinel body so the content-leak guard below can't collide with serializer field
+      # names (e.g. the additive reply_count key contains the substring "reply").
+      reply = root.replies.new(author: author, body: "zzz-leak-canary", messageable: room)
       reply.save!(validate: false)
       _token, raw = issue_token
 
@@ -58,7 +60,31 @@ RSpec.describe "API V1 messages", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(data_ids).to eq([ root.id ])
-      expect(response.body).not_to include("reply")
+      expect(response.body).not_to include("zzz-leak-canary")
+    end
+
+    it "includes thread replies in a flat stream when include_thread_replies=true (THREADS-API)" do
+      root  = create_message(body: "root")
+      reply = root.replies.new(author: author, body: "a reply", messageable: room)
+      reply.save!(validate: false)
+      _token, raw = issue_token
+
+      get "/api/v1/rooms/#{room.id}/messages", headers: bearer(raw), params: { include_thread_replies: true }
+
+      expect(response).to have_http_status(:ok)
+      expect(data_ids).to contain_exactly(root.id, reply.id)
+    end
+
+    it "exposes parent_message_id (null) and reply_count on root rows (THREADS-API)" do
+      root = create_message(body: "root")
+      root.update_columns(replies_count: 2)
+      _token, raw = issue_token
+
+      get "/api/v1/rooms/#{room.id}/messages", headers: bearer(raw)
+
+      row = json.fetch("data").first
+      expect(row["parent_message_id"]).to be_nil
+      expect(row["reply_count"]).to eq(2)
     end
 
     it "returns the minimal author projection with the per-channel display_name" do
@@ -149,7 +175,9 @@ RSpec.describe "API V1 messages", type: :request do
 
       get "/api/v1/rooms/#{room.id}/messages", headers: bearer(raw)
 
-      expect(json.fetch("data").first.keys).to contain_exactly("id", "body", "author", "created_at", "edited_at")
+      expect(json.fetch("data").first.keys).to contain_exactly(
+        "id", "body", "author", "created_at", "edited_at", "parent_message_id", "reply_count"
+      )
     end
 
     it "issues a constant number of queries regardless of page size or author count (no N+1)" do
@@ -221,6 +249,119 @@ RSpec.describe "API V1 messages", type: :request do
       expect(response).to have_http_status(:not_found)
       expect(error_code).to eq("not_found")
       expect(inaccessible_body).to eq(response.body)
+    end
+  end
+
+  describe "GET /api/v1/messages/:id/replies (thread)" do
+    # Persist a reply at a deterministic created_at so the keyset order is stable.
+    def create_reply(root:, by: author, body: "reply", at: nil, deleted: false)
+      reply = root.replies.new(author: by, body: body, messageable: root.messageable)
+      reply.save!(validate: false)
+      updates = {}
+      updates[:created_at] = at if at
+      updates[:deleted_at] = Time.current if deleted
+      reply.update_columns(updates) if updates.any?
+      reply
+    end
+
+    it "returns a root's replies newest-first with a working cursor" do
+      root = create_message(body: "root")
+      base = Time.current.change(usec: 0)
+      ids_oldest_first = Array.new(5) { |i| create_reply(root: root, body: "r#{i}", at: base + i.seconds).id }
+      expected_desc = ids_oldest_first.reverse
+      _token, raw = issue_token
+
+      collected = []
+      cursor = nil
+      loop do
+        params = { limit: 2 }
+        params[:cursor] = cursor if cursor
+        get "/api/v1/messages/#{root.id}/replies", headers: bearer(raw), params: params
+        expect(response).to have_http_status(:ok)
+        collected.concat(data_ids)
+        cursor = json["next_cursor"]
+        break if cursor.nil?
+      end
+
+      expect(collected).to eq(expected_desc)
+      expect(json["next_cursor"]).to be_nil
+    end
+
+    it "omits soft-deleted replies" do
+      root = create_message(body: "root")
+      kept    = create_reply(root: root, body: "alive")
+      _deleted = create_reply(root: root, body: "gone", deleted: true)
+      _token, raw = issue_token
+
+      get "/api/v1/messages/#{root.id}/replies", headers: bearer(raw)
+
+      expect(data_ids).to eq([ kept.id ])
+      expect(response.body).not_to include("gone")
+    end
+
+    it "returns an empty page for a root with no replies" do
+      root = create_message(body: "root")
+      _token, raw = issue_token
+
+      get "/api/v1/messages/#{root.id}/replies", headers: bearer(raw)
+
+      expect(response).to have_http_status(:ok)
+      expect(json.fetch("data")).to eq([])
+      expect(json["next_cursor"]).to be_nil
+    end
+
+    it "returns a neutral 404 when :id is a reply, not a root (single-level)" do
+      root  = create_message(body: "root")
+      reply = create_reply(root: root, body: "child")
+      _token, raw = issue_token
+
+      get "/api/v1/messages/#{reply.id}/replies", headers: bearer(raw)
+
+      expect(response).to have_http_status(:not_found)
+      expect(error_code).to eq("not_found")
+    end
+
+    it "returns a neutral 404 for an inaccessible root, identical to a missing id" do
+      secret_channel = Channel.create!(name: "Secret", owner: author, visibility: :private)
+      secret_room    = secret_channel.rooms.create!(name: "Hidden")
+      hidden_root    = create_message(in_room: secret_room, by: author, body: "secret")
+      create_reply(root: hidden_root, body: "secret reply")
+      _token, raw = issue_token
+
+      get "/api/v1/messages/#{hidden_root.id}/replies", headers: bearer(raw)
+      inaccessible_body = response.body
+
+      get "/api/v1/messages/999999/replies", headers: bearer(raw)
+
+      expect(response).to have_http_status(:not_found)
+      expect(inaccessible_body).to eq(response.body)
+    end
+
+    it "returns a neutral 404 for a soft-deleted root" do
+      root = create_message(body: "root", deleted: true)
+      _token, raw = issue_token
+
+      get "/api/v1/messages/#{root.id}/replies", headers: bearer(raw)
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "issues a constant number of queries regardless of reply/author count (no N+1)" do
+      root = create_message(body: "root")
+      base = Time.current.change(usec: 0)
+      15.times do |i|
+        a = Account.create!(account_name: "r#{i}", email: "r#{i}@example.com", password: "password123")
+        channel.memberships.create!(account: a, display_name: "R#{i}", role: :member)
+        create_reply(root: root, by: a, body: "r#{i}", at: base + i.seconds)
+      end
+      _token, raw = issue_token
+      get "/api/v1/messages/#{root.id}/replies", headers: bearer(raw), params: { limit: 1 } # warm last_used_at
+
+      small = count_queries { get "/api/v1/messages/#{root.id}/replies", headers: bearer(raw), params: { limit: 2 } }
+      large = count_queries { get "/api/v1/messages/#{root.id}/replies", headers: bearer(raw), params: { limit: 15 } }
+
+      expect(large).to eq(small)
+      expect(large).to be <= 10
     end
   end
 

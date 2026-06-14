@@ -166,4 +166,40 @@ RSpec.describe RoomPolicy, type: :policy do
       expect(scoped_for(outsider)).to be_empty
     end
   end
+
+  # THREADS-API drift guard (M1): the read API gates a room's message history through TWO
+  # implementations of the same rule — RoomPolicy#show? (controller #index) and the SQL
+  # Message.searchable_by scope (#show / #replies). Both must encode "active, non-banned
+  # membership whose rank clears min_role" identically, or a (thread) message could be
+  # readable via one path but not the other. This pins them together across the access
+  # matrix so a future change to ban/min_role semantics can't let the two drift apart.
+  describe "agreement with Message.searchable_by (room read boundary)" do
+    let(:banned_admin) { Account.create!(email: "ba-search@example.com", password: "password123") }
+
+    before { channel.memberships.create!(account: banned_admin, display_name: "BA", role: :admin, status: :banned) }
+
+    def message_in(room)
+      message = room.messages.new(author: owner, body: "boundary")
+      message.save!(validate: false)
+      message
+    end
+
+    def searchable?(account, message)
+      Message.searchable_by(account).where(id: message.id).exists?
+    end
+
+    %i[open_room mod_room adm_room].each do |room_name|
+      context "in #{room_name}" do
+        %i[owner admin moderator member outsider banned_admin].each do |account_name|
+          it "searchable_by agrees with #show? for #{account_name}" do
+            room    = public_send(room_name)
+            account = public_send(account_name)
+            message = message_in(room)
+
+            expect(searchable?(account, message)).to eq(policy_for(account, room).apply(:show?))
+          end
+        end
+      end
+    end
+  end
 end

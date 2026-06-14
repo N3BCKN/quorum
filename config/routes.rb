@@ -225,6 +225,10 @@ Rails.application.routes.draw do
         resources :messages, only: %i[index create]
       end
       resources :messages, only: %i[show] do
+        # GET /api/v1/messages/:id/replies — the message's thread (flat, newest-first
+        # keyset page). :id must be a root; see Api::V1::MessagesController#replies.
+        member { get :replies }
+
         # POST adds an emoji, DELETE /:emoji removes it (explicit verbs, not a toggle —
         # see Api::V1::ReactionsController). The emoji is URL-encoded by the client and
         # contains no "/" or ".", so the default route segment parses it safely.

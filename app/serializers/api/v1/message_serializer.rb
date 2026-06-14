@@ -26,7 +26,14 @@ module Api
             display_name: @display_name
           },
           created_at: @message.created_at.iso8601,
-          edited_at: @message.edited_at&.iso8601          # nil → null (never edited)
+          edited_at: @message.edited_at&.iso8601,         # nil → null (never edited)
+          # Threads (THREADS-API) — additive. parent_message_id is null for a root/main-
+          # stream message, set to its root for a reply (single-level). reply_count maps
+          # to the denormalized replies_count counter: the real count on a root, always 0
+          # on a reply (a reply never accrues its own replies). Both tolerated by existing
+          # clients (new keys); they never change the meaning of the fields above.
+          parent_message_id: @message.parent_message_id,
+          reply_count: @message.replies_count
         }
       end
     end

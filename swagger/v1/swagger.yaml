@@ -240,12 +240,25 @@ components:
           type: string
           format: date-time
           nullable: true
+        parent_message_id:
+          type: integer
+          nullable: true
+          description: 'Threads (single-level): null for a root/main-stream message,
+            set to the root''s id for a reply.'
+          example:
+        reply_count:
+          type: integer
+          description: Number of replies in this message's thread. Real count on a
+            root; always 0 on a reply (a reply never accrues its own replies).
+          example: 3
       required:
       - id
       - body
       - author
       - created_at
       - edited_at
+      - parent_message_id
+      - reply_count
       additionalProperties: false
     Reaction:
       type: object
@@ -349,6 +362,14 @@ components:
             body:
               type: string
               example: hello world
+            parent_message_id:
+              type: integer
+              nullable: true
+              description: Optional (threads). Omit for a main-stream message; set
+                to a ROOT message's id in this room to post a reply. A non-existent
+                / foreign-room / non-root id is rejected (404); a deleted root is
+                422.
+              example:
           required:
           - body
       required:
@@ -513,7 +534,8 @@ paths:
       tags:
       - Messages
       description: Newest-first keyset page over the room's (non-deleted) messages.
-        Soft-deleted messages are omitted.
+        By default only main-stream messages (thread roots) are returned; soft-deleted
+        messages are omitted.
       security:
       - bearer_auth: []
       parameters:
@@ -532,6 +554,14 @@ paths:
         schema:
           type: string
         description: Opaque cursor from the previous page's next_cursor.
+      - name: include_thread_replies
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+        description: When true, the page also includes thread replies (a flat stream
+          of roots + replies). Default false returns only main-stream messages.
       responses:
         '200':
           description: a page of messages
@@ -550,13 +580,15 @@ paths:
       tags:
       - Messages
       description: Creates a message as the token owner through the same pipeline
-        as the web composer. Requires the write scope.
+        as the web composer. Requires the write scope. Pass an optional parent_message_id
+        (a ROOT message's id in this room) to post a thread reply instead of a main-stream
+        message.
       security:
       - bearer_auth: []
       parameters: []
       responses:
         '201':
-          description: the created message
+          description: the created thread reply (parent_message_id set)
           content:
             application/json:
               schema:
@@ -602,6 +634,52 @@ paths:
                 "$ref": "#/components/schemas/MessageEnvelope"
         '404':
           description: not found or not accessible (neutral)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/v1/messages/{id}/replies":
+    parameters:
+    - name: id
+      in: path
+      schema:
+        type: integer
+      description: A ROOT message's id. A reply id, or an inaccessible/deleted/missing
+        message, is a neutral 404.
+      required: true
+    get:
+      summary: List a message's thread replies
+      tags:
+      - Messages
+      description: Newest-first keyset page over a root message's thread replies (soft-deleted
+        replies omitted). The id must be a root; anything else is a neutral 404.
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+        description: Page size (clamped to 1..200, default 50).
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Opaque cursor from the previous page's next_cursor.
+      responses:
+        '200':
+          description: a page of replies
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/MessageListEnvelope"
+        '404':
+          description: not a root, inaccessible, or missing (neutral)
           content:
             application/json:
               schema:

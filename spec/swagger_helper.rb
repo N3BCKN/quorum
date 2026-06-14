@@ -185,9 +185,21 @@ RSpec.configure do |config|
                 additionalProperties: false
               },
               created_at: { type: :string, format: "date-time" },
-              edited_at: { type: :string, format: "date-time", nullable: true }
+              edited_at: { type: :string, format: "date-time", nullable: true },
+              parent_message_id: {
+                type: :integer, nullable: true,
+                description: "Threads (single-level): null for a root/main-stream message, " \
+                             "set to the root's id for a reply.",
+                example: nil
+              },
+              reply_count: {
+                type: :integer,
+                description: "Number of replies in this message's thread. Real count on a root; " \
+                             "always 0 on a reply (a reply never accrues its own replies).",
+                example: 3
+              }
             },
-            required: %w[id body author created_at edited_at],
+            required: %w[id body author created_at edited_at parent_message_id reply_count],
             additionalProperties: false
           },
           Reaction: {
@@ -255,7 +267,16 @@ RSpec.configure do |config|
             properties: {
               message: {
                 type: :object,
-                properties: { body: { type: :string, example: "hello world" } },
+                properties: {
+                  body: { type: :string, example: "hello world" },
+                  parent_message_id: {
+                    type: :integer, nullable: true,
+                    description: "Optional (threads). Omit for a main-stream message; set to a " \
+                                 "ROOT message's id in this room to post a reply. A non-existent / " \
+                                 "foreign-room / non-root id is rejected (404); a deleted root is 422.",
+                    example: nil
+                  }
+                },
                 required: %w[body]
               }
             },

@@ -26,9 +26,19 @@ RSpec.describe "API V1 message writes", type: :request do
   def json = JSON.parse(response.body)
   def error_code = json.dig("error", "code")
 
-  def post_message(raw, body:, room_id: room.id)
+  def post_message(raw, body:, room_id: room.id, parent_message_id: nil)
+    payload = { body: body }
+    payload[:parent_message_id] = parent_message_id unless parent_message_id.nil?
     post "/api/v1/rooms/#{room_id}/messages",
-         headers: bearer(raw), params: { message: { body: body } }, as: :json
+         headers: bearer(raw), params: { message: payload }, as: :json
+  end
+
+  # A persisted root message in `room` to reply to (validations bypassed for setup speed).
+  def seed_root(in_room: room, by: poster, body: "root", deleted: false)
+    root = in_room.messages.new(author: by, body: body)
+    root.save!(validate: false)
+    root.update_columns(deleted_at: Time.current) if deleted
+    root
   end
 
   describe "scope + happy path" do
@@ -116,6 +126,75 @@ RSpec.describe "API V1 message writes", type: :request do
       post_message(raw, body: "@everyone hello")
 
       expect(Message.last.mention_scope).to eq("channel")
+    end
+  end
+
+  describe "thread replies via parent_message_id (THREADS-API)" do
+    it "creates a reply through the shared pipeline (bumps the root, thread broadcast, no main unread)" do
+      raw  = issue_token
+      root = seed_root
+
+      expect { post_message(raw, body: "a reply", parent_message_id: root.id) }
+        .to change(Message, :count).by(1)
+        .and have_enqueued_job(BroadcastThreadReplyJob)
+
+      expect(response).to have_http_status(:created)
+      expect(json.dig("data", "parent_message_id")).to eq(root.id)
+      expect(json.dig("data", "reply_count")).to eq(0)
+      expect(root.reload.replies_count).to eq(1)
+    end
+
+    it "does NOT fan out the main-room unread for a reply (threads carry their own signal)" do
+      raw  = issue_token
+      root = seed_root
+
+      expect { post_message(raw, body: "a reply", parent_message_id: root.id) }
+        .not_to have_enqueued_job(FanOutUnreadJob)
+    end
+
+    it "rejects a reply-to-a-reply with a neutral 404 (single-level)" do
+      raw   = issue_token
+      root  = seed_root
+      reply = root.replies.new(author: poster, body: "child", messageable: room)
+      reply.save!(validate: false)
+
+      expect { post_message(raw, body: "nested", parent_message_id: reply.id) }.not_to change(Message, :count)
+      expect(response).to have_http_status(:not_found)
+      expect(error_code).to eq("not_found")
+    end
+
+    it "rejects a parent in another room with a neutral 404" do
+      raw          = issue_token
+      other_room   = channel.rooms.create!(name: "Other")
+      foreign_root = seed_root(in_room: other_room)
+
+      expect { post_message(raw, body: "x", parent_message_id: foreign_root.id) }.not_to change(Message, :count)
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "rejects a non-existent parent with a neutral 404" do
+      raw = issue_token
+
+      expect { post_message(raw, body: "x", parent_message_id: 999_999) }.not_to change(Message, :count)
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "rejects a reply to a soft-deleted root with a 422 (informative)" do
+      raw  = issue_token
+      root = seed_root(deleted: true)
+
+      expect { post_message(raw, body: "x", parent_message_id: root.id) }.not_to change(Message, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(error_code).to eq("validation_failed")
+    end
+
+    it "still enforces post_policy on the reply path (locked room → 403)" do
+      raw    = issue_token
+      locked = channel.rooms.create!(name: "Closed", post_policy: :locked)
+      root   = seed_root(in_room: locked)
+
+      expect { post_message(raw, body: "x", room_id: locked.id, parent_message_id: root.id) }.not_to change(Message, :count)
+      expect(response).to have_http_status(:forbidden)
     end
   end
 

@@ -14,8 +14,31 @@ RSpec.describe Api::V1::MessageSerializer do
 
   it "exposes exactly the whitelisted keys" do
     payload = described_class.new(build_message, display_name: "Alice (Dev)").as_json
-    expect(payload.keys).to contain_exactly(:id, :body, :author, :created_at, :edited_at)
+    expect(payload.keys).to contain_exactly(
+      :id, :body, :author, :created_at, :edited_at, :parent_message_id, :reply_count
+    )
     expect(payload[:author].keys).to contain_exactly(:id, :account_name, :display_name)
+  end
+
+  it "exposes a root's parent_message_id as nil and its real reply_count (THREADS-API)" do
+    root = build_message
+    root.update_columns(replies_count: 3)
+
+    payload = described_class.new(root).as_json
+
+    expect(payload[:parent_message_id]).to be_nil
+    expect(payload[:reply_count]).to eq(3)
+  end
+
+  it "exposes a reply's parent_message_id and a reply_count of 0 (THREADS-API)" do
+    root  = build_message
+    reply = room.messages.new(author: author, body: "a reply", parent_message: root)
+    reply.save!(validate: false)
+
+    payload = described_class.new(reply).as_json
+
+    expect(payload[:parent_message_id]).to eq(root.id)
+    expect(payload[:reply_count]).to eq(0)
   end
 
   it "returns the body as RAW markdown (no server-side rendering)" do
