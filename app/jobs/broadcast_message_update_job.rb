@@ -15,7 +15,7 @@ class BroadcastMessageUpdateJob < ApplicationJob
   #
   # Idempotent: a missing message or an unexpected messageable is a safe no-op.
   def perform(message_id)
-    message = Message.find_by(id: message_id)
+    message = Message.with_attached_documents.find_by(id: message_id)
     return unless message
 
     messageable = message.messageable

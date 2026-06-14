@@ -67,7 +67,7 @@ class RoomMessagePage
     # target / cursor / first-paint branches below all inherit it.
     scope = @room.messages.where(parent_message_id: nil)
                  .includes(:reactions, author: { avatar_attachment: :blob }, mentions: :account)
-                 .with_attached_images.with_attached_voice_note
+                 .with_attached_images.with_attached_voice_note.with_attached_documents
                  .order(created_at: :desc, id: :desc)
     scope =
       if target

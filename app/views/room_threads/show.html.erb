@@ -8,18 +8,19 @@
   <%# thread-channel subscribes this open panel to "thread:#{root.id}" (THREADS-2) for
       live replies. Mounted inside the frame body, so switching threads (frame reload)
       disconnects this subscription and connects one for the new root.
-      messages: reuses the timeline scroll controller — pins to the bottom on open and
-      keeps a newly-appended reply (own or broadcast) in view when already near the
-      bottom. No sentinel/anchor here (the full thread is loaded), so it degrades to
-      scroll-to-bottom only. %>
-  <%# data-anchor-id (THREADS-3): set when arriving from a search hit / email deep link to
-      a reply — the reused messages_controller scrolls to + flashes #thread_message_<id>. %>
+      messages: reuses the timeline scroll controller — pins to the bottom on open, keeps a
+      newly-appended reply (own or broadcast) in view when near the bottom, and lazily loads
+      OLDER replies (keyset cursor) when the top sentinel scrolls into view, exactly like the
+      room timeline. %>
+  <%# data-anchor-id (THREADS-3): set when arriving from a search hit / email deep link to a
+      reply — ThreadPanel loads the window ENDING at that reply and the reused messages_controller
+      scrolls to + flashes #thread_message_<id>. %>
   <div data-viewer-id="<%= current_account.id %>"
        data-viewer-can-moderate="<%= @viewer_can_moderate %>"
        data-controller="thread-channel messages"
        data-thread-channel-room-id-value="<%= @room.id %>"
        data-thread-channel-message-id-value="<%= @panel.root.id %>"
-       data-anchor-id="<%= @anchor_dom_id %>"
+       data-anchor-id="<%= @panel.anchor_dom_id %>"
        class="flex-1 overflow-y-auto scroll-light px-5 py-4">
     <%# Root message — the start of the thread. %>
     <div class="pb-2 border-b border-border">
@@ -28,17 +29,24 @@
             display_name: @panel.author_names[@panel.root.author_id] || @panel.root.author.account_name,
             reactor_names: @panel.reactor_names,
             mentioned_accounts: @panel.mentioned_accounts[@panel.root.id] || {},
-            pinned: @panel.root.pinned?,
+            pinned: @panel.pinned_ids.include?(@panel.root.id),
             saved: @panel.saved_ids.include?(@panel.root.id),
             dom_id_prefix: "thread" %>
     </div>
 
+    <%# Total reply count from the denormalized counter (not the loaded window size) — stays
+        correct under pagination and matches the live count BroadcastThreadReplyJob pushes here. %>
     <div class="flex items-center gap-3 py-3">
       <span id="thread_<%= dom_id(@panel.root) %>_count" class="text-[12px] font-semibold text-text-2">
-        <%= @panel.replies.size %> <%= "reply".pluralize(@panel.replies.size) %>
+        <%= @panel.root.replies_count %> <%= "reply".pluralize(@panel.root.replies_count) %>
       </span>
       <div class="h-px bg-border flex-1"></div>
     </div>
+
+    <%# Keyset sentinel for OLDER replies — the messages_controller splices the next page above
+        the loaded window on scroll-up (room_threads/index.turbo_stream). %>
+    <%= render "room_threads/cursor", channel: @channel, room: @room, root: @panel.root,
+          has_more: @panel.has_more, before_time: @panel.before_time, before_id: @panel.before_id %>
 
     <div id="thread_<%= dom_id(@panel.root) %>_replies_list" class="space-y-1.5">
       <% @panel.replies.each do |reply| %>
@@ -47,11 +55,23 @@
               display_name: @panel.author_names[reply.author_id] || reply.author.account_name,
               reactor_names: @panel.reactor_names,
               mentioned_accounts: @panel.mentioned_accounts[reply.id] || {},
-              pinned: reply.pinned?,
+              pinned: @panel.pinned_ids.include?(reply.id),
               saved: @panel.saved_ids.include?(reply.id),
               dom_id_prefix: "thread" %>
       <% end %>
     </div>
+
+    <% if @panel.has_newer %>
+      <%# Deep-linked to an older reply: newer replies live below the loaded window. Reload the
+          panel at the newest window (no anchor) — the thread twin of the timeline's "Jump to latest". %>
+      <div class="sticky bottom-3 flex justify-center pointer-events-none z-10">
+        <%= link_to channel_room_message_thread_path(@channel, @room, @panel.root),
+              class: "pointer-events-auto inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-surface border border-border shadow-card text-[12.5px] font-medium text-text-2 t-fast hover:text-text hover:border-accent press" do %>
+          Jump to latest
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 
   <%# Reply composer — only when the viewer can post AND the root is not a tombstone

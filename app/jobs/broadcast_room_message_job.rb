@@ -6,7 +6,7 @@ class BroadcastRoomMessageJob < ApplicationJob
   # happens here (background), never in the channel callback (realtime/scalability).
   # Idempotent: a deleted message or non-Room messageable is a safe no-op.
   def perform(message_id)
-    message = Message.find_by(id: message_id)
+    message = Message.with_attached_documents.find_by(id: message_id)
     return unless message
     # Thread replies never append to the main timeline (THREADS-1) — defensive guard
     # mirroring the enqueue gate in CreateRoomMessage; their realtime delivery is phase 2.

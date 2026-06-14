@@ -1,0 +1,15 @@
+<%# Keyset-pagination sentinel for OLDER thread replies — the thread twin of messages/_cursor.
+    Replaced (with a fresh cursor or emptied) by room_threads/index.turbo_stream after each
+    older-replies load. Reuses the generic `messages` Stimulus controller sentinel: when it
+    scrolls into view it fetches data-url with the cursor params. %>
+<div id="<%= "thread_#{dom_id(root)}_replies_cursor" %>">
+  <% if has_more %>
+    <div data-messages-target="sentinel"
+         data-url="<%= channel_room_message_replies_path(channel, room, root) %>"
+         data-before-time="<%= before_time.iso8601(6) %>"
+         data-before-id="<%= before_id %>"
+         class="py-3 text-center text-[12px] text-text-2">
+      <span class="opacity-60">Loading older replies…</span>
+    </div>
+  <% end %>
+</div>

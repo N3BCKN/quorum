@@ -57,7 +57,7 @@ class ConversationMessagePage
     scope = @conversation.messages
                          .includes(author: { avatar_attachment: :blob }, reactions: :account,
                                    mentions: :account)
-                         .with_attached_images.with_attached_voice_note
+                         .with_attached_images.with_attached_voice_note.with_attached_documents
                          .order(created_at: :desc, id: :desc)
     scope =
       if target

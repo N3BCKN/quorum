@@ -11,7 +11,7 @@ class BroadcastPinJob < ApplicationJob
   # pattern as BroadcastReactionJob; per-viewer toolbar visibility is still applied
   # client-side). Idempotent: a missing/odd message is a safe no-op.
   def perform(message_id)
-    message = Message.find_by(id: message_id)
+    message = Message.with_attached_documents.find_by(id: message_id)
     return unless message
 
     messageable = message.messageable

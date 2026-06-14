@@ -7,7 +7,7 @@ class BroadcastConversationMessageJob < ApplicationJob
   # (background), never in the channel callback (realtime/scalability).
   # Idempotent: a deleted message or non-Conversation messageable is a safe no-op.
   def perform(message_id)
-    message = Message.find_by(id: message_id)
+    message = Message.with_attached_documents.find_by(id: message_id)
     return unless message
 
     conversation = message.messageable

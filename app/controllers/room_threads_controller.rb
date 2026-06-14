@@ -24,14 +24,27 @@ class RoomThreadsController < ApplicationController
   def show
     # Room access IS the message boundary for a room (same gate as the Pinned panel).
     authorize! @room, to: :show?
-    @panel = ThreadPanel.new(root: @root, viewer: current_account).call
+    # `anchor` (a reply id from a search hit / email deep link): load the window ENDING at
+    # that reply so it's on the page, and let ThreadPanel hand the reused messages_controller
+    # the row to scroll to + flash (panel.anchor_dom_id). A stale/absent id resolves to nil
+    # and falls back to the newest window.
+    @panel = ThreadPanel.new(root: @root, viewer: current_account, around_id: params[:anchor]).call
     @viewer_can_moderate = allowed_to?(:moderate?, @room)
     # THREADS-3: opening the panel marks this thread read for the viewer (their "new
-    # replies" dot is now caught up) and the deep-link anchor (from a search hit / email)
-    # tells the reused messages_controller which reply row to scroll to + flash.
+    # replies" dot is now caught up).
     mark_thread_read
-    @anchor_dom_id = "thread_message_#{params[:anchor].to_i}" if params[:anchor].present?
     render layout: false
+  end
+
+  # GET /channels/:channel_id/rooms/:room_id/messages/:message_id/replies
+  # Older-replies page (keyset cursor) for the open thread panel — the thread twin of
+  # MessagesController#index. Responds with a Turbo Stream that prepends the batch above the
+  # loaded replies and refreshes the cursor sentinel; the same messages_controller drives it.
+  def index
+    authorize! @room, to: :show?
+    @panel = ThreadPanel.new(root: @root, viewer: current_account,
+                             before_time: params[:before_time], before_id: params[:before_id]).call
+    respond_to(&:turbo_stream)
   end
 
   # POST /channels/:channel_id/rooms/:room_id/messages/:message_id/replies

@@ -13,7 +13,7 @@ class BroadcastThreadReplyJob < ApplicationJob
   # Rendering happens here (background), never in the channel callback (realtime/scalability).
   # Idempotent: a missing/non-reply message or a non-Room messageable is a safe no-op.
   def perform(reply_id)
-    reply = Message.find_by(id: reply_id)
+    reply = Message.with_attached_documents.find_by(id: reply_id)
     return unless reply&.parent_message_id
 
     root = Message.find_by(id: reply.parent_message_id)

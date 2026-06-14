@@ -104,8 +104,8 @@ Rails.application.routes.draw do
       resources :messages, only: [ :index, :create, :update, :destroy ] do
         # Thread (THREADS-1): the flat reply panel for a ROOT message, and posting a
         # reply into it. Both keyed by the root :message_id, handled by one controller.
-        resource  :thread,  only: :show,   controller: "room_threads"
-        resources :replies, only: :create, controller: "room_threads"
+        resource  :thread,  only: :show,               controller: "room_threads"
+        resources :replies, only: [ :index, :create ], controller: "room_threads"
       end
       # @-autocomplete suggestions for this room (RoomPolicy#show? gated).
       resources :mentionables, only: [ :index ]

@@ -1,0 +1,21 @@
+<%# Older thread replies (keyset page): prepend the batch (ascending) at the TOP of the
+    loaded replies — inside the list so it inherits the row spacing — then refresh the cursor
+    sentinel above it. The reused messages_controller preserves the viewport across the splice.
+    Mirrors messages/index.turbo_stream for the room timeline. %>
+<%= turbo_stream.prepend "thread_#{dom_id(@root)}_replies_list" do %>
+  <% @panel.replies.each do |reply| %>
+    <%= render "messages/cross_context_row",
+          message: reply,
+          display_name: @panel.author_names[reply.author_id] || reply.author.account_name,
+          reactor_names: @panel.reactor_names,
+          mentioned_accounts: @panel.mentioned_accounts[reply.id] || {},
+          pinned: @panel.pinned_ids.include?(reply.id),
+          saved: @panel.saved_ids.include?(reply.id),
+          dom_id_prefix: "thread" %>
+  <% end %>
+<% end %>
+
+<%= turbo_stream.replace "thread_#{dom_id(@root)}_replies_cursor" do %>
+  <%= render "room_threads/cursor", channel: @channel, room: @room, root: @root,
+        has_more: @panel.has_more, before_time: @panel.before_time, before_id: @panel.before_id %>
+<% end %>

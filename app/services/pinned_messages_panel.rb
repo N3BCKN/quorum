@@ -24,7 +24,7 @@ class PinnedMessagesPanel
     messages = @messageable.messages
                            .joins(:pin).where(messages: { deleted_at: nil })
                            .includes(:reactions, author: { avatar_attachment: :blob }, mentions: :account)
-                           .with_attached_images.with_attached_voice_note
+                           .with_attached_images.with_attached_voice_note.with_attached_documents
                            .order("pinned_messages.created_at DESC")
                            .to_a
 
