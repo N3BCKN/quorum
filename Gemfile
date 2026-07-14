@@ -33,7 +33,7 @@ gem "bcrypt", "~> 3.1.7"
 # Opt-in two-factor authentication for password login: TOTP (RFC 6238) generation
 # and verification (rotp) + QR provisioning codes for authenticator apps (rqrcode).
 gem "rotp", "~> 6.3"
-gem "rqrcode", "~> 2.2"
+gem "rqrcode", "~> 3.2"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
