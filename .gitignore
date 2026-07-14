@@ -39,8 +39,8 @@
 
 # CLAUDE.md
 # DOMAIN.md
-# .claude
-.claude/settings.local.json
+.claude
+# .claude/settings.local.json
 .DS_Store
 # .mcp.json
 .playwright-mcp/
