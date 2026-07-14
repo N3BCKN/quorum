@@ -96,4 +96,4 @@ gem "rswag-ui"
 # highlighting for fenced code blocks (Rouge). Output is sanitized via the
 # built-in Rails sanitize() allowlist — see app/services/message_formatter.rb.
 gem "redcarpet", "~> 3.6"
-gem "rouge", "~> 4.5"
+gem "rouge", "~> 5.0"
